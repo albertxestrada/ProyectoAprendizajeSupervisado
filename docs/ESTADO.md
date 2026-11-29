@@ -2,9 +2,9 @@
 
 Qué está hecho y qué falta en cada tarea. El [plan](PLAN.md) dice qué hacer, quién y por qué; este archivo dice solo hasta dónde se ha llegado.
 
-**Última revisión:** 29-nov-2026, con `main` en `cf08ff1` y las ramas `dylan_branch` (hasta `e6a3ee2`, la publicación de `datos-v1`), `camilo_branch`, `emilio_branch` y `feature/clasificacion-alberto`. Los últimos cambios de `camilo_branch` y `emilio_branch` aún no están reflejados: cada uno actualiza sus filas en su PR.
+**Última revisión:** 29-nov-2026, con `main` en `cf08ff1` más el PR #4 de `dylan_branch` (entorno fijado y `datos-v1`), y las ramas `camilo_branch`, `emilio_branch` y `feature/clasificacion-alberto`. Los últimos cambios de `camilo_branch` y `emilio_branch` aún no están reflejados: cada uno actualiza sus filas en su PR.
 
-> **Dónde estamos.** La descarga y los cargadores funcionan, y los siete arreglos de la reunión están hechos. Los datos crudos ya están publicados como [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1); el código que los monta y verifica está en `dylan_branch`, a falta de llegar a `main`. Falta casi todo lo que viene después de cargar.
+> **Dónde estamos.** La descarga y los cargadores funcionan, y los siete arreglos de la reunión están hechos. Los datos crudos están publicados como [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1), y `python -m src.data mount` los baja y verifica. Falta casi todo lo que viene después de cargar.
 >
 > **Qué bloquea.** La partición de `config.py` sigue en 2024, y las horas UTC solo cubren 20 aeropuertos: el resto de vuelos se pierde sin aviso.
 >
@@ -35,15 +35,15 @@ Cada ID enlaza con su ficha en el plan.
 
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
-| [B1](PLAN.md#b1--gitignore-correcto) | `.gitignore` correcto y fuera los `.DS_Store` | Emilio | ◐ | Hecho en `dylan_branch` (`f96bfe4`): patrones corregidos y los tres `.DS_Store` fuera del índice. Falta llegar a `main`; `emilio_branch` trae otro `.gitignore` y hay que quedarse con uno |
+| [B1](PLAN.md#b1--gitignore-correcto) | `.gitignore` correcto y fuera los `.DS_Store` | Emilio | ◐ | Patrones corregidos y los tres `.DS_Store` fuera del índice (`f96bfe4`). Falta comprobarlo tras correr un notebook; `emilio_branch` trae otro `.gitignore` y hay que quedarse con uno |
 | [B2](PLAN.md#b2--importar-sin-syspath) | Importar sin `sys.path` y descubrir las pruebas | Alberto | ○ | `sys.path.append` en seis `.py` y el notebook 04; falta `tests/__init__.py` |
 | [B3](PLAN.md#b3--una-sola-fuente-de-aeropuertos) | Una sola fuente de aeropuertos | Camilo | ○ | Datos de aeropuertos en cinco sitios |
 | [B4](PLAN.md#b4--constantes-en-configpy) | Constantes en `config.py` | Camilo | ○ | Horizonte de 4 h fuera de config |
-| [B5](PLAN.md#b5--entorno-fijado) | Entorno fijado | Dylan | ◐ | Hecho en `dylan_branch`: Python 3.12, `uv.lock` y `requirements.txt`. Falta llegar a `main` y probarlo con el notebook 03 cuando exista |
-| [B6](PLAN.md#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | ◐ | En `dylan_branch`, `python -m src.data capture` valida cada archivo, termina con error si algo falla y nombra el clima por su periodo real. `data/raw/download_data.py` sigue igual. Falta llegar a `main` y decidir si la captura sustituye al script |
+| [B5](PLAN.md#b5--entorno-fijado) | Entorno fijado | Dylan | ◐ | Python 3.12, `uv.lock` y `requirements.txt`. Falta probarlo con el notebook 03 cuando exista |
+| [B6](PLAN.md#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | ◐ | `python -m src.data capture` valida cada archivo, termina con error si algo falla y nombra el clima por su periodo real. `data/raw/download_data.py` sigue igual. Falta decidir si la captura sustituye al script |
 | [B7](PLAN.md#b7--pruebas-separadas) | Pruebas separadas por tipo | Dylan | ◐ | La de datos reales no se salta; la de partición fija 2024; la de viento no mira el signo |
-| [B8](PLAN.md#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | ◐ | Hecho en `dylan_branch`: manifiesto, `mount`, `check` y la publicación [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1). Falta llegar a `main` (B9) |
-| [B9](PLAN.md#b9--fusionar-ramas) | Fusionar ramas pendientes | Alberto · Emilio | ○ | Una rama vieja y una con conflictos |
+| [B8](PLAN.md#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | ● | Manifiesto, `python -m src.data mount` y `check`, y la publicación [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1). Probado en una carpeta vacía el 28-nov: 63 de 63 |
+| [B9](PLAN.md#b9--fusionar-ramas) | Fusionar ramas pendientes | Alberto · Emilio | ○ | Una rama vieja y dos con conflictos |
 
 ### Preprocesamiento
 
@@ -56,8 +56,8 @@ Cada ID enlaza con su ficha en el plan.
 | [P5](PLAN.md#p5--etiquetas) | Etiquetas | Camilo | ◐ | Código D, desviados, seguridad y retraso sin causa |
 | [P6](PLAN.md#p6--ventana-de-retrasos-recientes) | Ventana de retrasos recientes | Camilo | ○ | Sin empezar |
 | [P7](PLAN.md#p7--congestión-programada) | Congestión programada | Camilo | ◐ | Cuenta por día; falta asegurar que va antes de quitar cancelados |
-| [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo) | Clima: pronóstico archivado | Emilio | ◐ | `day0` corregido en la descarga de `dylan_branch` (`previous_day1`); signo del viento de cara; solo origen |
-| [P9](PLAN.md#p9--clima-observado-iem-asosmetar) | Clima observado | Emilio | ◐ | `skyl1` ya llega en la descarga de `dylan_branch`, pero ninguna variable lo usa; solo origen; sin antigüedad |
+| [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo) | Clima: pronóstico archivado | Emilio | ◐ | `day0` corregido en `datos-v1` (`previous_day1`); signo del viento de cara; solo origen |
+| [P9](PLAN.md#p9--clima-observado-iem-asosmetar) | Clima observado | Emilio | ◐ | `skyl1` ya llega en `datos-v1`, pero ninguna variable lo usa; solo origen; sin antigüedad |
 | [P10](PLAN.md#p10--variables-de-calendario-y-ruta) | Calendario y ruta | Camilo | ◐ | Niveles raros y tamaño FAA |
 | [P11](PLAN.md#p11--eda-guiado-por-preguntas) | EDA guiado por preguntas | Camilo (BTS) · Emilio (clima) | ○ | Notebooks 01 y 02 no existen |
 | [P12](PLAN.md#p12--partición-temporal-con-separación) | Partición temporal | Camilo | ◐ | Fechas de 2024 en config |
@@ -97,7 +97,7 @@ Cada ID enlaza con su ficha en el plan.
 | [I4](PLAN.md#i4--interpretación) | Interpretación | Alberto · Dylan | ○ | Sin empezar |
 | [I5](PLAN.md#i5--propuesta-de-uso) | Propuesta de uso | Emilio | ○ | Sin empezar |
 | [I6](PLAN.md#i6--ciclo-de-vida) | Ciclo de vida | Emilio | ○ | Sin empezar |
-| [I7](PLAN.md#i7--reproducibilidad) | Reproducibilidad | Emilio | ◐ | Semillas sí; versiones fijadas solo en `dylan_branch` (B5); notebooks sin salidas |
+| [I7](PLAN.md#i7--reproducibilidad) | Reproducibilidad | Emilio | ◐ | Semillas sí; versiones fijadas (B5); notebooks sin salidas |
 
 ### Entrega
 
@@ -115,18 +115,15 @@ Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por
 
 | Tarea | Hallazgo | Por qué importa |
 |---|---|---|
-| B1 | `.gitignore` con errores. *Resuelto en `dylan_branch` (`f96bfe4`).* | `_pycache_/` está mal escrito; `models/*/.joblib` no ignora ningún modelo; `*.csv` también ignoraría el manifiesto; los Parquet no se ignoran. |
-| B1 | Tres `.DS_Store` versionados. *Resuelto en `dylan_branch` (`f96bfe4`).* | Ruido en cada cambio. |
 | B2 | `sys.path.append` en los cinco módulos de `src/`, en `download_data.py` y en el notebook 04. | Los imports dependen de la carpeta desde la que se arranca. |
 | B2 | `python -m unittest` corre cero pruebas. | Falta `tests/__init__.py`. |
-| B3 | Las estructuras de aeropuertos están en cinco sitios: `CORE_HUBS`, tres `HUB_COORDS` y `AIRPORT_TIMEZONES`, más `IATA_TO_ICAO`. La tercera `HUB_COORDS`, idéntica a la de `src/feature_engineering.py`, llegó con `src/data/sources.py` (`dylan_branch`). | Cinco copias acaban diciendo cosas distintas. |
+| B3 | Las estructuras de aeropuertos están en cinco sitios: `CORE_HUBS`, tres `HUB_COORDS` y `AIRPORT_TIMEZONES`, más `IATA_TO_ICAO`. La tercera `HUB_COORDS`, idéntica a la de `src/feature_engineering.py`, llegó con `src/data/sources.py`. | Cinco copias acaban diciendo cosas distintas. |
 | B4 | El horizonte de cuatro horas vive en `preprocessing.py`, no en `config.py`. | Cambiar el corte obliga a tocar código. |
-| B6 | La descarga captura `except Exception`, sigue y termina con código 0. La captura nueva de `dylan_branch` sí termina con error. | Una descarga incompleta parece terminada. |
+| B6 | La descarga captura `except Exception`, sigue y termina con código 0. `python -m src.data capture` sí termina con error. | Una descarga incompleta parece terminada. |
 | B6 | Archivos de clima con `_2024` en el nombre. En `datos-v1` ya se llaman, por ejemplo, `iem_ATL_2024-02_2025-12.csv`. | Cubren dos años. |
 | B7 | Una prueba necesita los datos reales y no se salta. | Falla en cualquier clon limpio. |
 | B7 | La prueba de partición fija las fechas de 2024. | Hay que cambiarla con P12. |
-| B8 | Datos de unos 5 GB. *Resuelto en `dylan_branch`: publicación `datos-v1`, 63 archivos.* | No caben en git; necesitan Release o carpeta compartida. |
-| B9 | Ramas pendientes. | `emilio_branch` choca con `main`; `feature/clasificacion-alberto` nació antes que `main` y arrastra versiones viejas de `src/`. |
+| B9 | Ramas pendientes. | `emilio_branch` choca con `main`; `feature/clasificacion-alberto` nació antes que `main` y arrastra versiones viejas de `src/`; `camilo_branch` pide `numpy<2.0` y el entorno fijado usa la 2.4. |
 | P1 | El contrato llama «reanálisis» a Open-Meteo *Previous Runs*. | Son pronósticos archivados, no un reanálisis: la memoria debe decir qué se sabía en el corte. |
 | P1 | El contrato dice «~1,49 M vuelos». | La descarga trae todos los aeropuertos: una prueba exige más de 500 000 filas solo en febrero. Recuento de `datos-v1`: 13 533 409 vuelos en 23 meses; 6 822 786 salen de los 20 hubs. |
 | P2 | `LEAKAGE_COLUMNS` es una lista negra. | Falla en silencio cuando aparece una columna nueva. |
@@ -135,7 +132,7 @@ Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por
 | P4 | `convert_crs_to_utc` solo conoce 20 zonas horarias. | El resto de vuelos queda sin hora, y el cruce de clima lo borra sin avisar (`dropna`). |
 | P5 | Casos borde de la etiqueta. | El código D y los desviados caen en «sin retraso»; seguridad se ignora; un retraso sin causa va a aerolínea. |
 | P7 | La congestión cuenta vuelos por día. | El plan pide por hora y antes de quitar cancelados. |
-| P8 | Open-Meteo se descarga con `day0`. Corregido en la descarga de `dylan_branch`: `datos-v1` trae `previous_day1`. | Es fuga: a cuatro horas de la salida solo existen los pronósticos emitidos antes del corte. |
+| P8 | Open-Meteo se descarga con `day0`. `python -m src.data capture` lo corrige y `datos-v1` trae `previous_day1`; `download_data.py` sigue igual. | Es fuga: a cuatro horas de la salida solo existen los pronósticos emitidos antes del corte. |
 | P8 | Signo del viento de cara invertido. | Con la convención meteorológica, el viento de cara es `+V·cos(dir − rumbo)`; el código lleva un menos. La prueba solo comprueba que la columna existe. |
 | P9 | IEM pide `skyc1`, no `skyl1`. `datos-v1` ya trae `skyl1` a `skyl4`. | `skyc1` dice la cobertura, no la altura: no da el techo de nubes. |
 | P11, P13, R, I | No existen los notebooks 01, 02, 03, 05, 06 ni 07. | Solo hay un 04, en la rama de Alberto. |

@@ -338,7 +338,7 @@ Cada fila enlaza con su detalle en la §11. Hasta dónde va cada tarea está en 
 | [B5](#b5--entorno-fijado) | Entorno fijado | Dylan | — | `pyproject.toml`, `uv.lock`, `requirements.txt`, `.python-version` |
 | [B6](#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | Emilio | `data/raw/download_data.py` |
 | [B7](#b7--pruebas-separadas) | Pruebas separadas por tipo | Dylan | Camilo | `tests/` |
-| [B8](#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | Camilo | `data/manifest.csv`, `data/raw/fetch_data.py` |
+| [B8](#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | Camilo | `data/manifest.csv`, `src/data/` |
 | [B9](#b9--fusionar-ramas) | Fusionar ramas pendientes | Alberto · Emilio | Dylan | `main` limpio |
 
 ### Preprocesamiento
@@ -430,7 +430,6 @@ ProyectoAprendizajeSupervisado/
 │   │   └── airports.csv               B3 · IATA, ICAO, zona horaria, lat, lon, tamaño FAA
 │   ├── raw/                           fuera de git
 │   │   ├── download_data.py           descarga desde las fuentes (lento)
-│   │   ├── fetch_data.py              B8 · baja la Release y verifica hashes (rápido)
 │   │   ├── bts/  iem/  open_meteo/
 │   └── processed/                     fuera de git
 │       ├── splits/                    P14 · train, val y test en Parquet
@@ -445,6 +444,7 @@ ProyectoAprendizajeSupervisado/
 │   └── 07_error_analysis.ipynb        I3 · Emilio
 ├── src/
 │   ├── __init__.py
+│   ├── data/                          B6 y B8 · `python -m src.data`: captura, montaje y comprobación
 │   ├── data_loading.py
 │   ├── evaluation.py                  C1 y R3 · Alberto y Dylan
 │   ├── feature_engineering.py
@@ -624,9 +624,9 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 - **Qué:**
   - Subir los crudos (o un Parquet reducido a las columnas de la lista blanca más las de etiqueta) como *assets* de una Release de GitHub. Si superan el límite por archivo, dividir por mes.
   - `data/manifest.csv`: archivo, tamaño, sha256, URL de origen y fecha de extracción.
-  - `data/raw/fetch_data.py`: baja de la Release, verifica cada sha256 y falla si alguno no coincide.
+  - `python -m src.data mount`, en `src/data/`: baja de la Release, verifica cada sha256 y falla si alguno no coincide. `python -m src.data check` vuelve a comprobar una carpeta ya montada.
 - **Por qué:** los datos ocupan unos 5 GB y no caben en git, pero el profesor debe poder reproducir sin volver a las API [Enunciado].
-- **Hecho cuando:** en una carpeta limpia, `fetch_data.py` deja los datos verificados sin tocar las fuentes originales.
+- **Hecho cuando:** en una carpeta limpia, `python -m src.data mount` deja los datos verificados sin tocar las fuentes originales.
 
 #### B9 · Fusionar ramas
 

@@ -16,7 +16,8 @@ __pycache__/
 *.csv
 *.parquet
 *.part
-data/raw/*/
+data/raw/*/*
+!data/raw/*/.gitkeep
 data/curated/
 data/_staging/
 data/_publicacion/
