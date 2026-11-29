@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Callable
 
 import requests
+from tqdm import tqdm
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.data.manifest import describe_file, verify_file
@@ -59,12 +60,25 @@ def _part_path(dest: Path) -> Path:
     return dest.with_name(dest.name + ".part")
 
 
-def _already_present(job: Job) -> bool:
+def _already_present(job: Job, on_bytes: Callable[[int], None] | None = None) -> bool:
     if not job.dest.is_file():
         return False
     if job.expected_sha256 is None:
         return True
-    return verify_file(job.dest, job.expected_bytes, job.expected_sha256)
+    return verify_file(job.dest, job.expected_bytes, job.expected_sha256, on_bytes)
+
+
+def _bytes_to_hash(job: Job) -> int:
+    """Lo que leerá _already_present: solo hashea si el tamaño ya cuadra."""
+    if job.expected_sha256 is None or job.expected_bytes is None or not job.dest.is_file():
+        return 0
+    return job.expected_bytes if job.dest.stat().st_size == job.expected_bytes else 0
+
+
+def progress_bar(desc: str, total: int | None):
+    """Barra en bytes por stderr; se apaga sola si stderr no es una terminal."""
+    return tqdm(desc=desc, total=total, unit="B", unit_scale=True, unit_divisor=1024,
+                file=sys.stderr, disable=True if total == 0 else None)
 
 
 def _check_part(job: Job, part: Path) -> None:
@@ -86,8 +100,13 @@ def download(
     backoff: float = 2.0,
     timeout: float = 600,
     sleep=time.sleep,
+    on_bytes: Callable[[int], None] | None = None,
 ) -> None:
-    """Descarga job.url a job.dest; lanza excepción si no queda el archivo final."""
+    """Descarga job.url a job.dest; lanza excepción si no queda el archivo final.
+
+    on_bytes recibe los bytes de cada trozo; si un intento se corta, recibe
+    el negativo de lo que llevaba, para no contarlo dos veces.
+    """
     dest = Path(job.dest)
     part = _part_path(dest)
     body = dest.with_name(dest.name + ".descarga.part") if job.unpack else part
@@ -97,6 +116,7 @@ def download(
     try:
         for attempt in range(retries + 1):
             last = attempt == retries
+            written = 0
             try:
                 with session.get(job.url, params=job.params, stream=True, timeout=timeout) as resp:
                     if resp.status_code in RETRY_STATUS and not last:
@@ -106,9 +126,14 @@ def download(
                     with open(body, "wb") as f:
                         for chunk in resp.iter_content(CHUNK_SIZE):
                             f.write(chunk)
+                            written += len(chunk)
+                            if on_bytes is not None:
+                                on_bytes(len(chunk))
                 break
             # ChunkedEncodingError: la conexión se cortó a mitad del archivo.
             except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError):
+                if on_bytes is not None and written:
+                    on_bytes(-written)
                 if last:
                     raise
                 sleep(backoff * 2**attempt)
@@ -131,12 +156,22 @@ def run_jobs(
     backoff: float = 2.0,
     session_factory=requests.Session,
     sleep=time.sleep,
+    bar=progress_bar,
 ) -> Summary:
-    """Corre los trabajos (en paralelo si workers > 1) y resume qué falta."""
+    """Corre los trabajos (en paralelo si workers > 1) y resume qué falta.
+
+    Muestra dos barras en bytes: «comprobando», al hashear lo que ya está,
+    y «bajando». La de bajada no tiene total si algún trabajo no trae
+    expected_bytes o descomprime, porque entonces no se sabe cuánto llega.
+    """
     summary = Summary(expected=len(jobs))
     pending = []
-    for job in jobs:
-        (summary.skipped if _already_present(job) else pending).append(job)
+    with bar("comprobando", sum(_bytes_to_hash(j) for j in jobs)) as checking:
+        for job in jobs:
+            (summary.skipped if _already_present(job, checking.update) else pending).append(job)
+
+    known = all(j.expected_bytes is not None and j.unpack is None for j in pending)
+    total = sum(j.expected_bytes for j in pending) if known else None
 
     local = threading.local()
     gate = threading.Lock()
@@ -153,22 +188,29 @@ def run_jobs(
                     sleep(wait)
             last_start[0] = time.monotonic()
 
-    def work(job: Job) -> None:
+    def work(job: Job, advance) -> None:
         if not hasattr(local, "session"):
             local.session = session_factory()
         wait_turn()
-        download(job, local.session, retries=retries, backoff=backoff, sleep=sleep)
+        download(job, local.session, retries=retries, backoff=backoff, sleep=sleep,
+                 on_bytes=advance)
 
+    counter = threading.Lock()
     executor = ThreadPoolExecutor(max_workers=max(1, workers))
     try:
-        futures = {executor.submit(work, job): job for job in pending}
-        for future in as_completed(futures):
-            job = futures[future]
-            try:
-                future.result()
-                summary.ok.append(job)
-            except Exception as exc:
-                summary.failed.append((job, f"{type(exc).__name__}: {exc}"))
+        with bar("bajando", total) as downloading:
+            def advance(n: int) -> None:
+                with counter:
+                    downloading.update(n)
+
+            futures = {executor.submit(work, job, advance): job for job in pending}
+            for future in as_completed(futures):
+                job = futures[future]
+                try:
+                    future.result()
+                    summary.ok.append(job)
+                except Exception as exc:
+                    summary.failed.append((job, f"{type(exc).__name__}: {exc}"))
     except KeyboardInterrupt:
         executor.shutdown(wait=False, cancel_futures=True)
         raise

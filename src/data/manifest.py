@@ -6,15 +6,12 @@ y su SHA-256, para poder verificar cualquier copia local.
 """
 
 import csv
+import hashlib
 import json
 import os
-import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Iterable
-
-sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.utils import file_sha256
+from typing import Callable, Iterable
 
 COLUMNS = (
     "version",
@@ -55,17 +52,36 @@ def params_text(params: dict) -> str:
     return json.dumps(params, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
+HASH_CHUNK = 1024 * 1024
+
+
+def sha256_of(path: Path, on_bytes: Callable[[int], None] | None = None) -> str:
+    """SHA-256 leído por trozos; on_bytes recibe cuántos bytes lleva cada trozo."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(HASH_CHUNK):
+            h.update(chunk)
+            if on_bytes is not None:
+                on_bytes(len(chunk))
+    return h.hexdigest()
+
+
 def describe_file(path: Path) -> tuple[int, str]:
     """(bytes, sha256) de un archivo."""
-    return Path(path).stat().st_size, file_sha256(str(path))
+    return Path(path).stat().st_size, sha256_of(path)
 
 
-def verify_file(path: Path, expected_bytes: int, expected_sha256: str) -> bool:
+def verify_file(
+    path: Path,
+    expected_bytes: int,
+    expected_sha256: str,
+    on_bytes: Callable[[int], None] | None = None,
+) -> bool:
     """True si el archivo existe con el tamaño y el hash esperados."""
     path = Path(path)
     if not path.is_file() or path.stat().st_size != expected_bytes:
         return False
-    return file_sha256(str(path)) == expected_sha256
+    return sha256_of(path, on_bytes) == expected_sha256
 
 
 def read_manifest(path: Path) -> list[ManifestRow]:
