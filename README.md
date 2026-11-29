@@ -138,7 +138,7 @@ python -m src.data check --raiz data/_publicacion       # que estén los 63 y cu
 
 Cuando el equipo dé por buena la versión nueva y se borre la anterior, `data/` vuelve a ser el destino por defecto: `python -m src.data mount` y `python -m src.data check`, sin más.
 
-La primera publicación, `datos-v1`, todavía no existe ([B8](docs/PLAN.md#b8--datos-compartidos)). Hasta entonces, la vía es la de las fuentes.
+La primera publicación es [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1), del 28-nov-2026: los 63 crudos de la captura, con el manifiesto del commit `e6a3ee2` ([B8](docs/PLAN.md#b8--datos-compartidos)).
 
 **Desde las fuentes.** Baja cada archivo de BTS, Open-Meteo e IEM a una carpeta de trabajo y anota en su manifiesto de dónde salió, con qué parámetros y su huella SHA-256. Si algo falla, basta con repetir el mismo comando: lo que ya está no se vuelve a bajar.
 
