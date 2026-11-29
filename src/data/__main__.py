@@ -72,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     k = sub.add_parser("capture", help="baja los crudos de las fuentes originales y escribe su manifiesto")
     k.add_argument("fuente", nargs="?", choices=[*FUENTES, "todo"], default="todo",
                    help="fuente a capturar (por defecto: todo)")
-    k.add_argument("--version", required=True, help="versión de la publicación, p. ej. datos-v1")
+    k.add_argument("--version", required=True, help="versión de la publicación, p. ej. datos-v2")
     k.add_argument("--destino", type=Path, default=DEFAULT_STAGING,
                    help="carpeta de trabajo con raw/ y manifest.csv (por defecto: data/_staging)")
     k.set_defaults(run=capture_cmd)

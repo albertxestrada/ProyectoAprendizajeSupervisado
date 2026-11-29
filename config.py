@@ -50,7 +50,7 @@ LEAKAGE_COLUMNS = [
 # =============================================================================
 # Target de regresion
 # =============================================================================
-REGRESSION_TARGET = "AirTime"
+REGRESSION_TARGET = "ArrDelay"
 
 # =============================================================================
 # Etiquetas de clasificacion multiclase
@@ -90,4 +90,4 @@ PRESSURE_LEVEL_HPA = 250  # Nivel de crucero para vientos en altura
 
 # Periodo de datos del proyecto
 DATA_START = "2024-02-01"
-DATA_END = "2025-12-31"
+DATA_END = "2026-01-31"

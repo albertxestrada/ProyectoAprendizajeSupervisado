@@ -127,37 +127,37 @@ Los tres archivos van en el mismo commit. Quien no tenga uv puede instalarlo sol
 
 ### 2. Datos ◐
 
-Los datos crudos no van en git ni en el ZIP de entrega: pesan unos 5 GB. Todo pasa por un solo punto de entrada, `python -m src.data`.
+Los datos crudos no van en git ni en el ZIP de entrega: pesan unos 6,5 GB. Todo pasa por un solo punto de entrada, `python -m src.data`.
 
 **Desde la publicación (la vía corta).** Baja los crudos de la publicación `datos-vN` del repositorio, comprueba cada archivo contra `data/manifest.csv` y deja una copia del manifiesto a su lado. Mientras convivan las dos versiones de los datos (ver «La descarga anterior», abajo), conviene bajarla a una carpeta aparte:
 
 ```bash
 python -m src.data mount --destino data/_publicacion    # los crudos, a data/_publicacion/raw
-python -m src.data check --raiz data/_publicacion       # que estén los 63 y cuadren con el manifiesto
+python -m src.data check --raiz data/_publicacion       # que estén los 64 y cuadren con el manifiesto
 ```
 
 Cuando el equipo dé por buena la versión nueva y se borre la anterior, `data/` vuelve a ser el destino por defecto: `python -m src.data mount` y `python -m src.data check`, sin más.
 
-La primera publicación es [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1), del 28-nov-2026: los 63 crudos de la captura, con el manifiesto del commit `e6a3ee2` ([B8](docs/PLAN.md#b8--datos-compartidos)).
+La publicación vigente es [`datos-v2`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v2), del 29-nov-2026: los 64 crudos, de feb-2024 a ene-2026. Los 23 meses de BTS hasta dic-2025 son copia verificada de [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1), la primera publicación (63 crudos, 28-nov-2026, manifiesto del commit `e6a3ee2`). Ver [B8](docs/PLAN.md#b8--datos-compartidos).
 
 **Desde las fuentes.** Baja cada archivo de BTS, Open-Meteo e IEM a una carpeta de trabajo y anota en su manifiesto de dónde salió, con qué parámetros y su huella SHA-256. Si algo falla, basta con repetir el mismo comando: lo que ya está no se vuelve a bajar.
 
 ```bash
-python -m src.data capture --version datos-v1          # las tres fuentes, a data/_staging
-python -m src.data capture iem --version datos-v1      # o una sola: bts, open_meteo, iem
+python -m src.data capture --version datos-v2          # las tres fuentes, a data/_staging
+python -m src.data capture iem --version datos-v2      # o una sola: bts, open_meteo, iem
 python -m src.data check --raiz data/_staging
 ```
 
-Qué deja, 63 archivos:
+Qué deja, 64 archivos:
 
 ```text
 data/_staging/manifest.csv                           origen, parámetros, tamaño y SHA-256 de cada archivo
-data/_staging/raw/bts/on_time_AAAA_MM.csv            uno por mes, de feb-2024 a dic-2025
-data/_staging/raw/open_meteo/open_meteo_<IATA>_2024-02_2025-12.csv    uno por hub
-data/_staging/raw/iem/iem_<IATA>_2024-02_2025-12.csv                  uno por hub
+data/_staging/raw/bts/on_time_AAAA_MM.csv            uno por mes, de feb-2024 a ene-2026
+data/_staging/raw/open_meteo/open_meteo_<IATA>_2024-02_2026-01.csv    uno por hub
+data/_staging/raw/iem/iem_<IATA>_2024-02_2026-01.csv                  uno por hub
 ```
 
-Cambiar la captura (fuentes, periodo, hubs o parámetros) implica una versión nueva, `datos-v2`, en otra carpeta: `capture` se niega a mezclar versiones.
+Cambiar la captura (fuentes, periodo, hubs o parámetros) implica una versión nueva, `datos-v3`, en otra carpeta: `capture` se niega a mezclar versiones.
 
 **En código.** Los cargadores nuevos leen ese formato y devuelven las mismas columnas que `src/data_loading.py`:
 
@@ -168,7 +168,7 @@ from src.data.load import load_bts, load_open_meteo, load_iem
 vuelos = load_bts(months=[2], raiz=Path("data/_publicacion"))    # los dos febreros; sin raiz, lee data/
 ```
 
-`load_bts` devuelve solo las salidas desde los 20 hubs de `config.CORE_HUBS` ([D5](docs/DECISIONES.md#d5--los-vuelos-se-cargan-solo-si-salen-de-un-hub)); con `hubs=None`, todos los orígenes. Los 23 meses juntos no caben en 8 GB de memoria ni con el filtro, así que conviene cargar por meses con `months=`.
+`load_bts` devuelve solo las salidas desde los 20 hubs de `config.CORE_HUBS` ([D5](docs/DECISIONES.md#d5--los-vuelos-se-cargan-solo-si-salen-de-un-hub)); con `hubs=None`, todos los orígenes. Los 24 meses juntos no caben en 8 GB de memoria ni con el filtro, así que conviene cargar por meses con `months=`.
 
 **La descarga anterior sigue disponible.** `python data/raw/download_data.py --source all` deja el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`), que es el que lee `src/data_loading.py`. Conviene no mezclar los dos formatos en `data/raw`: `src/data_loading.py` lee todos los CSV de cada carpeta y falla con los nuevos, y `mount` reemplaza los meses de BTS que no cuadren con el manifiesto. Los cargadores nuevos solo leen sus propios nombres.
 
@@ -179,7 +179,7 @@ python -m unittest discover -s tests/data -t .    # las de datos: sin red ni dat
 python -m unittest discover -s tests -v           # todas, con las seis de tests/test_data_feature_engineering.py
 ```
 
-Las seis de `tests/test_data_feature_engineering.py` necesitan los datos del paso 2 en el formato anterior. Además, para quedarse con un mes, `src/data_loading.py` concatena los 23 de BTS: pasan de 8 GB de memoria, así que en un equipo con menos conviene correr solo la primera línea. Tres avisos mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
+Las seis de `tests/test_data_feature_engineering.py` necesitan los datos del paso 2 en el formato anterior. Además, para quedarse con un mes, `src/data_loading.py` concatena los 24 de BTS: pasan de 8 GB de memoria, así que en un equipo con menos conviene correr solo la primera línea. Tres avisos mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
 
 - `python -m unittest` a secas encuentra cero pruebas, porque falta `tests/__init__.py`.
 - `test_real_data_loaders` necesita los datos del paso 2; sin ellos falla en lugar de saltarse.
@@ -287,9 +287,9 @@ La estructura objetivo, con cada archivo nuevo marcado con su tarea y su respons
 | [Open-Meteo Previous Runs](https://open-meteo.com/) | Secundaria | 17 variables de superficie del pronóstico emitido la víspera (sin fuga) y viento a 250 hPa del mismo día (fuga según [P8](docs/PLAN.md#p8--clima-pronóstico-archivado-open-meteo)) |
 | [IEM ASOS/METAR](https://mesonet.agron.iastate.edu/) | Secundaria | Los 28 campos del METAR en el aeropuerto: temperatura, viento, presión, nubes por capa, visibilidad, fenómenos, precipitación y hielo |
 
-- **Periodo:** febrero de 2024 a diciembre de 2025.
+- **Periodo:** febrero de 2024 a enero de 2026.
 - **Aeropuertos:** hoy, los 20 hubs de `config.CORE_HUBS`. Si se amplía a todos es una [decisión abierta](docs/PLAN.md#10-decisiones-abiertas).
-- **Recuento de filas:** en crudo, unos 13,5 millones de vuelos (todo EE. UU.), 336.000 horas de pronóstico (16.800 por hub) y 389.000 reportes METAR. El recuento tras el filtrado sigue pendiente ([P1](docs/PLAN.md#p1--contrato-de-datos-y-trazabilidad)).
+- **Recuento de filas:** en crudo, unos 14,1 millones de vuelos (todo EE. UU.), 351.000 horas de pronóstico (17.544 por hub) y 407.000 reportes METAR. El recuento tras el filtrado sigue pendiente ([P1](docs/PLAN.md#p1--contrato-de-datos-y-trazabilidad)).
 - **Huecos conocidos en crudo:** conviene leerlos antes del análisis exploratorio. Están en [DECISIONES.md · Hallazgos](docs/DECISIONES.md#hallazgos): la lluvia que falta diez meses de 2024, la «M» de IEM que significa «no ocurrió» y la presión incompleta.
 
 El flujo completo de preprocesamiento, paso a paso, está en [PLAN.md · Flujos](docs/PLAN.md#6-flujos).

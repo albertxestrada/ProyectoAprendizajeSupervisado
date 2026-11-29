@@ -2,9 +2,9 @@
 
 Qué está hecho y qué falta en cada tarea. El [plan](PLAN.md) dice qué hacer, quién y por qué; este archivo dice solo hasta dónde se ha llegado.
 
-**Última revisión:** 29-nov-2026, con `main` en `cf08ff1` más el PR #4 de `dylan_branch` (entorno fijado y `datos-v1`), y las ramas `camilo_branch`, `emilio_branch` y `feature/clasificacion-alberto`. Los últimos cambios de `camilo_branch` y `emilio_branch` aún no están reflejados: cada uno actualiza sus filas en su PR.
+**Última revisión:** 29-nov-2026, con `main` en `cf08ff1` más el PR #4 de `dylan_branch` (entorno fijado, `datos-v1` y `datos-v2`), y las ramas `camilo_branch`, `emilio_branch` y `feature/clasificacion-alberto`. Los últimos cambios de `camilo_branch` y `emilio_branch` aún no están reflejados: cada uno actualiza sus filas en su PR.
 
-> **Dónde estamos.** La descarga y los cargadores funcionan, y los siete arreglos de la reunión están hechos. Los datos crudos están publicados como [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1), y `python -m src.data mount` los baja y verifica. Falta casi todo lo que viene después de cargar.
+> **Dónde estamos.** La descarga y los cargadores funcionan, y los siete arreglos de la reunión están hechos. Los datos crudos están publicados como [`datos-v2`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v2), de feb-2024 a ene-2026, y `python -m src.data mount` los baja y verifica. Falta casi todo lo que viene después de cargar.
 >
 > **Qué bloquea.** La partición de `config.py` sigue en 2024, y las horas UTC solo cubren 20 aeropuertos: el resto de vuelos se pierde sin aviso.
 >
@@ -42,7 +42,7 @@ Cada ID enlaza con su ficha en el plan.
 | [B5](PLAN.md#b5--entorno-fijado) | Entorno fijado | Dylan | ◐ | Python 3.12, `uv.lock` y `requirements.txt`. Falta probarlo con el notebook 03 cuando exista |
 | [B6](PLAN.md#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | ◐ | `python -m src.data capture` valida cada archivo, termina con error si algo falla y nombra el clima por su periodo real. `data/raw/download_data.py` sigue igual. Falta decidir si la captura sustituye al script |
 | [B7](PLAN.md#b7--pruebas-separadas) | Pruebas separadas por tipo | Dylan | ◐ | La de datos reales no se salta; la de partición fija 2024; la de viento no mira el signo |
-| [B8](PLAN.md#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | ● | Manifiesto, `python -m src.data mount` y `check`, y la publicación [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1). Probado en una carpeta vacía el 28-nov: 63 de 63 |
+| [B8](PLAN.md#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | ● | Manifiesto, `python -m src.data mount` y `check`, y las publicaciones [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1) y [`datos-v2`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v2). `datos-v1`, probado en una carpeta vacía el 28-nov: 63 de 63. `datos-v2`, `check` sobre la captura el 29-nov: 64 de 64 |
 | [B9](PLAN.md#b9--fusionar-ramas) | Fusionar ramas pendientes | Alberto · Emilio | ○ | Una rama vieja y dos con conflictos |
 
 ### Preprocesamiento
@@ -120,12 +120,12 @@ Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por
 | B3 | Las estructuras de aeropuertos están en cinco sitios: `CORE_HUBS`, tres `HUB_COORDS` y `AIRPORT_TIMEZONES`, más `IATA_TO_ICAO`. La tercera `HUB_COORDS`, idéntica a la de `src/feature_engineering.py`, llegó con `src/data/sources.py`. | Cinco copias acaban diciendo cosas distintas. |
 | B4 | El horizonte de cuatro horas vive en `preprocessing.py`, no en `config.py`. | Cambiar el corte obliga a tocar código. |
 | B6 | La descarga captura `except Exception`, sigue y termina con código 0. `python -m src.data capture` sí termina con error. | Una descarga incompleta parece terminada. |
-| B6 | Archivos de clima con `_2024` en el nombre. En `datos-v1` ya se llaman, por ejemplo, `iem_ATL_2024-02_2025-12.csv`. | Cubren dos años. |
+| B6 | Archivos de clima con `_2024` en el nombre. En `datos-v2` ya se llaman, por ejemplo, `iem_ATL_2024-02_2026-01.csv`. | Cubren dos años. |
 | B7 | Una prueba necesita los datos reales y no se salta. | Falla en cualquier clon limpio. |
 | B7 | La prueba de partición fija las fechas de 2024. | Hay que cambiarla con P12. |
 | B9 | Ramas pendientes. | `emilio_branch` choca con `main`; `feature/clasificacion-alberto` nació antes que `main` y arrastra versiones viejas de `src/`; `camilo_branch` pide `numpy<2.0` y el entorno fijado usa la 2.4. |
 | P1 | El contrato llama «reanálisis» a Open-Meteo *Previous Runs*. | Son pronósticos archivados, no un reanálisis: la memoria debe decir qué se sabía en el corte. |
-| P1 | El contrato dice «~1,49 M vuelos». | La descarga trae todos los aeropuertos: una prueba exige más de 500 000 filas solo en febrero. Recuento de `datos-v1`: 13 533 409 vuelos en 23 meses; 6 822 786 salen de los 20 hubs. |
+| P1 | El contrato dice «~1,49 M vuelos». | La descarga trae todos los aeropuertos: una prueba exige más de 500 000 filas solo en febrero. Recuento de `datos-v2`: 14 077 412 vuelos en 24 meses; 7 098 968 salen de los 20 hubs. |
 | P2 | `LEAKAGE_COLUMNS` es una lista negra. | Falla en silencio cuando aparece una columna nueva. |
 | P3 | `load_bts(months=…)` filtra el mes sin mirar el año. | `months=[2]` trae febrero de 2024 y de 2025. El cargador nuevo de `src/data/load.py` hace lo mismo, y lo documenta. |
 | P3 | Columna duplicada `prediction_time_utc`. | Dos nombres para la misma hora. |
@@ -136,6 +136,6 @@ Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por
 | P8 | Signo del viento de cara invertido. | Con la convención meteorológica, el viento de cara es `+V·cos(dir − rumbo)`; el código lleva un menos. La prueba solo comprueba que la columna existe. |
 | P9 | IEM pide `skyc1`, no `skyl1`. `datos-v1` ya trae `skyl1` a `skyl4`. | `skyc1` dice la cobertura, no la altura: no da el techo de nubes. |
 | P11, P13, R, I | No existen los notebooks 01, 02, 03, 05, 06 ni 07. | Solo hay un 04, en la rama de Alberto. |
-| P12 | La partición de `config.py` sigue en 2024. | Con datos hasta dic-2025, train queda en feb–ago 2024 (sin diciembre ni enero) y test, sin fecha de fin, en 14 meses. |
+| P12 | La partición de `config.py` sigue en 2024. | Con datos hasta ene-2026, train queda en feb–ago 2024 (sin diciembre ni enero) y test, sin fecha de fin, en 15 meses. |
 | C1, R3 | `src/evaluation.py` son plantillas vacías en `main`. | Las métricas de clasificación están solo en la rama de Alberto, y las de regresión no existen. |
 | C1–C3 | El notebook 04 no está ejecutado, usa SMOTE y `is_unbalance`. | SMOTE distorsiona las probabilidades que recibe el regresor, e `is_unbalance` no hace nada en multiclase. |

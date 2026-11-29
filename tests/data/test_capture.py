@@ -81,7 +81,7 @@ class CaptureTest(unittest.TestCase):
         code, _, _, _ = self.run_capture("todo", responses)
         self.assertEqual(code, 0)
         rows = read_manifest(self.manifest)
-        self.assertEqual(len(rows), 63)
+        self.assertEqual(len(rows), 64)
         self.assertEqual({r.fuente for r in rows}, {"bts", "open_meteo", "iem"})
 
     def test_other_version_in_destino_exits_2_without_downloading(self):
@@ -133,7 +133,7 @@ class CaptureTest(unittest.TestCase):
             self.run_capture("todo", responses)
         rows = read_manifest(self.manifest)
         self.assertEqual({r.fuente for r in rows}, {"bts", "open_meteo"})
-        self.assertEqual(len(rows), 43)
+        self.assertEqual(len(rows), 44)
 
 
 class CaptureCliTest(unittest.TestCase):

@@ -27,7 +27,7 @@ class CheckCompleteTest(unittest.TestCase):
             for job in jobs_for(f, self.root)
         ]
         write_manifest(self.root / "manifest.csv", rows)
-        self.assertEqual(len(rows), 63)
+        self.assertEqual(len(rows), 64)
         self.assertEqual(check_complete(self.root), [])
 
     def test_check_complete_reports_missing_and_empty(self):

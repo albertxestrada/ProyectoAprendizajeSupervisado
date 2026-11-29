@@ -68,7 +68,7 @@ class SourcesTests(unittest.TestCase):
 
     def test_bts_months(self):
         m = bts_months()
-        self.assertEqual((len(m), m[0], m[-1]), (23, (2024, 2), (2025, 12)))
+        self.assertEqual((len(m), m[0], m[-1]), (24, (2024, 2), (2026, 1)))
 
     def test_bts_job(self):
         j = bts_job(2024, 2, self.root)
@@ -109,14 +109,14 @@ class SourcesTests(unittest.TestCase):
                 "latitude": lat,
                 "longitude": lon,
                 "start_date": "2024-02-01",
-                "end_date": "2025-12-31",
+                "end_date": "2026-01-31",
                 "hourly": ",".join(OPEN_METEO_HOURLY),
                 "timezone": "UTC",
                 "format": "csv",
             },
         )
         self.assertEqual(j.url, "https://previous-runs-api.open-meteo.com/v1/forecast")
-        self.assertEqual(self.rel(j), "raw/open_meteo/open_meteo_ATL_2024-02_2025-12.csv")
+        self.assertEqual(self.rel(j), "raw/open_meteo/open_meteo_ATL_2024-02_2026-01.csv")
         self.assertEqual(j.fuente, "open_meteo")
 
     def test_open_meteo_hourly_is_day1_surface_plus_same_day_250hpa_wind(self):
@@ -137,7 +137,7 @@ class SourcesTests(unittest.TestCase):
     def test_open_meteo_pace_fits_the_free_limits(self):
         # Peso de Open-Meteo: max(1, variables/10) × max(1, días/14) por llamada.
         j = open_meteo_job("ATL", self.root)
-        days = 700  # 2024-02-01 a 2025-12-31
+        days = 731  # 2024-02-01 a 2026-01-31
         weight = max(1, len(j.params["hourly"].split(",")) / 10) * max(1, days / 14)
         settings = SOURCE_SETTINGS["open_meteo"]
         self.assertEqual(settings["workers"], 1)
@@ -166,7 +166,7 @@ class SourcesTests(unittest.TestCase):
                 "month1": 2,
                 "day1": 1,
                 "year2": 2026,
-                "month2": 1,
+                "month2": 2,
                 "day2": 1,
                 "tz": "UTC",
                 "format": "comma",
@@ -178,7 +178,7 @@ class SourcesTests(unittest.TestCase):
             },
         )
         self.assertEqual(j.url, "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py")
-        self.assertEqual(self.rel(j), "raw/iem/iem_MCO_2024-02_2025-12.csv")
+        self.assertEqual(self.rel(j), "raw/iem/iem_MCO_2024-02_2026-01.csv")
         self.assertEqual(j.fuente, "iem")
 
     def test_full_url_repeats_list_params(self):
@@ -237,7 +237,7 @@ class SourcesTests(unittest.TestCase):
     def test_all_expected_assets_are_unique(self):
         jobs = [j for f in FUENTES for j in jobs_for(f, self.root)]
         names = {asset_name("raw", self.rel(j)) for j in jobs}
-        self.assertEqual((len(jobs), len(names)), (63, 63))
+        self.assertEqual((len(jobs), len(names)), (64, 64))
 
     def test_raw_row(self):
         job = bts_job(2024, 2, self.root)

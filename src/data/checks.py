@@ -1,6 +1,6 @@
 """
 Comprobación de los crudos ya descargados: `check_complete` mira que estén los
-63 archivos, que no estén vacíos, que tengan fila en el manifiesto y que
+64 archivos, que no estén vacíos, que tengan fila en el manifiesto y que
 cuadren con ella en bytes y SHA-256.
 """
 
@@ -13,7 +13,7 @@ from src.data.sources import FUENTES, jobs_for
 
 
 def expected_paths(root: Path) -> list[str]:
-    """Las 63 rutas relativas de los crudos."""
+    """Las 64 rutas relativas de los crudos."""
     return [job.dest.relative_to(root).as_posix() for f in FUENTES for job in jobs_for(f, root)]
 
 
