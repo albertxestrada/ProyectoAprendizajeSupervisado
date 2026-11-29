@@ -10,13 +10,17 @@ from config import DATA_DIR
 from src.data.capture import DEFAULT_STAGING, capture
 from src.data.checks import check_complete
 from src.data.manifest import CAPAS, read_manifest
-from src.data.mount import DEFAULT_DESTINO, DEFAULT_MANIFEST, fetch_jobs
+from src.data.mount import DEFAULT_DESTINO, DEFAULT_MANIFEST, fetch_jobs, stale_files
 from src.data.sources import FUENTES
 from src.data.transfer import run_jobs
 
 
 def mount(args) -> int:
-    """Baja la capa pedida y verifica cada archivo; lo que ya cuadra no se baja."""
+    """Baja la capa pedida y verifica cada archivo; lo que ya cuadra no se baja.
+
+    Si todo cuadra y la capa incluye raw, borra lo demás que haya en las carpetas
+    de sus fuentes: así solo quedan los archivos de la versión.
+    """
     try:
         rows = read_manifest(args.manifiesto)
     except (OSError, ValueError) as exc:
@@ -34,6 +38,14 @@ def mount(args) -> int:
     if summary.failed:
         print(f"Faltan {len(summary.failed)} archivos de {version}. "
               "Basta con volver a correr el mismo comando: solo baja lo que falta.")
+        return summary.exit_code
+    if args.capa in ("raw", "todo"):
+        stale = stale_files(rows, destino)
+        for path in stale:
+            path.unlink()
+            print(f"borrado {path}")
+        if stale:
+            print(f"borrados {len(stale)} archivos que {version} no trae")
     return summary.exit_code
 
 
@@ -60,7 +72,8 @@ def main(argv: list[str] | None = None) -> int:
                                      description="Montar, capturar y comprobar los datos del proyecto.")
     sub = parser.add_subparsers(dest="orden", required=True)
 
-    m = sub.add_parser("mount", help="baja la publicación datos-vN y la verifica contra el manifiesto")
+    m = sub.add_parser("mount", help="baja la publicación datos-vN, la verifica contra el manifiesto "
+                                    "y borra de sus carpetas lo que esa versión no trae")
     m.add_argument("capa", nargs="?", choices=[*CAPAS, "todo"], default="raw",
                    help="capa a montar (por defecto: raw)")
     m.add_argument("--destino", type=Path, default=DEFAULT_DESTINO,

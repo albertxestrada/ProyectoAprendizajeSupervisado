@@ -14,7 +14,7 @@ Módulos:
     manifest   el manifiesto data/manifest.csv
     transfer   descargas verificadas, con reintentos
     sources    las tres fuentes originales: BTS, Open-Meteo e IEM
-    mount      trabajos para montar desde la publicación
+    mount      trabajos para montar desde la publicación y lo que sobra
     checks     comprobación de los crudos ya descargados
     capture    captura desde las fuentes, con su manifiesto
     load       cargadores de los CSV crudos (mismas columnas clave que src/data_loading.py)

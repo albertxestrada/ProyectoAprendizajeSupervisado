@@ -129,7 +129,7 @@ Los tres archivos van en el mismo commit. Quien no tenga uv puede instalarlo sol
 
 Los datos crudos no van en git ni en el ZIP de entrega: pesan unos 6,5 GB. Todo pasa por un solo punto de entrada, `python -m src.data`.
 
-**Desde la publicación (la vía corta).** Baja los crudos de la publicación `datos-vN` del repositorio, comprueba cada archivo contra `data/manifest.csv` y deja una copia del manifiesto a su lado. Mientras convivan las dos versiones de los datos (ver «La descarga anterior», abajo), conviene bajarla a una carpeta aparte:
+**Desde la publicación (la vía corta).** Baja los crudos de la publicación `datos-vN` del repositorio, comprueba cada archivo contra `data/manifest.csv` y deja una copia del manifiesto a su lado. Si todo cuadra, borra lo demás que haya en `raw/bts`, `raw/open_meteo` y `raw/iem`: ahí solo quedan los archivos de la versión. Mientras convivan las dos versiones de los datos (ver «La descarga anterior», abajo), conviene bajarla a una carpeta aparte:
 
 ```bash
 python -m src.data mount --destino data/_publicacion    # los crudos, a data/_publicacion/raw
@@ -170,7 +170,7 @@ vuelos = load_bts(months=[2], raiz=Path("data/_publicacion"))    # los dos febre
 
 `load_bts` devuelve solo las salidas desde los 20 hubs de `config.CORE_HUBS` ([D5](docs/DECISIONES.md#d5--los-vuelos-se-cargan-solo-si-salen-de-un-hub)); con `hubs=None`, todos los orígenes. Los 24 meses juntos no caben en 8 GB de memoria ni con el filtro, así que conviene cargar por meses con `months=`.
 
-**La descarga anterior sigue disponible.** `python data/raw/download_data.py --source all` deja el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`), que es el que lee `src/data_loading.py`. Conviene no mezclar los dos formatos en `data/raw`: `src/data_loading.py` lee todos los CSV de cada carpeta y falla con los nuevos, y `mount` reemplaza los meses de BTS que no cuadren con el manifiesto. Los cargadores nuevos solo leen sus propios nombres.
+**La descarga anterior sigue disponible.** `python data/raw/download_data.py --source all` deja el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`), que es el que lee `src/data_loading.py`. Conviene no mezclar los dos formatos en `data/raw`: `src/data_loading.py` lee todos los CSV de cada carpeta y falla con los nuevos. `mount`, por su parte, deja en esas carpetas solo los archivos de la versión: reemplaza los meses de BTS que no cuadren con el manifiesto y borra `wind_250hPa_2024.csv` y `asos_metar_2024.csv`. Quien siga con `src/data_loading.py` puede montar en otra carpeta con `--destino`. Los cargadores nuevos solo leen sus propios nombres.
 
 ### 3. Pruebas ◐
 
