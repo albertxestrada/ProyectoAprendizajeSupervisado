@@ -4,7 +4,7 @@ Qué está hecho y qué falta en cada tarea. El [plan](PLAN.md) dice qué hacer,
 
 **Última revisión:** 29-nov-2026, con `main` en `cf08ff1` más el PR #4 de `dylan_branch` (entorno fijado, `datos-v1` y `datos-v2`), y las ramas `camilo_branch`, `emilio_branch` y `feature/clasificacion-alberto`. Los últimos cambios de `camilo_branch` y `emilio_branch` aún no están reflejados: cada uno actualiza sus filas en su PR.
 
-> **Dónde estamos.** La descarga y los cargadores funcionan, y los siete arreglos de la reunión están hechos. Los datos crudos están publicados como [`datos-v2`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v2), de feb-2024 a ene-2026, y `python -m src.data mount` los baja y verifica. Falta casi todo lo que viene después de cargar.
+> **Dónde estamos.** La descarga y los cargadores funcionan, y los siete arreglos de la reunión están hechos. Los datos crudos están publicados como [`datos-v2`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v2), de feb-2024 a ene-2026, y `python -m src.data mount` los baja, los verifica y borra de sus carpetas lo que la versión no trae. Falta casi todo lo que viene después de cargar.
 >
 > **Qué bloquea.** La partición de `config.py` sigue en 2024, y las horas UTC solo cubren 20 aeropuertos: el resto de vuelos se pierde sin aviso.
 >
