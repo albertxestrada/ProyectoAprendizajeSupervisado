@@ -230,7 +230,7 @@ Los patrones de `.gitignore` tienen errores que hoy dejan pasar archivos; arregl
 
 ## Estructura del repositorio
 
-Hoy, en `main`:
+Hoy, en `camilo_branch` (llega a `main` con B9):
 
 ```text
 ProyectoAprendizajeSupervisado/

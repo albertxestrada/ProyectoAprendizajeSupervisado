@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from src.feature_engineering import CONGESTION_FEATURES, add_scheduled_congestion
+from src.feature_engineering import CONGESTION_FEATURES, add_scheduled_congestion, apply_all_features
 
 
 def _flights(rows):
@@ -87,6 +87,15 @@ class P7ScheduledCongestionTests(unittest.TestCase):
     def test_cancelled_column_is_not_required(self):
         result = add_scheduled_congestion(SCHEDULE.drop(columns="Cancelled"))
         self.assertEqual(result.loc[0, "origin_hour_congestion"], 3)
+
+    def test_apply_all_features_uses_the_unfiltered_schedule(self):
+        operated = SCHEDULE[SCHEDULE["Cancelled"] == 0].assign(
+            FlightDate="2024-07-01", CRSDepTime=1210)
+        with self.assertLogs("src.feature_engineering", level="WARNING"):
+            leaky = apply_all_features(operated)
+        right = apply_all_features(operated, schedule=SCHEDULE)
+        self.assertEqual(leaky.loc[0, "origin_scheduled_departures_hour"], 1)
+        self.assertEqual(right.loc[0, "origin_scheduled_departures_hour"], 2)
 
     def test_missing_utc_columns_fail_explicitly(self):
         frame = pd.DataFrame({"Origin": ["ATL"], "Dest": ["DFW"]})

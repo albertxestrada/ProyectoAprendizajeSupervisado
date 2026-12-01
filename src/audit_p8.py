@@ -23,7 +23,6 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from config import (CORE_HUBS, DATA_DIR, FORECAST_LEAD_H, FORECAST_SUFFIX,

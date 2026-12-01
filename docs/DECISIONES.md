@@ -8,7 +8,7 @@ Este documento recoge dos cosas: lo que ya se decidió y lo que se descubrió so
 | [ESTADO.md · Hallazgos abiertos](ESTADO.md#hallazgos-abiertos) | Problemas por arreglar | Al arreglarse |
 | Este documento | Lo decidido y cómo son los datos | Nunca: se reemplaza con otra entrada |
 
-Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-2026. Los scripts que las miden todavía no están en el repositorio.
+Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-2026. H6 a H9 se reproducen con `python -m src.audit_p4_p5`, `audit_p6`, `audit_p7` y `audit_p8`; los hallazgos anteriores, todavía no.
 
 ---
 

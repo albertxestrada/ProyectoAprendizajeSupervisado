@@ -5,6 +5,7 @@ Usado por: notebooks/03_preprocessing.ipynb
 Responsable: Juan Camilo Bolanos
 """
 
+import logging
 import pandas as pd
 import numpy as np
 from pathlib import Path
@@ -12,6 +13,8 @@ import sys
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import CORE_HUBS, RECENT_DELAY_WINDOW_H
+
+log = logging.getLogger(__name__)
 
 
 # ============================================================================
@@ -387,7 +390,11 @@ def recent_delays(
     return out
 
 
-def apply_all_features(df: pd.DataFrame) -> pd.DataFrame:
+def apply_all_features(
+    df: pd.DataFrame,
+    schedule: pd.DataFrame | None = None,
+    arrivals: pd.DataFrame | None = None,
+) -> pd.DataFrame:
     """
     Aplica toda la ingenieria de caracteristicas en orden.
 
@@ -401,12 +408,17 @@ def apply_all_features(df: pd.DataFrame) -> pd.DataFrame:
         7. add_scheduled_congestion (P7), si no viene ya calculada
         8. recent_delays (P6), si no viene ya calculada
 
-    P6 y P7 deben calcularse antes, en el flujo completo, sobre el dataset sin
-    filtrar (hubs=None, cancelados incluidos, meses vecinos). Aqui solo se
-    recalculan sobre df como respaldo para pruebas pequeñas.
+    P6 y P7 deben calcularse sobre el dataset sin filtrar (hubs=None,
+    cancelados incluidos, meses vecinos). Lo mejor es calcularlas antes de
+    quitar los cancelados; si no, hay que pasar ese dataset aqui en schedule=
+    (P7) y arrivals= (P6). Sin ellos se cuentan sobre df, y si df ya esta
+    filtrado los conteos salen de menos y usan la cancelacion (fuga): solo
+    vale para pruebas pequeñas, y se avisa en el registro.
 
     Args:
         df: DataFrame con vuelos ya mergeados con datos meteorologicos.
+        schedule: horario sin filtrar para P7 (ver add_scheduled_congestion).
+        arrivals: llegadas sin filtrar para P6 (ver recent_delays).
 
     Returns:
         DataFrame enriquecido con todas las features derivadas.
@@ -421,12 +433,15 @@ def apply_all_features(df: pd.DataFrame) -> pd.DataFrame:
     if "origin_hour_congestion" not in out.columns and {
         "Origin", "Dest", "CRSDep_utc", "CRSArr_utc"
     } <= set(out.columns):
-        out = add_scheduled_congestion(out)
-    # P6 aqui solo ve las filas de df. En el flujo completo se llama antes,
-    # con arrivals = todos los vuelos del mes (hubs=None, cancelados incluidos)
-    # mas la cola del mes anterior; si ya estan las columnas, no se recalcula.
+        if schedule is None:
+            log.warning("P7 calculada sobre df sin schedule=: si df ya no tiene cancelados "
+                        "o solo trae hubs, la congestion sale de menos y es fuga.")
+        out = add_scheduled_congestion(out, schedule=schedule)
     if "recent_flight_count" not in out.columns and {
         "Reporting_Airline", "Origin", "Dest", "T_corte_utc", "CRSArr_utc", "ArrDelay"
     } <= set(out.columns):
-        out = recent_delays(out)
+        if arrivals is None:
+            log.warning("P6 calculada sobre df sin arrivals=: si df ya no tiene cancelados "
+                        "o solo trae hubs, la ventana pierde llegadas.")
+        out = recent_delays(out, arrivals=arrivals)
     return out
