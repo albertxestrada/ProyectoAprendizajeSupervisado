@@ -35,6 +35,11 @@ VAL_START = "2024-09-01"
 VAL_END = "2024-10-31"        # Validation: Sep-Oct 2024
 TEST_START = "2024-11-01"     # Test: Nov-Dic 2024
 
+# Ventana del EDA (P11): solo datos de entrenamiento. feb-2024 a ene-2025 es train
+# en las dos propuestas de P12, asi que vale decida lo que decida el equipo.
+EDA_START = "2024-02-01"
+EDA_END = "2025-01-31"
+
 # =============================================================================
 # Inventario de columnas crudas y disponibilidad respecto al corte T-4 h.
 # Esta lista sirve para auditar el esquema; la seleccion de predictores
@@ -278,6 +283,8 @@ FEATURE_AVAILABILITY = {
     "month_cos": _CALENDAR,
     "is_holiday_window": _CALENDAR,
     "flight_bearing": "coordenadas fijas de origen y destino",
+    "faa_size_origin": "categoria FAA fija, calculada con el primer año de datos (dentro de train, D12)",
+    "faa_size_dest": "categoria FAA fija, calculada con el primer año de datos (dentro de train, D12)",
     # Retrasos recientes (P6). Solo en origen: no llevan lado.
     "recent_delay_median": _P6,
     "recent_delay_rate": _P6,

@@ -56,7 +56,7 @@ class FeatureAllowlistTests(unittest.TestCase):
         """Si una funcion cambia un nombre y la lista no, esta prueba falla."""
         produced = set(CONGESTION_FEATURES) | set(RECENT_DELAY_FEATURES)
         produced |= {f"{v}{FORECAST_SUFFIX}_{s}" for v in OPEN_METEO_DAY1 for s in FEATURE_SIDES}
-        produced |= {"flight_bearing", "hour_sin", "hour_cos", "dow_sin", "dow_cos",
+        produced |= {"flight_bearing", "faa_size_origin", "faa_size_dest", "hour_sin", "hour_cos", "dow_sin", "dow_cos",
                      "is_weekend", "month_sin", "month_cos", "is_holiday_window"}
         self.assertEqual(produced - FEATURES_ALLOWED, set())
 

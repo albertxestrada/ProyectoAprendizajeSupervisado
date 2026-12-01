@@ -23,31 +23,12 @@ import requests
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from config import CORE_HUBS, DATA_END, DATA_START, OPEN_METEO_DAY1, PRESSURE_LEVEL_HPA
 from src.data.manifest import ManifestRow, asset_name, describe_file, params_text
+from src.data.reference import airport_coords
 from src.data.transfer import CHUNK_SIZE, Job
 
-# Coordenadas de los 20 Core Hubs (lat, lon)
-HUB_COORDS = {
-    "ATL": (33.6407, -84.4277),
-    "DFW": (32.8998, -97.0403),
-    "DEN": (39.8561, -104.6737),
-    "ORD": (41.9742, -87.9073),
-    "LAX": (33.9425, -118.4081),
-    "CLT": (35.2140, -80.9431),
-    "MCO": (28.4312, -81.3081),
-    "LAS": (36.0840, -115.1537),
-    "PHX": (33.4373, -112.0078),
-    "MIA": (25.7959, -80.2870),
-    "SEA": (47.4502, -122.3088),
-    "IAH": (29.9902, -95.3368),
-    "JFK": (40.6413, -73.7781),
-    "EWR": (40.6895, -74.1745),
-    "SFO": (37.6213, -122.3790),
-    "MSP": (44.8848, -93.2223),
-    "BOS": (42.3656, -71.0096),
-    "DTW": (42.2124, -83.3534),
-    "FLL": (26.0742, -80.1506),
-    "PHL": (39.8744, -75.2424),
-}
+# Coordenadas de los 20 hubs, leídas de data/reference/airports.csv (B3). Son
+# las mismas con las que se capturó datos-v2: la consulta del manifiesto no cambia.
+HUB_COORDS = airport_coords(CORE_HUBS)
 
 BTS_URL = (
     "https://transtats.bts.gov/PREZIP/"

@@ -765,7 +765,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 - **Qué:**
   - Hora programada codificada de forma cíclica con seno y coseno; día de la semana; mes; festivo [S03].
   - Distancia y rumbo.
-  - Aerolínea, origen y destino como nominales. Los niveles raros se agrupan en «otros», con el umbral aprendido en train [S03].
+  - Aerolínea, origen y destino como nominales. Los niveles raros se agrupan en «otros», con el umbral aprendido en train [S03]. Se hace dentro del `Pipeline` de P13 (`OneHotEncoder(min_frequency=…)`), para que el umbral no vea validación ni test.
   - Tamaño FAA del aeropuerto de origen, para equidad y también como variable.
 - **Por qué:** los códigos enteros (`OriginAirportID`) son nominales aunque se guarden como números [Playbook §2].
 - **Fuera del temario, opcional:** codificación por objetivo (*target encoding*) para origen y destino. Clase la ve [S03], pero exige hacerla fuera de pliegue: «la fila participa en su propio valor».

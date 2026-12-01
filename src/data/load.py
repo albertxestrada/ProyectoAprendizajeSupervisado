@@ -79,9 +79,14 @@ def select_features(df: pd.DataFrame, require_all: bool = True) -> pd.DataFrame:
 
 
 def load_bts(months=None, drop_leakage: bool = False, raiz: Path = DATA_DIR,
-             hubs=CORE_HUBS) -> pd.DataFrame:
-    """Vuelos de BTS que salen de hubs (hubs=None: todos); months filtra por mes del año (1-12)
-    sin leer los demás archivos.
+             hubs=CORE_HUBS, start: str | None = None, end: str | None = None,
+             columns: list[str] | None = None) -> pd.DataFrame:
+    """Vuelos de BTS que salen de hubs (hubs=None: todos), sin leer los archivos que sobran.
+
+    - start / end ('AAAA-MM' o 'AAAA-MM-DD'): meses del periodo, ambos incluidos.
+      Es el filtro para partir por tiempo (EDA, P12).
+    - months: meses del año (1-12) de todos los años; months=[2] trae los dos febreros.
+    - columns: solo esas columnas (Origin se lee siempre para el filtro de hubs).
 
     drop_leakage=False (por defecto) conserva todo para construir etiquetas, ventana
     de retrasos (P6) y congestión (P7). drop_leakage=True deja solo las columnas
@@ -91,16 +96,23 @@ def load_bts(months=None, drop_leakage: bool = False, raiz: Path = DATA_DIR,
     df.attrs["hubs"] guarda, por mes, cuántas filas se leyeron, cuántas quedan y cuántas salen.
     """
     files = _files(raiz, "bts", "on_time_*.csv")
+    folder = Path(raiz) / "raw" / "bts"
     if months is not None:
         wanted = {int(m) for m in months}
         files = [f for f in files if int(f.stem.rsplit("_", 1)[1]) in wanted]
         if not files:
             raise FileNotFoundError(
-                f"No hay CSV de bts para los meses {sorted(wanted)} en {Path(raiz) / 'raw' / 'bts'}; {MOUNT_HINT}")
+                f"No hay CSV de bts para los meses {sorted(wanted)} en {folder}; {MOUNT_HINT}")
+    if start is not None or end is not None:
+        first, last = (start or "0000-00")[:7], (end or "9999-99")[:7]
+        files = [f for f in files if first <= _month(f) <= last]
+        if not files:
+            raise FileNotFoundError(f"No hay CSV de bts entre {first} y {last} en {folder}; {MOUNT_HINT}")
+    usecols = None if columns is None else list(dict.fromkeys([*columns, "Origin", "FlightDate"]))
     parts, counts = [], {}
     for f in files:
         leidos = quedan = 0
-        for chunk in pd.read_csv(f, low_memory=False, chunksize=BTS_CHUNK_ROWS):
+        for chunk in pd.read_csv(f, low_memory=False, chunksize=BTS_CHUNK_ROWS, usecols=usecols):
             kept = chunk if hubs is None else chunk[chunk["Origin"].isin(hubs)]
             leidos += len(chunk)
             quedan += len(kept)

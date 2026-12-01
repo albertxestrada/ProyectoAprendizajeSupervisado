@@ -190,7 +190,7 @@ Ninguna necesita datos reales. Dos avisos mientras se cierran [B2](docs/PLAN.md#
 
 | Paso | Cuaderno | Qué hace | Lee | Deja | Responsable | Estado |
 |---|---|---|---|---|---|---|
-| — | `01_eda_bts` | Exploración de vuelos guiada por preguntas | `data/raw/bts/` | `results/figures/` | Camilo | ○ |
+| — | `01_eda_bts` | Exploración de vuelos guiada por preguntas (feb-2024 a ene-2025) | `data/raw/bts/` | gráficos en el notebook; hallazgos H11–H16 | Camilo | ● ejecutado |
 | — | `02_eda_weather` | Exploración del clima y su cobertura | `data/raw/open_meteo/`, `data/raw/iem/` | `results/figures/` | Emilio | ○ |
 | 4 | `03_preprocessing` | Carga, etiquetas, horas UTC, cruce con el clima, variables y partición | `data/raw/` | `data/processed/splits/`, `models/preprocessor.joblib` | Camilo, con Emilio | ○ |
 | 5 | `04_classification` | Baselines, modelos, calibración y probabilidades fuera de pliegue | `data/processed/splits/` | `models/classification/`, `data/processed/oof_probs.parquet` | Alberto | ◐ en su rama, sin ejecutar |
@@ -254,6 +254,7 @@ ProyectoAprendizajeSupervisado/
 │   │   ├── mount.py          de la publicación datos-vN a data/
 │   │   ├── checks.py         que estén todos y cuadren con el manifiesto
 │   │   ├── load.py           cargadores de las tres fuentes y validate_features
+│   │   ├── reference.py      tabla de aeropuertos (data/reference/airports.csv, B3)
 │   │   └── manifest.py  sources.py  transfer.py
 │   ├── preprocessing.py      UTC, etiquetas, cruce con clima, partición
 │   ├── feature_engineering.py

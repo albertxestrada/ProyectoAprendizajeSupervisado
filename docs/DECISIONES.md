@@ -140,6 +140,19 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Sin reporte en la tolerancia, o aeropuerto sin IEM:** las variables quedan vacías y los `_was_missing` en 1. La fila no se borra; P13 imputa con train.
 - **Coste si es un error:** el tope de 30.000 ft y el «sin racha = viento sostenido» son convenciones. Un modelo lineal puede leer el tope como una altura real.
 
+### D12 · Tabla de aeropuertos: OurAirports y tamaño FAA por salidas
+
+**2026-12-01 · decide Camilo, en [B3](PLAN.md#b3--una-sola-fuente-de-aeropuertos) y [P10](PLAN.md#p10--variables-de-calendario-y-ruta)**
+
+- **Qué:** `python -m src.data.reference` completa `data/reference/airports.csv` para los 356 aeropuertos de BTS.
+  - ICAO y coordenadas: de [OurAirports](https://davidmegginson.github.io/ourairports-data/airports.csv), de dominio público, versión del 1-dic-2026 (SHA-256 `e58eba02…3af923`). Se cruza por código IATA (355 aeropuertos) y, si no aparece, por el identificador «K» + IATA. Solo PBI necesita ese segundo cruce: OurAirports ya lo lista como DJT, pero su identificador sigue siendo `KPBI`.
+  - Los 20 hubs conservan sus coordenadas, que difieren como mucho 0,006° de OurAirports: con ellas se capturó `datos-v2`, y cambiarlas alteraría las consultas del manifiesto.
+  - Zona horaria, estado y ciudad no se tocan (P4).
+- **Tamaño FAA:** los umbrales de 49 U.S.C. § 47102 (large ≥ 1 %, medium 0,25–1 %, small 0,05–0,25 %, nonhub < 0,05 % del total), aplicados a la cuota de **salidas en BTS de feb-2024 a ene-2025**. Salen 30 large (los 20 hubs más AUS, BNA, BWI, DAL, DCA, LGA, MDW, SAN, SLC y TPA), 42 medium, 91 small y 193 nonhub.
+- **Por qué no la tabla oficial:** la FAA clasifica por embarques, pero su web rechaza las descargas automáticas (HTTP 403), así que no sería reproducible. Las salidas de BTS son un sustituto. Usar el primer año, que está dentro de train en las dos propuestas de P12, evita mirar el periodo de prueba.
+- **En X:** `faa_size_origin` y `faa_size_dest`, ordinal nonhub 0, small 1, medium 2, large 3.
+- **Coste si es un error:** salidas y embarques no son lo mismo (aviones de distinto tamaño, vuelos internacionales), así que algún aeropuerto puede caer en la categoría vecina. Si el equipo baja la tabla oficial a mano, basta con sustituir `faa_size` en la tabla.
+
 ---
 
 ## Hallazgos
@@ -245,3 +258,45 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Antigüedad en origen:** mediana de 27 min, P90 de 53 y P99 de 59. El máximo, 240 min, es el tope de la tolerancia: son los huecos de H4.
 - **Ausencias en origen:** `drct` falta en el 3,72 % de los vuelos (viento de dirección variable, `VRB`); los demás campos, en menos del 0,05 %.
 - **Señal, en vuelos operados:** con tormenta en origen se retrasa el 58,5 %, frente al 22,8 % sin ella. Con visibilidad por debajo de 3 millas, el 36,5 % frente al 22,7 %, y con techo por debajo de 1.000 ft, el 28,2 % frente al 22,8 %.
+
+### H11 · En BTS, los ausentes son estructurales
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`, feb-2024 a ene-2025, salidas desde hubs (3.569.311 vuelos)**
+
+- `ArrDelay` falta solo en cancelados y desviados (1,5 %). Las cinco columnas de causa solo existen cuando `ArrDelay ≥ 15` (78 % vacías), y `CancellationCode` solo en los cancelados. Por eso cada fila tiene 1, 6 o 7 ausentes.
+- Ninguna columna disponible antes del corte tiene ausentes: en BTS no hay nada que imputar.
+
+### H12 · La prevalencia de retraso cambia mucho por mes
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`**
+
+- El 22,2 % de los vuelos operados llega con 15 min o más, dentro de la predicción del plan (20–30 %). Por meses va del 14,0 % (oct-2024) al 32,4 % (jul-2024), y cinco meses quedan por debajo del 20 %. Las cancelaciones suben en los mismos meses: 3,15 % en julio y 2,58 % en enero, frente al 1,27 % del año.
+- **Qué implica:** la prevalencia cambia entre entrenamiento, validación y test. AUC-PR hay que leerla contra la de cada conjunto, y el umbral de C5 se fija en validación.
+
+### H13 · Security es el 0,2 % de los retrasos
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`**
+
+- Causa dominante: LateAircraft 37,2 %, Carrier 33,6 %, NAS 25,5 %, Weather 3,4 % y Security 0,2 % (1.921 vuelos en el año, unos 160 al mes).
+- **Para §10.3:** recomendado fusionar Security con Carrier. Weather como causa es rara porque BTS atribuye a NAS buena parte del efecto del tiempo no extremo.
+
+### H14 · La población de hubs deja fuera tres de cada cuatro tamaños de aeropuerto
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`, todos los orígenes (7.071.537 vuelos)**
+
+- Los 20 hubs son 20 de los 30 aeropuertos large y concentran el 50,5 % de los vuelos (el 77,8 % de los de tamaño large). Los aeropuertos medium, small y nonhub, 316 aeropuertos y el 35,1 % de los vuelos, quedan enteros fuera.
+- **Qué implica:** con la población actual, el análisis de errores por tamaño (I3) solo compara hubs entre sí. Es un argumento para la decisión abierta de §10.1.
+
+### H15 · `ArrDelay`: mayoría de adelantos y cola de hasta 56 h
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`, 3.514.856 vuelos operados**
+
+- Mediana de −6 min; el 60,5 % llega antes de hora. P90 de 46 min, P99 de 208 y P99,9 de 676. Hay 48.538 vuelos (1,38 %) con 3 h o más y 3.002 con 12 h o más; el máximo es de 3.359 min. Media de 7,7.
+- **Qué implica:** no se recorta, porque son retrasos reales. En R3 el MAE lo domina el cuerpo y el RMSE la cola: conviene reportar el error por tramos y probar una pérdida robusta.
+
+### H16 · La hora de salida pesa más que cualquier otra numérica
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`**
+
+- Spearman con `ArrDelay`: hora de salida 0,17, hora de llegada 0,15; distancia y duración, menos de 0,06 en valor absoluto. `Distance` y `CRSElapsedTime` tienen ρ = 0,98 entre sí.
+- Por horas, el retraso sube del 8,3 % (salidas de las 5 h) al 31,4 % (20 h) y baja después: es el retraso que se acumula durante el día, coherente con LateAircraft como primera causa. Respalda la hora cíclica (P10) y la ventana de retrasos recientes (P6).

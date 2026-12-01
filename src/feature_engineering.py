@@ -13,36 +13,9 @@ import sys
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import CORE_HUBS, RECENT_DELAY_WINDOW_H
+from src.data.reference import FAA_SIZE_ORDINAL, airport_coords, load_airports
 
 log = logging.getLogger(__name__)
-
-
-# ============================================================================
-# Coordenadas de los 20 Core Hubs FAA (lat, lon)
-# Necesarias para calcular bearing y componente de viento
-# ============================================================================
-HUB_COORDS = {
-    "ATL": (33.6407, -84.4277),
-    "DFW": (32.8998, -97.0403),
-    "DEN": (39.8561, -104.6737),
-    "ORD": (41.9742, -87.9073),
-    "LAX": (33.9425, -118.4081),
-    "CLT": (35.2140, -80.9431),
-    "MCO": (28.4312, -81.3081),
-    "LAS": (36.0840, -115.1537),
-    "PHX": (33.4373, -112.0078),
-    "MIA": (25.7959, -80.2870),
-    "SEA": (47.4502, -122.3088),
-    "IAH": (29.9902, -95.3368),
-    "JFK": (40.6413, -73.7781),
-    "EWR": (40.6895, -74.1745),
-    "SFO": (37.6213, -122.3790),
-    "MSP": (44.8848, -93.2223),
-    "BOS": (42.3656, -71.0096),
-    "DTW": (42.2124, -83.3534),
-    "FLL": (26.0742, -80.1506),
-    "PHL": (39.8744, -75.2424),
-}
 
 
 def compute_bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -61,17 +34,36 @@ def compute_bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> float
 def add_flight_bearing(df: pd.DataFrame) -> pd.DataFrame:
     """
     Calcula el bearing (rumbo) de cada vuelo basado en origen y destino.
-    Usa HUB_COORDS para obtener lat/lon. NaN si el aeropuerto no esta en la lista.
+    Las coordenadas salen de data/reference/airports.csv (B3), que las tiene
+    para los 356 aeropuertos. NaN solo si un aeropuerto no esta en la tabla.
 
     Returns:
         DataFrame con nueva columna 'flight_bearing' (grados).
     """
+    coords = airport_coords()
+    lat = {k: v[0] for k, v in coords.items()}
+    lon = {k: v[1] for k, v in coords.items()}
     out = df.copy()
-    lat = {k: v[0] for k, v in HUB_COORDS.items()}
-    lon = {k: v[1] for k, v in HUB_COORDS.items()}
     o_lat, o_lon = out["Origin"].map(lat), out["Origin"].map(lon)
     d_lat, d_lon = out["Dest"].map(lat), out["Dest"].map(lon)
     out["flight_bearing"] = compute_bearing(o_lat, o_lon, d_lat, d_lon)
+    return out
+
+
+def add_airport_size(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Tamaño FAA de origen y destino (P10), ordinal: nonhub 0, small 1, medium 2, large 3.
+
+    Sale de airports.csv (faa_size, D12): categoria fija, calculada con el
+    primer año de datos, dentro de train. NaN si el aeropuerto no esta en la tabla.
+
+    Returns:
+        DataFrame con 'faa_size_origin' y 'faa_size_dest'.
+    """
+    size = load_airports()["faa_size"].map(FAA_SIZE_ORDINAL)
+    out = df.copy()
+    out["faa_size_origin"] = out["Origin"].map(size).astype("float64")
+    out["faa_size_dest"] = out["Dest"].map(size).astype("float64")
     return out
 
 
@@ -401,7 +393,7 @@ def apply_all_features(
     Aplica toda la ingenieria de caracteristicas en orden.
 
     Orden sugerido:
-        1. add_flight_bearing
+        1. add_flight_bearing y add_airport_size (P10)
         2. add_headwind_component
         3. add_cyclical_time
         4. add_day_of_week
@@ -426,6 +418,7 @@ def apply_all_features(
         DataFrame enriquecido con todas las features derivadas.
     """
     out = add_flight_bearing(df)
+    out = add_airport_size(out)
     if {"wind_speed_250hPa", "wind_direction_250hPa"} <= set(out.columns):
         out = add_headwind_component(out)
     out = add_cyclical_time(out)

@@ -120,6 +120,15 @@ informada, el viento sostenido), `ceiling_ft` (capa más baja BKN/OVC/VV; sin el
 30.000 ft), `sky_cover` (ordinal CLR…VV), cinco indicadores de fenómenos sacados de
 `wxcodes` y `metar_age_min`.
 
+### Referencia de aeropuertos
+
+`data/reference/airports.csv` (versionada en git): IATA, ICAO, zona horaria IANA,
+latitud, longitud, tamaño FAA, estado y ciudad de los 356 aeropuertos de BTS. La
+genera `python -m src.data.reference`. ICAO y coordenadas vienen de OurAirports
+(dominio público); el tamaño FAA aplica los umbrales de 49 U.S.C. § 47102 a la cuota
+de salidas en BTS de feb-2024 a ene-2025 (D12). Es la única fuente de coordenadas y
+zonas horarias del código (B3).
+
 ## 4. Calidad
 
 - Los hashes SHA-256 se calculan con `src/utils.file_sha256()`.
