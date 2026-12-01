@@ -1,0 +1,34 @@
+# Auditoría P7 sobre los datos reales
+
+Generado por `python -m src.audit_p7` el 2026-12-01.
+Datos: 23 meses de BTS (2024-02 a 2025-12). Objetivo: los
+6,822,786 vuelos que salen de los 20 hubs. Horario con el que se cuenta, sumado
+mes a mes (los bordes se repiten en dos meses): 15,222,536 vuelos programados
+(todos los orígenes, 203,307 cancelados incluidos).
+
+**Hecho cuando.** El conteo se hizo sobre el dataset sin filtrar y la aserción
+de `add_scheduled_congestion()` pasó en todos los meses: cada vuelo objetivo
+está en el horario y se cuenta a sí mismo.
+
+| Atajo | Vuelos con algún conteo distinto |
+|---|---|
+| Contar después de quitar los cancelados (fuga) | 2,255,957 (33.07 %) |
+| Contar sin los bordes de los meses vecinos | 33,796 (0.50 %) |
+
+Contar solo con vuelos que salen de hubs (D5) baja la congestión media en
+destino de 32.3 a 19.3 vuelos por hora.
+
+**Tiempo de cálculo:** 5 s para los 23 meses.
+
+### Distribución (muestra de vuelos de hubs)
+
+| Variable | Media | P10 | Mediana | P90 | P99 |
+|---|---|---|---|---|---|
+| `origin_scheduled_departures_hour` | 37.6 | 15 | 32 | 68 | 89 |
+| `origin_scheduled_arrivals_hour` | 31.3 | 9 | 26 | 63 | 87 |
+| `origin_hour_congestion` | 68.9 | 31 | 59 | 121 | 159 |
+| `dest_scheduled_departures_hour` | 14.6 | 0 | 9 | 37 | 73 |
+| `dest_scheduled_arrivals_hour` | 17.6 | 2 | 12 | 40 | 80 |
+| `dest_hour_congestion` | 32.2 | 3 | 22 | 76 | 139 |
+
+Detalle por mes en `results/tables/p7_congestion_by_month.csv`.

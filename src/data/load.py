@@ -1,12 +1,16 @@
 """
 Cargadores de los CSV crudos de data/raw, tal como los deja la captura.
 
-Usan las mismas columnas clave que src/data_loading.py (timestamp_utc, airport
-y station; time, station y station_icao en IEM), pero leen el formato crudo de
-cada fuente: un CSV por mes en BTS y uno por hub en Open-Meteo e IEM. Una
-diferencia a propósito: la traza «T» de IEM vale aquí 0,0001, no NA.
+Es la única vía de carga del proyecto (sustituye a src/data_loading.py). Lee el
+formato crudo de cada fuente: un CSV por mes en BTS y uno por hub en Open-Meteo
+e IEM. Columnas clave:
+- Open-Meteo: timestamp_utc, airport y station; variables sin unidad, con el
+  sufijo _previous_day1 (P8). Es lo que espera preprocessing.join_forecast().
+- IEM: time, station (IATA) y station_icao. «M» es NA y la traza «T» vale
+  0,0001 (D3), no NA.
 El aeropuerto sale del nombre del archivo. Si faltan los archivos, se traen
-con: python -m src.data mount
+con: python -m src.data mount. Para usar otra copia, raiz= (por ejemplo
+DATA_DIR / "_publicacion").
 """
 
 import logging
@@ -53,10 +57,22 @@ def _month(path: Path) -> str:
     return f"{year}-{month}"
 
 
+def validate_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Comprueba que todas las columnas de X pertenecen a FEATURES_ALLOWED (P2)."""
+    unexpected = sorted(set(df.columns) - FEATURES_ALLOWED)
+    if unexpected:
+        raise ValueError("Columnas fuera de FEATURES_ALLOWED: " + ", ".join(unexpected))
+    return df
+
+
 def load_bts(months=None, drop_leakage: bool = False, raiz: Path = DATA_DIR,
              hubs=CORE_HUBS) -> pd.DataFrame:
     """Vuelos de BTS que salen de hubs (hubs=None: todos); months filtra por mes del año (1-12)
     sin leer los demás archivos.
+
+    drop_leakage=False (por defecto) conserva todo para construir etiquetas, ventana
+    de retrasos (P6) y congestión (P7). drop_leakage=True deja solo la lista blanca
+    y lo comprueba con validate_features().
 
     df.attrs["hubs"] guarda, por mes, cuántas filas se leyeron, cuántas quedan y cuántas salen.
     """
@@ -79,7 +95,7 @@ def load_bts(months=None, drop_leakage: bool = False, raiz: Path = DATA_DIR,
     df = pd.concat(parts, ignore_index=True)
     df["FlightDate"] = pd.to_datetime(df["FlightDate"], format="%Y-%m-%d")
     if drop_leakage:
-        df = df[[c for c in df.columns if c in FEATURES_ALLOWED]]
+        df = validate_features(df[[c for c in df.columns if c in FEATURES_ALLOWED]])
     df = df.reset_index(drop=True)
     df.attrs["hubs"] = counts
     leidos = sum(c["leidos"] for c in counts.values())
@@ -109,7 +125,10 @@ def _read_open_meteo(path: Path) -> pd.DataFrame:
 
 
 def load_open_meteo(raiz: Path = DATA_DIR) -> pd.DataFrame:
-    """Pronóstico de superficie de la víspera y viento a 250 hPa, por hub y hora, en UTC."""
+    """Pronóstico archivado (P8) por hub y hora UTC: variables _previous_day1 (predichas
+    24 h antes de la hora válida) y viento a 250 hPa del mismo día (D4 abierta;
+    join_forecast() no lo cruza). rain_previous_day1 se deja en crudo, con su hueco
+    hasta el 6-dic-2024: lo rellena preprocessing.reconstruct_rain() (H1)."""
     files = _files(raiz, "open_meteo", "open_meteo_*.csv")
     df = pd.concat((_read_open_meteo(f) for f in files), ignore_index=True)
     df["station"] = df["airport"]

@@ -24,7 +24,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D2 · La captura nueva vive en `src/data/`; los scripts de antes no se tocan
 
-**2026-11-28 · decide Dylan**
+**2026-11-28 · decide Dylan · Reemplazada por [D9](#d9--una-sola-vía-de-descarga-y-carga-srcdata)**
 
 - **Qué:** la captura, el montaje, la comprobación y la carga están en `src/data/`, y sus pruebas en `tests/data/`. `src/data_loading.py` y `data/raw/download_data.py` siguen igual. `data/` guarda datos, no scripts.
 - **Por qué:** las dos vías conviven mientras el equipo valida la nueva.
@@ -102,6 +102,17 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
   - Con la carga por hubs (D5), la ventana solo ve el 31 % de las llegadas (H7).
 - **Coste si es un error:** si `ArrDelay` tuviera errores, la hora reconstruida también; afecta solo a si un vuelo cuenta como llegado o como acumulado.
 
+### D9 · Una sola vía de descarga y carga: `src/data/`
+
+**2026-12-01 · decide Camilo, al cerrar [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo); reemplaza a D2**
+
+- **Qué:** se retiran `data/raw/download_data.py` y `src/data_loading.py`. Se descarga con `python -m src.data capture` o se monta con `mount`, y se carga con `src/data/load.py`. `validate_features()` pasa a `src/data/load.py`, y `load_bts(drop_leakage=True)` la aplica.
+- **Por qué:**
+  - Las dos vías ya divergían. `download_data.py` pedía el viento del mismo día, tragaba errores con `except Exception` y había perdido el arreglo `ca4814b` (imports y fechas). `src/data_loading.py` no leía el formato de `datos-v2` y convertía la traza `T` en NA, en contra de D3.
+  - `join_forecast()` (P8) espera las columnas de `src/data/load.py`: `timestamp_utc` y `airport`.
+  - Con un solo cargador, `ca4814b` deja de bloquear la fusión de `camilo_branch` (B9).
+- **Coste si es un error:** quien tenga en `data/raw` el formato anterior (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`) ya no puede leerlo; tiene que montar `datos-v2`.
+
 ---
 
 ## Hallazgos
@@ -176,3 +187,24 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Efecto de cargar solo hubs (D5):** si las llegadas se limitan a vuelos que salen de hubs, la media de vuelos en la ventana baja de 13,9 a 4,2 (el 31 %) y las ventanas vacías suben al 38,4 %.
 - **Señal:** entre vuelos operados con ventana, se retrasan el 41,0 % cuando la mediana es ≥ 15 min y el 24,6 % cuando es menor.
 - **Distribución:** la mediana de la ventana va de −19 (P10) a 10 min (P90), con P99 en 60. La ventana tiene 12 vuelos de mediana y 91 en el P99.
+
+### H8 · La congestión programada sobre los vuelos de hubs
+
+**2026-12-01 · `python -m src.audit_p7`; detalle en [results/p7_audit.md](../results/p7_audit.md)**
+
+- **Datos:** los 6.822.786 vuelos que salen de los 20 hubs en los 23 meses locales. El horario de cada mes tiene todos los orígenes, los cancelados y los bordes de los meses vecinos. La aserción de `add_scheduled_congestion()` pasó en todos los meses. El cálculo tarda 5 s.
+- **Fuga por cancelados:** contar después de quitar los cancelados cambia algún conteo en el 33,1 % de los vuelos.
+- **Bordes del mes:** sin los vuelos de los meses vecinos cambia el 0,5 %, sobre todo en las horas UTC del primer y el último día.
+- **Efecto de cargar solo hubs (D5):** la congestión media en destino baja de 32,3 a 19,3 vuelos por hora.
+- **Distribución:** en origen, 59 vuelos por hora de mediana y 159 en el P99; en destino, 22 y 139.
+
+### H9 · El pronóstico archivado sobre los vuelos de hubs
+
+**2026-12-01 · `python -m src.audit_p8` sobre `data/_publicacion` (datos-v2); detalle en [results/p8_audit.md](../results/p8_audit.md)**
+
+- **Pronóstico:** 20 hubs × 17.544 horas (feb-2024 a ene-2026), sin horas repetidas ni huecos. Las 17 variables `_previous_day1` no tienen nulos, salvo `rain`.
+- **Qué corrida es:** según la documentación de Open-Meteo, `_previous_day1` es «el valor predicho 24 horas antes de la hora válida». Cruzado a la hora de salida en origen y a la de llegada en destino, la corrida es anterior a T_corte en todos los pronósticos usados.
+- **H1 confirmado:** `rain` vacía en 148.680 horas, hasta el 2024-12-06 17:00 UTC, con el mismo corte en los 20 hubs. En las horas con dato, `precipitation − showers − snowfall × 10/7` reproduce `rain` con residuo 0,0000 mm. `reconstruct_rain()` rellena el hueco y lo marca.
+- **250 hPa:** solo existen las columnas del mismo día; ninguna con `_previous_day1`. Confirma D4, que sigue abierta: `join_forecast()` no las cruza.
+- **Cobertura:** el 99,97 % de los 7.098.968 vuelos de hubs tiene pronóstico en origen. Los 2.235 que faltan salen después de las 23:30 UTC del 31-ene-2026, fuera del periodo descargado. En destino, el 40,95 %: solo hay pronóstico para los hubs (H5).
+- **Horarios imposibles en BTS:** 23 vuelos de hubs tienen más de 19,5 h entre salida y llegada programadas, casi todos de WN en julio de 2024, con `CRSArrTime` igual o anterior a `CRSDepTime` (o `CRSElapsedTime` negativo). En 5 de ellos, la corrida del destino caería después del corte; `join_forecast()` anula ese lado.

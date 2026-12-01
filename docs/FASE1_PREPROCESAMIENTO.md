@@ -36,7 +36,7 @@ existieran y que su tamaño y SHA-256 coincidieran con los archivos crudos.
 P2 sustituyó la estrategia de excluir columnas problemáticas por una lista blanca.
 
 La nueva constante `FEATURES_ALLOWED` está en [config.py](../config.py).
-La validación `validate_features()` se añadió a [src/data_loading.py](../src/data_loading.py).
+La validación `validate_features()` está en [src/data/load.py](../src/data/load.py), la única vía de carga desde que se retiró `src/data_loading.py` (D9).
 
 Ventajas:
 
@@ -77,7 +77,7 @@ Principales cambios:
 
 Los cambios están en:
 
-- [src/data_loading.py](../src/data_loading.py)
+- [src/data/load.py](../src/data/load.py) (antes en `src/data_loading.py`, retirado)
 - [src/preprocessing.py](../src/preprocessing.py)
 - [src/feature_engineering.py](../src/feature_engineering.py)
 
@@ -206,16 +206,18 @@ Las pruebas están en [tests/test_p6_recent_delays.py](../tests/test_p6_recent_d
 
 P7 creó `add_scheduled_congestion()` en [src/feature_engineering.py](../src/feature_engineering.py).
 
-Cuenta, por hora UTC:
+Cuenta vuelos programados por aeropuerto y hora UTC:
 
-- salidas programadas en el aeropuerto de origen;
-- llegadas programadas en el aeropuerto de origen;
-- salidas programadas en el aeropuerto de destino;
-- llegadas programadas en el aeropuerto de destino;
-- congestión combinada de origen y destino.
+- en el origen, en la hora de salida programada del vuelo: salidas, llegadas y su suma (`origin_hour_congestion`);
+- en el destino, en la hora de llegada programada del vuelo: llegadas, salidas y su suma (`dest_hour_congestion`).
 
-El conteo se hace sobre todas las filas disponibles, incluidas las canceladas.
-Cancelar o retirar filas antes de calcular esta feature introduciría fuga.
+El conteo se hace con `schedule=`, el dataset sin filtrar: cancelados
+incluidos, todos los orígenes (`hubs=None`) y los bordes de los meses vecinos.
+Quitar los cancelados antes de contar introduciría fuga. La función lanza
+`ValueError` si algún vuelo objetivo no se cuenta a sí mismo, que es la señal
+de que el horario se filtró de más. El proxy diario `add_hub_congestion()` se
+retiró. `python -m src.audit_p7` lo mide sobre los datos reales
+(`results/p7_audit.md`).
 
 Las pruebas están en [tests/test_p7_scheduled_congestion.py](../tests/test_p7_scheduled_congestion.py).
 
@@ -243,7 +245,7 @@ Cobertura comprobada:
 ## Archivos principales modificados
 
 - [config.py](../config.py)
-- [src/data_loading.py](../src/data_loading.py)
+- [src/data/load.py](../src/data/load.py)
 - [src/preprocessing.py](../src/preprocessing.py)
 - [src/feature_engineering.py](../src/feature_engineering.py)
 - [data/data_contract.md](../data/data_contract.md)

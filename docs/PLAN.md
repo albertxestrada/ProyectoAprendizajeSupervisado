@@ -333,7 +333,7 @@ Cada fila enlaza con su detalle en la §11. Hasta dónde va cada tarea está en 
 | [B3](#b3--una-sola-fuente-de-aeropuertos) | Una sola fuente de aeropuertos | Camilo | — | `data/reference/airports.csv` |
 | [B4](#b4--constantes-en-configpy) | Constantes en `config.py` | Camilo | — | `config.py` |
 | [B5](#b5--entorno-fijado) | Entorno fijado | Dylan | — | `pyproject.toml`, `uv.lock`, `requirements.txt`, `.python-version` |
-| [B6](#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | Emilio | `src/data/`, `data/raw/download_data.py` |
+| [B6](#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | Emilio | `src/data/` |
 | [B7](#b7--pruebas-separadas) | Pruebas separadas por tipo | Dylan | Camilo | `tests/` |
 | [B8](#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | Camilo | `data/manifest.csv`, `src/data/` |
 | [B9](#b9--fusionar-ramas) | Fusionar ramas pendientes | Alberto · Emilio | Dylan | `main` limpio |
@@ -425,8 +425,7 @@ ProyectoAprendizajeSupervisado/
 │   ├── manifest.csv                   B8 · sha256, URL y fecha de cada crudo
 │   ├── reference/
 │   │   └── airports.csv               B3 · IATA, ICAO, zona horaria, lat, lon, tamaño FAA
-│   ├── raw/                           fuera de git
-│   │   ├── download_data.py           descarga desde las fuentes (lento)
+│   ├── raw/                           fuera de git; `python -m src.data mount` o `capture`
 │   │   ├── bts/  iem/  open_meteo/
 │   └── processed/                     fuera de git
 │       ├── splits/                    P14 · año de entrenamiento y test en Parquet
@@ -441,8 +440,7 @@ ProyectoAprendizajeSupervisado/
 │   └── 07_error_analysis.ipynb        I3 · Emilio
 ├── src/
 │   ├── __init__.py
-│   ├── data/                          B6 y B8 · `python -m src.data`: captura, montaje, comprobación y carga (`load.py`)
-│   ├── data_loading.py
+│   ├── data/                          B6 y B8 · `python -m src.data`: captura, montaje, comprobación y carga (`load.py`, única vía)
 │   ├── evaluation.py                  C1 y R3 · Alberto y Dylan
 │   ├── feature_engineering.py
 │   ├── preprocessing.py
@@ -578,7 +576,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 
 - **Responsable:** Alberto, con Camilo.
 - **Qué:**
-  - Quitar `sys.path.append` de los cinco módulos de `src/`, de `data/raw/download_data.py` y del notebook 04.
+  - Quitar `sys.path.append` de los módulos de `src/` y `src/data/` y del notebook 04.
   - Sobre el `pyproject.toml` que ya existe (B5), no uno nuevo: quitar `package = false`, añadir un `[build-system]` y declarar el paquete `src` y el módulo `config`. Así `from src…` e `import config` funcionan desde la raíz, desde `tests/` y desde los notebooks.
   - Después, `uv lock` y regenerar `requirements.txt` con el comando del README. Con uv, `uv sync` instala el proyecto en modo editable; con pip, `pip install -e .`.
   - Ejecutar desde la raíz no basta para los notebooks: el kernel arranca en `notebooks/` aunque Jupyter se lance desde la raíz.
@@ -615,7 +613,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
   - Quitar los `except Exception` que imprimen y siguen. Reintentar lo recuperable y, si falla, terminar con código distinto de cero.
   - Al final, un resumen: archivos esperados, descargados y fallidos.
   - Nombres de archivo con el periodo real (`wind_250hPa_2024-02_2026-01.csv`), no `_2024`.
-  - `python -m src.data capture` ya hace reintentos, sale con código 0, 1 o 2, imprime un resumen y nombra con el periodo real. Falta decidir si reemplaza a `download_data.py` o si se corrige ese script.
+  - `python -m src.data capture` hace reintentos, sale con código 0, 1 o 2, imprime un resumen y nombra con el periodo real. Sustituye a `data/raw/download_data.py`, que se retiró.
 - **Hecho cuando:** cortar la red a mitad de descarga hace que el script termine con error y diga qué falta.
 
 #### B7 · Pruebas separadas
@@ -671,17 +669,17 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 
 | Arreglo | Dónde |
 |---|---|
-| `load_bts` permite construir la etiqueta antes de quitar columnas de fuga (`drop_leakage=False`). | `data_loading.py` |
-| `load_open_meteo` usa los nombres de columna nuevos. | `data_loading.py` |
-| `load_iem`: errata `airpot_iata` y «M» en todas las columnas. | `data_loading.py` |
+| `load_bts` permite construir la etiqueta antes de quitar columnas de fuga (`drop_leakage=False`). | `src/data/load.py` |
+| `load_open_meteo` usa los nombres de columna nuevos. | `src/data/load.py` |
+| `load_iem`: errata `airpot_iata` y «M» en todas las columnas. | `src/data/load.py` |
 | `convert_crs_to_utc`: tipo correcto y hora 2400 al día siguiente. | `preprocessing.py` |
 | `build_classification_label` sin `TypeError`. | `preprocessing.py` |
 | `split_temporal` con `>=`. | `preprocessing.py` |
 | `compute_bearing` con la fórmula correcta. | `feature_engineering.py` |
-| `load_bts(months=…)` filtra el mes sin el año. | `data_loading.py` |
+| `load_bts(months=…)` filtra el mes sin el año. | `src/data/load.py` |
 | `prediction_time_utc` duplica una hora que ya existe. | `preprocessing.py` |
 
-  - `src/data/load.py` es un segundo cargador y no da lo mismo que `src/data_loading.py`: convierte la traza `T` de `p01i` en 0,0001, no en NA (D3). Hay que elegir una sola vía.
+  - Una sola vía de carga: `src/data/load.py`. `src/data_loading.py`, que convertía la traza `T` de `p01i` en NA en vez de 0,0001 (D3), se retiró.
 - **Hecho cuando:** cada función tiene una prueba mínima con un caso conocido, y el notebook 03 corre de principio a fin.
 
 #### P4 · Horas en UTC para todos los aeropuertos
@@ -725,22 +723,23 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 #### P7 · Congestión programada
 
 - **Responsable:** Camilo.
-- **Qué:** número de salidas y llegadas programadas en el aeropuerto **en la hora** del vuelo. Hoy `add_hub_congestion` cuenta salidas por día. Se cuenta con **todos** los vuelos programados, cancelados incluidos, antes de filtrar.
+- **Qué:** número de salidas y llegadas programadas en el aeropuerto **en la hora** del vuelo: en origen, en la hora de salida; en destino, en la hora de llegada. Sustituye al proxy diario `add_hub_congestion`, que se retira. Se cuenta con **todos** los vuelos programados, cancelados incluidos, antes de filtrar.
 - **Por qué:** el horario programado se conoce de antemano. Contar después de quitar cancelados usa la cancelación, que es fuga [Reunión §2].
   - Igual que P6: se cuenta con `hubs=None` y se filtra después, o faltan los vuelos de aeropuertos pequeños.
+  - Una hora UTC del borde del mes mezcla vuelos de dos archivos de BTS: el horario incluye los bordes de los meses vecinos.
 - **Hecho cuando:** el conteo se hace sobre el dataset sin filtrar, y lo comprueba una aserción.
 
 #### P8 · Clima: pronóstico archivado (Open-Meteo)
 
 - **Responsable:** Emilio, con Camilo.
 - **Qué:**
-  - Descargar `_previous_day1`: el pronóstico emitido el día anterior. `python -m src.data capture` ya lo pide; `download_data.py` sigue pidiendo `day0`, que es fuga [Reunión §2].
-  - Cruzar en origen a la hora de salida programada y en destino a la hora de llegada programada. Hoy se cruza solo en origen, a la hora del corte.
+  - Descargar `_previous_day1`: el valor predicho 24 h antes de la hora válida. Pedir `day0` sería fuga [Reunión §2]. Lo pide `python -m src.data capture`, la única vía de descarga.
+  - Cruzar en origen a la hora de salida programada y en destino a la hora de llegada programada, redondeadas a la hora más cercana (`join_forecast()`). Si la corrida de un lado es posterior al corte, ese lado queda vacío; la fila no se borra.
   - Comprobar si existen los 250 hPa con `previous_day1`. Si no, quitarlos, o pedir corridas concretas con la API *Single Runs* (`&run=`).
   - Corregir el signo del viento de cara: con la convención meteorológica (dirección desde donde sopla), es `+V·cos(dir − rumbo)`.
 - **Por qué:** a T−4 h, el pasajero solo tiene pronósticos emitidos antes del corte.
   - El viento a 250 hPa no existe con `previous_day1` en ningún modelo: se quita o se toma de *Single Runs* (decide Emilio, D4).
-  - `rain_previous_day1` está vacía hasta el 6-dic-2024. Se reconstruye como `precipitation − showers − snowfall × 10/7` (H1).
+  - `rain_previous_day1` está vacía hasta el 6-dic-2024. Se reconstruye como `precipitation − showers − snowfall × 10/7` (H1, `reconstruct_rain()`).
 - **Hecho cuando:** el contrato dice qué corrida se usa y su antelación respecto a T_corte, y la prueba de B7 fija el signo.
 
 #### P9 · Clima observado (IEM ASOS/METAR)

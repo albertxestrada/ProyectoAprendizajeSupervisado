@@ -3,7 +3,7 @@ import unittest
 import pandas as pd
 
 from config import FEATURES_ALLOWED
-from src.data_loading import validate_features
+from src.data.load import validate_features
 
 
 class FeatureAllowlistTests(unittest.TestCase):

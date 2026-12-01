@@ -17,6 +17,8 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import (
     AIRPORTS_REF_PATH,
     CLASSIFICATION_LABELS,
+    FORECAST_LEAD_H,
+    FORECAST_SUFFIX,
     PREDICTION_HORIZON_H,
     TRAIN_END,
     VAL_START,
@@ -511,6 +513,119 @@ def temporal_join_weather(
         tolerance=pd.Timedelta(hours=window_hours)
     )
     return merged.drop(columns=[weather_time_col], errors="ignore")
+
+
+SNOW_CM_TO_MM = 10 / 7  # Open-Meteo: 7 cm de nieve equivalen a 10 mm de agua
+
+
+def reconstruct_rain(forecast: pd.DataFrame, suffix: str = FORECAST_SUFFIX) -> pd.DataFrame:
+    """
+    Rellena el hueco de rain_previous_day1 (H1: vacia hasta el 6-dic-2024).
+
+    En las horas con dato se cumple rain = precipitation - showers - snowfall * 10/7
+    (residuo < 0,01 mm). Las tres estan completas, asi que la lluvia del hueco se
+    reconstruye con esa identidad, no se imputa. Los valores negativos por
+    redondeo se llevan a 0. rain_reconstructed marca las horas reconstruidas.
+    """
+    rain, precip = f"rain{suffix}", f"precipitation{suffix}"
+    showers, snow = f"showers{suffix}", f"snowfall{suffix}"
+    missing = sorted({rain, precip, showers, snow} - set(forecast.columns))
+    if missing:
+        raise ValueError("Faltan columnas requeridas: " + ", ".join(missing))
+
+    out = forecast.copy()
+    rebuilt = (out[precip] - out[showers] - out[snow] * SNOW_CM_TO_MM).clip(lower=0).round(2)
+    gap = out[rain].isna() & rebuilt.notna()
+    out["rain_reconstructed"] = gap.astype(int)
+    out.loc[gap, rain] = rebuilt[gap]
+    log.info("P8: rain%s reconstruida en %d de %d horas", suffix, int(gap.sum()), len(out))
+    return out
+
+
+def _nearest_hour(times: pd.Series) -> pd.Series:
+    """Hora en punto mas cercana; las y media van a la hora siguiente."""
+    return (pd.to_datetime(times, utc=True, errors="coerce") + pd.Timedelta(minutes=30)).dt.floor("h")
+
+
+def join_forecast(
+    flights: pd.DataFrame,
+    forecast: pd.DataFrame,
+    columns: list[str] | None = None,
+    lead_hours: float = FORECAST_LEAD_H,
+    horizon_hours: float = PREDICTION_HORIZON_H,
+) -> pd.DataFrame:
+    """
+    Cruza el pronostico archivado de Open-Meteo con cada vuelo (P8).
+
+    - Origen, a la hora de salida programada (CRSDep_utc): columnas *_origin.
+    - Destino, a la hora de llegada programada (CRSArr_utc): columnas *_dest.
+
+    Cada hora se redondea a la hora en punto mas cercana. Las variables
+    instantaneas son las de esa hora; las de precipitacion son la suma de la
+    hora anterior.
+
+    Sin fuga: el valor _previous_day1 de la hora H se predijo lead_hours antes
+    de H, y debe ser anterior a T_corte = salida - horizon_hours. En origen se
+    cumple siempre que lead_hours supere a horizon_hours (+ 30 min del
+    redondeo), y la funcion lo exige. En destino depende de la duracion: si
+    llegada - lead_hours >= T_corte (vuelos programados de mas de ~20 h, que
+    en BTS son errores de horario), ese lado queda en NaN y se cuenta en
+    out.attrs["forecast_after_cutoff"].
+
+    Args:
+        flights: vuelos con Origin, Dest, CRSDep_utc y CRSArr_utc.
+        forecast: salida de src.data.load.load_open_meteo (airport, timestamp_utc).
+        columns: variables a cruzar. Por defecto, las que terminan en
+            _previous_day1. El viento a 250 hPa del mismo dia queda fuera
+            mientras D4 siga abierta.
+
+    Returns:
+        flights con las columnas cruzadas. Un aeropuerto sin pronostico (fuera
+        de los 20 hubs, H5) o una hora fuera del periodo dejan NaN; no se
+        borra ninguna fila.
+    """
+    if lead_hours <= horizon_hours + 0.5:
+        raise ValueError(
+            f"La corrida ({lead_hours} h antes) no es anterior al corte ({horizon_hours} h antes "
+            "de la salida): el pronostico seria fuga."
+        )
+    required = {"Origin", "Dest", "CRSDep_utc", "CRSArr_utc"}
+    missing = sorted(required - set(flights.columns))
+    missing += sorted({"airport", "timestamp_utc"} - set(forecast.columns))
+    if missing:
+        raise ValueError("Faltan columnas requeridas: " + ", ".join(missing))
+    if columns is None:
+        columns = [c for c in forecast.columns if c.endswith(FORECAST_SUFFIX)]
+    if forecast.duplicated(["airport", "timestamp_utc"]).any():
+        raise ValueError("El pronostico tiene horas repetidas por aeropuerto")
+
+    table = forecast[["airport", "timestamp_utc", *columns]].copy()
+    table["timestamp_utc"] = pd.to_datetime(table["timestamp_utc"], utc=True)
+    table = table.set_index(["airport", "timestamp_utc"])
+
+    out = flights.copy()
+    cutoff = (pd.to_datetime(out["CRSDep_utc"], utc=True, errors="coerce")
+              - pd.Timedelta(hours=horizon_hours)).to_numpy()
+    after_cutoff = {}
+    for side, airport_col, time_col in (("origin", "Origin", "CRSDep_utc"),
+                                        ("dest", "Dest", "CRSArr_utc")):
+        valid = _nearest_hour(out[time_col])
+        key = pd.MultiIndex.from_arrays(
+            [out[airport_col].to_numpy(), valid],
+            names=["airport", "timestamp_utc"],
+        )
+        values = table.reindex(key)
+        values.columns = [f"{c}_{side}" for c in columns]
+        values.index = out.index
+        late = (valid - pd.Timedelta(hours=lead_hours)).to_numpy() >= cutoff
+        late &= values.notna().any(axis=1).to_numpy()
+        values.loc[late] = np.nan
+        after_cutoff[side] = int(late.sum())
+        out = pd.concat([out, values], axis=1)
+        log.info("P8: pronostico en %s para %d de %d vuelos (%d anulados por corrida tras el corte)",
+                 side, int(values.notna().any(axis=1).sum()), len(out), after_cutoff[side])
+    out.attrs["forecast_after_cutoff"] = after_cutoff
+    return out
 
 
 def split_temporal(

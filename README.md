@@ -159,7 +159,7 @@ data/_staging/raw/iem/iem_<IATA>_2024-02_2026-01.csv                  uno por hu
 
 Cambiar la captura (fuentes, periodo, hubs o parámetros) implica una versión nueva, `datos-v3`, en otra carpeta: `capture` se niega a mezclar versiones.
 
-**En código.** Los cargadores nuevos leen ese formato y devuelven las mismas columnas que `src/data_loading.py`:
+**En código.** `src/data/load.py` es la única vía de carga y lee ese formato:
 
 ```python
 from pathlib import Path
@@ -170,19 +170,20 @@ vuelos = load_bts(months=[2], raiz=Path("data/_publicacion"))    # los dos febre
 
 `load_bts` devuelve solo las salidas desde los 20 hubs de `config.CORE_HUBS` ([D5](docs/DECISIONES.md#d5--los-vuelos-se-cargan-solo-si-salen-de-un-hub)); con `hubs=None`, todos los orígenes. Los 24 meses juntos no caben en 8 GB de memoria ni con el filtro, así que conviene cargar por meses con `months=`.
 
-**La descarga anterior sigue disponible.** `python data/raw/download_data.py --source all` deja el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`), que es el que lee `src/data_loading.py`. Conviene no mezclar los dos formatos en `data/raw`: `src/data_loading.py` lee todos los CSV de cada carpeta y falla con los nuevos. `mount`, por su parte, deja en esas carpetas solo los archivos de la versión: reemplaza los meses de BTS que no cuadren con el manifiesto y borra `wind_250hPa_2024.csv` y `asos_metar_2024.csv`. Quien siga con `src/data_loading.py` puede montar en otra carpeta con `--destino`. Los cargadores nuevos solo leen sus propios nombres.
+`load_open_meteo` devuelve `timestamp_utc`, `airport` y las variables `_previous_day1` sin unidad; `load_iem`, `time`, `station` (IATA) y `station_icao`, con «M» como NA y la traza «T» como 0,0001. `load_bts(drop_leakage=True)` deja solo la lista blanca y la comprueba con `validate_features()`.
+
+**La descarga y la carga anteriores se retiraron.** `data/raw/download_data.py` y `src/data_loading.py` leían y escribían el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`) y pedían el viento del mismo día. Ahora todo pasa por `python -m src.data`. `mount` deja en las carpetas de `data/raw` solo los archivos de la versión: reemplaza los meses de BTS que no cuadren con el manifiesto y borra los CSV del formato anterior.
 
 ### 3. Pruebas ◐
 
 ```bash
 python -m unittest discover -s tests/data -t .    # las de datos: sin red ni datos reales, menos de un segundo
-python -m unittest discover -s tests -v           # todas, con las seis de tests/test_data_feature_engineering.py
+for f in tests/test_*.py; do python -m unittest "$f"; done    # las de preprocesamiento, archivo por archivo
 ```
 
-Las seis de `tests/test_data_feature_engineering.py` necesitan los datos del paso 2 en el formato anterior. Además, para quedarse con un mes, `src/data_loading.py` concatena los 24 de BTS: pasan de 8 GB de memoria, así que en un equipo con menos conviene correr solo la primera línea. Tres avisos mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
+Ninguna necesita datos reales. Dos avisos mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
 
 - `python -m unittest` a secas encuentra cero pruebas, porque falta `tests/__init__.py`.
-- `test_real_data_loaders` necesita los datos del paso 2; sin ellos falla en lugar de saltarse.
 - `test_split_boundaries` comprueba las fechas de 2024; fallará en cuanto `config.py` pase al periodo nuevo.
 
 ### 4 a 7. Cuadernos, en orden
@@ -242,7 +243,6 @@ ProyectoAprendizajeSupervisado/
 ├── data/
 │   ├── data_contract.md      fuentes y hashes
 │   ├── raw/
-│   │   ├── download_data.py  descarga desde las fuentes (formato anterior)
 │   │   ├── bts/  iem/  open_meteo/
 │   └── processed/
 │       └── splits/
@@ -252,9 +252,8 @@ ProyectoAprendizajeSupervisado/
 │   │   ├── capture.py        de las fuentes a data/_staging, con manifiesto
 │   │   ├── mount.py          de la publicación datos-vN a data/
 │   │   ├── checks.py         que estén todos y cuadren con el manifiesto
-│   │   ├── load.py           cargadores del formato nuevo
+│   │   ├── load.py           cargadores de las tres fuentes y validate_features
 │   │   └── manifest.py  sources.py  transfer.py
-│   ├── data_loading.py       carga de las tres fuentes (formato anterior)
 │   ├── preprocessing.py      UTC, etiquetas, cruce con clima, partición
 │   ├── feature_engineering.py
 │   ├── evaluation.py         plantillas por implementar

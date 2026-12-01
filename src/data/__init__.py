@@ -17,5 +17,5 @@ Módulos:
     mount      trabajos para montar desde la publicación y lo que sobra
     checks     comprobación de los crudos ya descargados
     capture    captura desde las fuentes, con su manifiesto
-    load       cargadores de los CSV crudos (mismas columnas clave que src/data_loading.py)
+    load       cargadores de los CSV crudos y validate_features (única vía de carga)
 """

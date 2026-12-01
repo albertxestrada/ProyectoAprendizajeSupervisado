@@ -322,6 +322,12 @@ PRESSURE_LEVEL_HPA = 250  # Nivel de crucero para vientos en altura
 # Horizonte de prediccion respecto a la salida programada (horas)
 PREDICTION_HORIZON_H = 4
 
+# Antelacion del pronostico archivado (P8). Open-Meteo Previous Runs:
+# "_previous_day1 is the value that was predicted 24 hours before valid time".
+# Debe ser mayor que PREDICTION_HORIZON_H para que la corrida exista en T_corte.
+FORECAST_LEAD_H = 24
+FORECAST_SUFFIX = "_previous_day1"
+
 # Ventana de retrasos recientes (P6): llegadas programadas en [T_corte - h, T_corte)
 RECENT_DELAY_WINDOW_H = 2
 

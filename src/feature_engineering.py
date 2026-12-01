@@ -164,92 +164,100 @@ def add_holiday_flag(df: pd.DataFrame, date_col: str = "FlightDate") -> pd.DataF
     return out
 
 
-def add_hub_congestion(df: pd.DataFrame, date_col: str = "FlightDate") -> pd.DataFrame:
-    """
-    Calcula la congestion del hub: numero de vuelos en el mismo
-    aeropuerto de origen en el mismo dia (proxy de congestion).
+CONGESTION_FEATURES = [
+    "origin_scheduled_departures_hour",
+    "origin_scheduled_arrivals_hour",
+    "origin_hour_congestion",
+    "dest_scheduled_departures_hour",
+    "dest_scheduled_arrivals_hour",
+    "dest_hour_congestion",
+]
 
-    Returns:
-        DataFrame con 'origin_daily_flights'.
-    """
-    out = df.copy()
-    out["origin_daily_flights"] = out.groupby(["Origin", date_col])["Origin"].transform("size")
-    return out
+
+def _utc_hour(frame: pd.DataFrame, col: str) -> pd.Series:
+    return pd.to_datetime(frame[col], utc=True, errors="coerce").dt.floor("h")
+
+
+def _hourly_counts(airport: pd.Series, hour: pd.Series) -> pd.Series:
+    """Numero de vuelos programados por (aeropuerto, hora UTC)."""
+    keys = pd.DataFrame({"airport": airport.to_numpy(), "hour": hour})
+    return keys.groupby(["airport", "hour"]).size()
+
+
+def _lookup(counts: pd.Series, airport: pd.Series, hour: pd.Series) -> np.ndarray:
+    index = pd.MultiIndex.from_arrays([airport.to_numpy(), hour], names=["airport", "hour"])
+    return counts.reindex(index, fill_value=0).to_numpy(dtype="int64")
 
 
 def add_scheduled_congestion(
     df: pd.DataFrame,
+    schedule: pd.DataFrame | None = None,
     departure_col: str = "CRSDep_utc",
     arrival_col: str = "CRSArr_utc",
 ) -> pd.DataFrame:
     """
-    Cuenta salidas y llegadas programadas en la misma hora UTC del vuelo.
+    Congestion programada (P7): vuelos programados en el aeropuerto en la hora UTC del vuelo.
 
-    Los conteos se realizan sobre todas las filas disponibles, incluidas las
-    canceladas, porque Cancelled no debe usarse para filtrar features P7.
+    - Origen, en la hora de salida programada del vuelo: salidas desde el
+      origen + llegadas al origen en esa hora.
+    - Destino, en la hora de llegada programada del vuelo: llegadas al
+      destino + salidas desde el destino en esa hora.
+
+    El horario programado se conoce antes del corte, asi que no hay fuga si se
+    cuenta con TODOS los vuelos programados. Contar despues de quitar los
+    cancelados usaria la cancelacion, que es posterior al corte.
+
+    Args:
+        df: vuelos objetivo, con Origin, Dest y las dos horas UTC.
+        schedule: horario con el que se cuenta. Por defecto, df. Debe ser el
+            dataset sin filtrar: cancelados incluidos, todos los origenes
+            (hubs=None) y los meses vecinos, porque una hora UTC del borde del
+            mes mezcla vuelos de dos archivos de BTS.
+
+    Raises:
+        ValueError: si faltan columnas, o si algun vuelo objetivo no esta en
+            schedule (no se cuenta a si mismo). Eso indica que schedule se
+            filtro despues que df, por ejemplo quitando los cancelados.
+
+    Returns:
+        df con las columnas de CONGESTION_FEATURES (enteros, el propio vuelo incluido).
     """
+    schedule = df if schedule is None else schedule
     required = {"Origin", "Dest", departure_col, arrival_col}
     missing = sorted(required - set(df.columns))
+    missing += sorted(required - set(schedule.columns) - set(missing))
     if missing:
         raise ValueError("Faltan columnas requeridas: " + ", ".join(missing))
 
+    departures = _hourly_counts(schedule["Origin"], _utc_hour(schedule, departure_col))
+    arrivals = _hourly_counts(schedule["Dest"], _utc_hour(schedule, arrival_col))
+    dep_hour = _utc_hour(df, departure_col)
+    arr_hour = _utc_hour(df, arrival_col)
+
     out = df.copy()
-    departures = pd.to_datetime(out[departure_col], utc=True, errors="coerce")
-    arrivals = pd.to_datetime(out[arrival_col], utc=True, errors="coerce")
-
-    dep_hour = departures.dt.floor("h")
-    arr_hour = arrivals.dt.floor("h")
-
-    dep_lookup = pd.DataFrame({
-        "airport": out["Origin"],
-        "hour": dep_hour,
-    }).value_counts()
-    arr_lookup = pd.DataFrame({
-        "airport": out["Dest"],
-        "hour": arr_hour,
-    }).value_counts()
-
-    out["origin_scheduled_departures_hour"] = [
-        dep_lookup.get((airport, hour), 0)
-        for airport, hour in zip(out["Origin"], dep_hour)
-    ]
-    out["dest_scheduled_arrivals_hour"] = [
-        arr_lookup.get((airport, hour), 0)
-        for airport, hour in zip(out["Dest"], arr_hour)
-    ]
-
-    dest_dep_lookup = pd.DataFrame({
-        "airport": out["Dest"],
-        "hour": dep_hour,
-    }).value_counts()
-    origin_arr_lookup = pd.DataFrame({
-        "airport": out["Origin"],
-        "hour": arr_hour,
-    }).value_counts()
-
-    out["dest_scheduled_departures_hour"] = [
-        dest_dep_lookup.get((airport, hour), 0)
-        for airport, hour in zip(out["Dest"], dep_hour)
-    ]
-    out["origin_scheduled_arrivals_hour"] = [
-        origin_arr_lookup.get((airport, hour), 0)
-        for airport, hour in zip(out["Origin"], arr_hour)
-    ]
-
-    out["scheduled_departures_hour"] = out[
-        "origin_scheduled_departures_hour"
-    ]
-    out["scheduled_arrivals_hour"] = out[
-        "dest_scheduled_arrivals_hour"
-    ]
+    out["origin_scheduled_departures_hour"] = _lookup(departures, df["Origin"], dep_hour)
+    out["origin_scheduled_arrivals_hour"] = _lookup(arrivals, df["Origin"], dep_hour)
+    out["dest_scheduled_arrivals_hour"] = _lookup(arrivals, df["Dest"], arr_hour)
+    out["dest_scheduled_departures_hour"] = _lookup(departures, df["Dest"], arr_hour)
     out["origin_hour_congestion"] = (
-        out["origin_scheduled_departures_hour"]
-        + out["origin_scheduled_arrivals_hour"]
+        out["origin_scheduled_departures_hour"] + out["origin_scheduled_arrivals_hour"]
     )
     out["dest_hour_congestion"] = (
-        out["dest_scheduled_departures_hour"]
-        + out["dest_scheduled_arrivals_hour"]
+        out["dest_scheduled_arrivals_hour"] + out["dest_scheduled_departures_hour"]
     )
+
+    # Aserción del «hecho cuando»: cada vuelo objetivo debe contarse a si mismo.
+    # Si no, schedule perdio filas que df conserva (cancelados, no hubs...).
+    timed = dep_hour.notna().to_numpy() & arr_hour.notna().to_numpy()
+    absent = timed & (
+        (out["origin_scheduled_departures_hour"].to_numpy() < 1)
+        | (out["dest_scheduled_arrivals_hour"].to_numpy() < 1)
+    )
+    if absent.any():
+        raise ValueError(
+            f"{int(absent.sum())} vuelos objetivo no estan en schedule: la congestion "
+            "debe contarse sobre el dataset sin filtrar (cancelados incluidos, hubs=None)."
+        )
     return out
 
 
@@ -390,7 +398,12 @@ def apply_all_features(df: pd.DataFrame) -> pd.DataFrame:
         4. add_day_of_week
         5. add_month_cyclical
         6. add_holiday_flag
-        7. add_hub_congestion
+        7. add_scheduled_congestion (P7), si no viene ya calculada
+        8. recent_delays (P6), si no viene ya calculada
+
+    P6 y P7 deben calcularse antes, en el flujo completo, sobre el dataset sin
+    filtrar (hubs=None, cancelados incluidos, meses vecinos). Aqui solo se
+    recalculan sobre df como respaldo para pruebas pequeñas.
 
     Args:
         df: DataFrame con vuelos ya mergeados con datos meteorologicos.
@@ -405,8 +418,9 @@ def apply_all_features(df: pd.DataFrame) -> pd.DataFrame:
     out = add_day_of_week(out)
     out = add_month_cyclical(out)
     out = add_holiday_flag(out)
-    out = add_hub_congestion(out)
-    if {"CRSDep_utc", "CRSArr_utc"} <= set(out.columns):
+    if "origin_hour_congestion" not in out.columns and {
+        "Origin", "Dest", "CRSDep_utc", "CRSArr_utc"
+    } <= set(out.columns):
         out = add_scheduled_congestion(out)
     # P6 aqui solo ve las filas de df. En el flujo completo se llama antes,
     # con arrivals = todos los vuelos del mes (hubs=None, cancelados incluidos)

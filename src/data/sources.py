@@ -4,7 +4,7 @@ a qué ruta y cómo se reconoce una respuesta sin datos.
 
 Tres fuentes oficiales:
 - BTS: puntualidad de vuelos (On-Time Performance), un ZIP mensual del que
-  se guarda solo el CSV, igual que data/raw/download_data.py.
+  se guarda solo el CSV.
 - Open-Meteo (previous runs): por aeropuerto y hora, el pronóstico de superficie
   emitido la víspera (_previous_day1) y el viento a 250 hPa del mismo día, en CSV.
 - IEM ASOS: reportes METAR oficiales (report_type 3 y 4) por aeropuerto, con
@@ -75,8 +75,8 @@ OPEN_METEO_DAY1 = [
     "surface_pressure", "cloud_cover", "wind_speed_10m", "wind_direction_10m",
     "wind_gusts_10m", "cape", "lifted_index",
 ]
-# Los niveles de presión no existen con previous_day1: el viento a 250 hPa es el
-# del mismo día, igual que en download_data.py. Según P8 es fuga; decide el equipo.
+# Los niveles de presión no existen con previous_day1 (H9): el viento a 250 hPa es
+# el del mismo día. Puede ser fuga; D4 sigue abierta y join_forecast() no lo cruza.
 OPEN_METEO_HOURLY = [f"{v}_previous_day1" for v in OPEN_METEO_DAY1] + [
     f"wind_speed_{PRESSURE_LEVEL_HPA}hPa",
     f"wind_direction_{PRESSURE_LEVEL_HPA}hPa",
@@ -211,7 +211,7 @@ def _data_lines(path: Path, skip_comments: bool = False) -> list[str]:
 
 
 def extract_first_csv(src: Path, dst: Path) -> None:
-    """Copia a dst, byte a byte, el primer .csv del ZIP de BTS (como download_data.py)."""
+    """Copia a dst, byte a byte, el primer .csv del ZIP de BTS."""
     src = Path(src)
     if not zipfile.is_zipfile(src):
         raise ValueError(f"{src.name}: no es un ZIP")

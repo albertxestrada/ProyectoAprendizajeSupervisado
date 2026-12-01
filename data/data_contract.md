@@ -66,21 +66,36 @@ de modelado.
 | **Proveedor** | Open-Meteo |
 | **API** | Previous Runs API |
 | **Endpoint** | `https://previous-runs-api.open-meteo.com/v1/forecast` |
-| **Variables disponibles** | Viento a 250 hPa y viento a 10 m por día previo |
+| **Variables** | 17 de superficie con sufijo `_previous_day1` (lista en `OPEN_METEO_DAY1`, `src/data/sources.py`) y `wind_speed_250hPa` / `wind_direction_250hPa` del mismo día |
+| **Modelo** | `best_match` (sin parámetro `models`) |
 | **Granularidad** | Horaria |
-| **Coordenadas** | Aeropuertos IATA o estaciones configuradas |
+| **Coordenadas** | Los 20 hubs (`HUB_COORDS`, `src/data/sources.py`) |
 | **Zona horaria** | UTC |
-| **Formato** | CSV |
+| **Formato** | CSV, un archivo por hub: `raw/open_meteo/open_meteo_{IATA}_2024-02_2026-01.csv` |
 | **Fecha/hora de extracción** | Incluidas en `data/manifest.csv` |
 
 La fuente se denomina **pronóstico archivado**. `Previous Runs` conserva ejecuciones
 pasadas del pronóstico: no debe describirse como reanálisis ni como observación
-meteorológica posterior al vuelo. Las series disponibles son:
+meteorológica posterior al vuelo.
 
-- `raw/open_meteo/wind_250hPa_2024.csv`: archivo legado a 250 hPa, excluido de
-  modelado hasta completar su trazabilidad temporal.
-- `raw/open_meteo/wind_10m_previous_day1_2024_2025.csv`: pronósticos previos
-  con desfase de un día.
+**Qué corrida se usa y con qué antelación (P8).** Según la documentación de
+Open-Meteo, `_previous_day1` es «el valor predicho 24 horas antes de la hora
+válida» (`FORECAST_LEAD_H = 24` en `config.py`). `join_forecast()` cruza el origen a
+la hora de salida programada y el destino a la hora de llegada programada,
+redondeadas a la hora más cercana. Las dos son posteriores a T_corte = salida − 4 h,
+así que la corrida usada se emitió al menos 24 − 4 − 0,5 = 19,5 h antes del corte
+(la función falla si `FORECAST_LEAD_H` no supera al horizonte). La auditoría
+`python -m src.audit_p8` lo comprueba vuelo a vuelo (`results/p8_audit.md`).
+
+- Variables instantáneas a la hora indicada; `precipitation`, `rain`, `showers` y
+  `snowfall` son la suma de la hora anterior; `wind_gusts_10m`, el máximo de la hora anterior.
+- `rain_previous_day1` está vacía hasta el 6-dic-2024 (H1). `reconstruct_rain()` la
+  rellena con `precipitation − showers − snowfall × 10/7` y marca esas horas en
+  `rain_reconstructed`.
+- El viento a 250 hPa no existe con `_previous_day1`; el del mismo día puede ser
+  posterior a T_corte. Queda **excluido del cruce** hasta que se cierre D4
+  (quitarlo o pedir corridas concretas a *Single Runs*).
+- Destino fuera de los 20 hubs: sin pronóstico (NaN), no se borra la fila (H5).
 
 ### IEM ASOS/METAR
 
@@ -114,9 +129,9 @@ meteorológica posterior al vuelo. Las series disponibles son:
 
 - El repositorio entrega los datos crudos en `data/raw/` para reproducir el
   preprocesamiento local.
-- `data/raw/download_data.py` permite reproducir las descargas automáticas de
-  Open-Meteo e IEM; BTS requiere descargar o regenerar los CSV mensuales mediante
-  `PREZIP`.
+- `python -m src.data capture` reproduce la descarga de las tres fuentes (BTS por
+  `PREZIP`, Open-Meteo e IEM) y escribe el manifiesto; `python -m src.data mount`
+  trae la publicación `datos-vN`. La carga es `src/data/load.py` (D9).
 - Cada ejecución que use datos crudos debe registrar:
   - versión o commit del código;
   - rutas de entrada;
@@ -127,7 +142,8 @@ meteorológica posterior al vuelo. Las series disponibles son:
 - Las variables modelables deben validarse frente a una futura lista blanca
   `FEATURES_ALLOWED` en `config.py`.
 - `FEATURES_ALLOWED` sustituye la exclusión por listas negras de fuga. Un DataFrame
-  de características pasa la comprobación `validate_features()` antes de modelar.
+  de características pasa la comprobación `validate_features()` (`src/data/load.py`)
+  antes de modelar.
 
 ## 6. Evolución
 
