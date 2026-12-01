@@ -68,6 +68,17 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Sombra:** el modelo no dice nada de los aeropuertos pequeños.
 - **Coste si es un error:** si el equipo quiere la población completa, basta `hubs=None`, pero esos vuelos no tienen clima de origen. Si cambia la lista, cambian los conteos de esta entrada y hay que capturar el clima de los hubs nuevos.
 
+### D6 · Regresión consume Parquet limpio mediante contrato y lista blanca por familias
+
+**2026-12-01 · decide Dylan; plan detallado en [PLAN_REGRESION.md](PLAN_REGRESION.md)**
+
+- **Qué:** el paquete `src/regression/` no implementa limpieza, cruces temporales ni ingeniería de características. Exige recibir `splits/*.parquet` ya limpios desde preprocesamiento y valida la frontera en `src/regression/schema.py` e `io.py` con una lista blanca declarativa por familias (`numeric`, `ordinal`, `categorical` y `prob_*`) y un guardia explícito (`FORBIDDEN_POST_CUTOFF`) que rechaza cualquier variable posterior a $T - 4\text{ h}$. `load_all_splits` carga solo `train` y `val` por defecto para proteger el uso único de `test`.
+- **Por qué:**
+  - Preprocesamiento entregará primero datos limpios en Parquet mientras se completa la ingeniería de características (`P6–P10`). Tomar la intersección entre las columnas presentes y la lista blanca permite probar los modelos desde el primer Parquet limpio e incorporar automáticamente las variables nuevas cuando lleguen, sin reescribir código ni duplicar transformaciones de compañeros.
+  - Como `splits/*.parquet` es compartido con clasificación (`04_classification`), columnas como `delay_label` pueden venir legítimamente en el archivo: el extractor las ignora y las excluye de `X`, pero falla en voz alta si entran crudos de fuga (`DepDelay`, `AirTime`, `CarrierDelay`, `Cancelled`, `Tail_Number`, `Div1*..Div5*`).
+- **Cómo se comprueba:** 9 pruebas unitarias en `tests/regression/test_schema_io.py` sobre Parquets sintéticos con y sin ingeniería de características.
+- **Coste si es un error:** si preprocesamiento bautiza una variable nueva con un nombre no contemplado en `DEFAULT_SCHEMA`, quedará fuera de `X` (registrada en `LoadedSplit.ignored_columns`) hasta añadir su nombre a la lista blanca o sincronizarla con `config.FEATURES_ALLOWED` (`P2`).
+
 ---
 
 ## Hallazgos
