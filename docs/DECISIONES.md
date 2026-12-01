@@ -360,7 +360,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 **2026-12-01 · `python -m src.freeze` sobre `data/raw` (datos-v2, 20 hubs); detalle en [results/quality_report.md](../results/quality_report.md)**
 
-- **Salida:** 24 Parquet (11 de train, feb-2024 a ene-2025; 13 de test, feb-2025 a ene-2026), 397 MB, con claves, etiquetas y las 109 variables de X. Son 6.980.095 vuelos operados de 7.098.968 que salen de hubs: fuera quedan 99.735 cancelados y 19.138 desviados.
+- **Salida:** 24 Parquet (12 de train, feb-2024 a ene-2025; 12 de test, feb-2025 a ene-2026), 397 MB, con claves, etiquetas y las 109 variables de X. Son 6.980.095 vuelos operados de 7.098.968 que salen de hubs: fuera quedan 99.735 cancelados y 19.138 desviados.
 - **Decisión por lote:** 19 ACEPTAR y 5 NOTIFICAR, todos esperados:
   - feb-2024 no tiene mes anterior para los bordes de P6 y P7, y ene-2026 no tiene mes siguiente;
   - en mar, ago y nov de 2025 hay un vuelo con más de 19,5 h programadas (H9);

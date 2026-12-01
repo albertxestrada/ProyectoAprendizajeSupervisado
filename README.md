@@ -174,6 +174,37 @@ vuelos = load_bts(months=[2], raiz=Path("data/_publicacion"))    # los dos febre
 
 **La descarga y la carga anteriores se retiraron.** `data/raw/download_data.py` y `src/data_loading.py` leían y escribían el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`) y pedían el viento del mismo día. Ahora todo pasa por `python -m src.data`. `mount` deja en las carpetas de `data/raw` solo los archivos de la versión: reemplaza los meses de BTS que no cuadren con el manifiesto y borra los CSV del formato anterior.
 
+**Los datos preparados (congelación, [P14](docs/PLAN.md#p14--calidad-y-congelación-de-datos)).** De los crudos a las tablas con las que se entrenan los modelos. Tampoco van en git: cada uno los regenera con un comando, y el manifiesto de ejecución comprueba que salieron iguales.
+
+1. Entorno con las versiones de `uv.lock` (arriba) y los crudos de `datos-v2` montados en `data/`: `python -m src.data mount` y `python -m src.data check`. Si están en otra carpeta, se añade `--raiz <carpeta>` en el paso 2.
+2. Congelar, unos 15 minutos; va mes a mes para caber en 8 GB:
+
+   ```bash
+   python -m src.freeze
+   ```
+
+   Imprime una línea por mes con su decisión. Con `datos-v2` deben salir 19 ACEPTAR, 5 NOTIFICAR y ninguna CUARENTENA ([H18](docs/DECISIONES.md#h18--la-congelación-de-datos-v2-24-lotes-ninguno-en-cuarentena)). Si un mes queda en CUARENTENA no se escribe, y el comando termina con código 1.
+3. Comprobar que salió lo mismo. La ejecución reescribe `results/run_manifest.json`, que está en git:
+
+   ```bash
+   git diff results/run_manifest.json
+   ```
+
+   Si solo cambian las fechas, el commit y `git_cambios_sin_confirmar`, los datos son idénticos. Si cambia algún `sha256` pero no las filas, lo más probable es otra versión de pyarrow: hay que instalar el entorno desde `uv.lock`.
+
+Qué deja:
+
+```text
+data/processed/splits/train_AAAA-MM.parquet    12 meses, feb-2024 a ene-2025: claves, etiquetas y las 109 variables de X
+data/processed/splits/test_AAAA-MM.parquet     12 meses, feb-2025 a ene-2026: no se mira hasta la evaluación final (D13)
+results/quality_report.md                      decisión por mes y las ocho dimensiones de calidad
+results/tables/p14_scorecard.csv               cada regla, mes a mes
+results/decision_log.csv                       cuántas filas quita cada paso y por qué
+results/run_manifest.json                      commit, versión de datos, parámetros, entorno y SHA-256 de entradas y salidas
+```
+
+Para entrenar, los cortes salen de `src.preprocessing` (`temporal_folds()`, `split_fold()`, `cv_splits()`) y el preprocesado de `src.pipeline.build_pipeline(modelo)`, que se ajusta solo con el train de cada corte ([D13](docs/DECISIONES.md#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test), [D14](docs/DECISIONES.md#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train)).
+
 ### 3. Pruebas ◐
 
 ```bash
