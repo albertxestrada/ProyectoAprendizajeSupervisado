@@ -7,14 +7,26 @@ from src.regression.schema import (
     RegressionSchema,
     forbidden_post_cutoff_for,
 )
+from src.regression.splits import (
+    OFFICIAL_BLOCKS,
+    ExpandingTemporalSplitter,
+    TemporalBlock,
+    build_expanding_blocks,
+    summarize_blocks,
+)
 
 __all__ = [
     "DEFAULT_SCHEMA",
+    "ExpandingTemporalSplitter",
     "FORBIDDEN_POST_CUTOFF",
     "LoadedSplit",
+    "OFFICIAL_BLOCKS",
     "RegressionSchema",
+    "TemporalBlock",
+    "build_expanding_blocks",
     "forbidden_post_cutoff_for",
     "load_all_splits",
     "load_split_parquet",
+    "summarize_blocks",
     "validate_and_extract",
 ]

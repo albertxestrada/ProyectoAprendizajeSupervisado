@@ -82,12 +82,12 @@ Cada ID enlaza con su ficha en el plan.
 
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
-| [R1](PLAN.md#r1--baselines) | Baselines | Dylan | ○ | Sin empezar; base de entrada lista en `src/regression/` |
-| [R2](PLAN.md#r2--modelos) | Modelos | Dylan | ○ | Sin empezar |
+| [R1](PLAN.md#r1--baselines) | Baselines | Dylan | ○ | Sin empezar; contrato y ventanas temporales listos en `src/regression/` |
+| [R2](PLAN.md#r2--modelos) | Modelos | Dylan | ○ | Sin empezar; divisor creciente con `gap` listo en `src/regression/splits.py` |
 | [R3](PLAN.md#r3--métricas-y-cola-larga) | Métricas y cola larga | Dylan | ○ | Funciones de regresión vacías en `src/evaluation.py` |
 | [R4](PLAN.md#r4--residuos-y-capacidad) | Residuos y capacidad | Dylan | ○ | Sin empezar |
 
-**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md)): Tarea 1 completada (`schema.py`, `io.py` y 9 pruebas en `tests/regression/test_schema_io.py`). Valida el contrato del Parquet limpio, bloquea fugas post-corte, excluye etiquetas de clasificación compartidas (`delay_label`) y deja `test.parquet` fuera por defecto.
+**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md)): Tareas 1 y 2 completadas (`schema.py`, `io.py`, `splits.py`; 15 pruebas en `tests/regression/`). Valida el contrato del Parquet limpio, bloquea fugas post-corte y genera ventanas temporales crecientes compatibles con `scikit-learn` dejando al menos un día calendario completo de separación (`gap_days >= 1`) y bloqueando contaminación con `test`.
 
 ### Integración
 

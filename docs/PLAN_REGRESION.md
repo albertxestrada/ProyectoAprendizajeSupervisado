@@ -136,7 +136,7 @@ notebooks/
 - [x] **Paso 5 (Documentación):**
   - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) registrando la decisión de frontera: Regresión valida el contrato sobre Parquet limpio mediante lista blanca extensible por familias y guardia anti-fuga, sin reimplementar preprocesamiento ni FE.
   - Actualizar [`docs/ESTADO.md`](ESTADO.md) reflejando en la sección de Regresión que el contrato de entrada y guardia anti-fuga están creados y probados en `src/regression/`.
-- [ ] **Paso 6 (Commit sugerido):** `feat: contrato de entrada parquet y guardia anti-fuga para regresion`.
+- [x] **Paso 6 (Commit sugerido):** `feat: contrato de entrada parquet y guardia anti-fuga para regresion`.
 
 ---
 
@@ -153,11 +153,11 @@ notebooks/
   - `class ExpandingTemporalSplitter`: compatible con `split(X, y=None, groups=None)` y `get_n_splits()` de `scikit-learn`, que verifica en cada pliegue `max(dates[train_idx]) + Timedelta(days=gap_days) <= min(dates[val_idx])`.
   - `summarize_blocks(dates: pd.Series, y: pd.Series, splitter: ExpandingTemporalSplitter) -> pd.DataFrame` (fechas, tamaño de train/val, media, mediana y P90 de `y` por bloque).
 
-- [ ] **Paso 1:** escribir pruebas en `test_splits.py` verificando: orden cronológico estricto, cumplimiento exacto de `gap_days >= 1` sin filas de frontera filtradas al otro lado, cobertura tanto con `OFFICIAL_BLOCKS` como con rangos cortos de pocos meses, y error si un bloque queda vacío.
-- [ ] **Paso 2:** correr `uv run python -m unittest tests.regression.test_splits -v` (FAIL).
-- [ ] **Paso 3:** implementar `src/regression/splits.py`.
-- [ ] **Paso 4:** pasar las pruebas.
-- [ ] **Paso 5 (Documentación):**
+- [x] **Paso 1:** escribir pruebas en `test_splits.py` verificando: orden cronológico estricto, cumplimiento exacto de `gap_days >= 1` sin filas de frontera filtradas al otro lado, cobertura tanto con `OFFICIAL_BLOCKS` como con rangos cortos de pocos meses, y error si un bloque queda vacío.
+- [x] **Paso 2:** correr `uv run python -m unittest tests.regression.test_splits -v` (FAIL).
+- [x] **Paso 3:** implementar `src/regression/splits.py`.
+- [x] **Paso 4:** pasar las pruebas.
+- [x] **Paso 5 (Documentación):**
   - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) fijando el protocolo de ventanas crecientes con separación mínima de 1 día para todos los experimentos de regresión e integración (`R1`, `R2`, `I1`).
   - Actualizar [`docs/ESTADO.md`](ESTADO.md) anotando el divisor temporal listo para `R1–R2`.
 - [ ] **Paso 6 (Commit sugerido):** `feat: ventanas temporales crecientes con separacion para regresion`.

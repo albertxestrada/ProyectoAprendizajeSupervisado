@@ -79,6 +79,17 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 9 pruebas unitarias en `tests/regression/test_schema_io.py` sobre Parquets sintéticos con y sin ingeniería de características.
 - **Coste si es un error:** si preprocesamiento bautiza una variable nueva con un nombre no contemplado en `DEFAULT_SCHEMA`, quedará fuera de `X` (registrada en `LoadedSplit.ignored_columns`) hasta añadir su nombre a la lista blanca o sincronizarla con `config.FEATURES_ALLOWED` (`P2`).
 
+### D7 · Las ventanas crecientes de regresión dejan días calendario completos de colchón
+
+**2026-12-01 · decide Dylan; alineado con [PLAN.md · 6.2](PLAN.md#62-partición-temporal) y [P12](PLAN.md#p12--partición-temporal-con-separación)**
+
+- **Qué:** `ExpandingTemporalSplitter` (`src/regression/splits.py`) exige al menos `gap_days = 1` día calendario completo vacío entre `train_end` y `val_start` en cada bloque (por ejemplo, en `OFFICIAL_BLOCKS` el bloque 1 entrena hasta el `2024-11-29`, excluye el `2024-11-30` y valida del `2024-12-01` al `2025-01-31`), manteniendo las ventanas de validación contiguas entre sí y rechazando cualquier fecha posterior a `max_allowed_date` cuando se fija la frontera de desarrollo. Si el Parquet provisional cubre un periodo más corto, `build_expanding_blocks` reparte automáticamente el tramo tras el calentamiento inicial con el mismo colchón.
+- **Por qué:**
+  - Con `FlightDate` a medianoche, dos días consecutivos (`Nov 30` y `Dec 1`) parecen distar `1 day`, pero un vuelo a las `23:55` y otro a las `00:05` están a diez minutos y sus ventanas de retrasos recientes (`2 h` antes de $T - 4\text{ h}$) se cruzan. Dejar un día calendario completo garantiza más de `24 h` reales de separación incluso con marcas horarias UTC.
+  - Al mantener contiguas las ventanas de validación $[v_{\text{start}, k}, v_{\text{end}, k}]$ y retroceder solo `train_end` un día antes de cada $v_{\text{start}, k}$, no se pierde ningún vuelo poscalentamiento al cruzar con `oof_probs.parquet` en `C7`/`I1`.
+- **Cómo se comprueba:** 6 pruebas en `tests/regression/test_splits.py` sobre `OFFICIAL_BLOCKS`, rangos cortos desordenados, marcas `UTC` en borde de medianoche y bloqueo de fechas de `test`.
+- **Coste si es un error:** en cada bloque el entrenamiento prescinde de las filas del día colchón previo a `val_start` (~0,2 % de un año y medio), pérdida despreciable frente a la garantía anti-fuga.
+
 ---
 
 ## Hallazgos
