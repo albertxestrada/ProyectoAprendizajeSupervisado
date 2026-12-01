@@ -1,9 +1,9 @@
 """
-Lectura y validación de splits Parquet para Regresión.
+Lectura y validación de splits Parquet ya transformados para Regresión.
 
-No transforma ni inventa variables de preprocesamiento: verifica el contrato
-de entrada, rechaza cualquier fuga post-corte y separa (X, y, keys, dates)
-tomando únicamente las variables permitidas presentes en el Parquet.
+No imputa, no escala ni codifica variables: exige que Preprocesamiento (P13/P14)
+entregue `X` ya numérica y sin nulos, bloquea cualquier fuga post-corte y separa
+`(X, y, keys, dates, meta)`.
 """
 
 from dataclasses import dataclass
@@ -20,7 +20,6 @@ from config import SPLITS_DIR
 from src.regression.schema import (
     DEFAULT_SCHEMA,
     FORBIDDEN_PREFIXES,
-    KNOWN_NON_FEATURE_COLS,
     RegressionSchema,
     forbidden_post_cutoff_for,
 )
@@ -28,17 +27,15 @@ from src.regression.schema import (
 
 @dataclass(frozen=True)
 class LoadedSplit:
-    """Conjunto de datos validado y desacoplado en predictoras, objetivo y metadatos."""
+    """Split validado con `X` lista para modelar (numérica y sin nulos) y metadatos separados."""
 
     X: pd.DataFrame
     y: pd.Series
     keys: pd.DataFrame
     dates: pd.Series
-    active_numeric: tuple[str, ...]
-    active_ordinal: tuple[str, ...]
-    active_categorical: tuple[str, ...]
-    active_prob: tuple[str, ...]
-    missing_optional: tuple[str, ...]
+    meta: pd.DataFrame
+    feature_names: tuple[str, ...]
+    prob_cols: tuple[str, ...]
     ignored_columns: tuple[str, ...]
 
 
@@ -46,7 +43,7 @@ def validate_and_extract(
     df: pd.DataFrame,
     schema: RegressionSchema = DEFAULT_SCHEMA,
 ) -> LoadedSplit:
-    """Valida las invariantes del contrato y extrae (X, y, keys, dates)."""
+    """Valida el Parquet transformado y separa `(X, y, keys, dates, meta)`."""
     if df.empty:
         raise ValueError("El DataFrame de entrada está vacío.")
 
@@ -109,87 +106,87 @@ def validate_and_extract(
             f"Se encontraron {dup_count} filas con clave de vuelo duplicada en el mismo split."
         )
 
-    present = set(df.columns)
-    active_numeric = [
-        c for c in schema.allowed_numeric if c in present and c != schema.target
-    ]
-    active_ordinal = [
-        c for c in schema.allowed_ordinal if c in present and c != schema.target
-    ]
-    active_categorical = [
-        c for c in schema.allowed_categorical if c in present and c != schema.target
-    ]
-    active_prob = [
+    reserved_non_features = (
+        {schema.target, schema.date_col}
+        | set(schema.key_cols)
+        | set(schema.metadata_cols)
+    )
+
+    prob_cols = tuple(
         c
         for c in df.columns
         if schema.include_prob_cols and c.startswith(schema.prob_prefix)
-    ]
-
-    accounted = (
-        set(active_numeric)
-        | set(active_ordinal)
-        | set(active_categorical)
-        | set(active_prob)
-        | {schema.target, schema.date_col}
-        | set(schema.key_cols)
     )
-    unlisted = [c for c in df.columns if c not in accounted]
-    truly_unknown = [
-        c
-        for c in unlisted
-        if c not in KNOWN_NON_FEATURE_COLS and not c.startswith(schema.prob_prefix)
-    ]
 
-    if schema.reject_unknown_cols and truly_unknown:
-        raise ValueError(
-            f"Columnas fuera de la lista blanca detectadas: {sorted(truly_unknown)}"
-        )
+    if schema.allowed_features is not None:
+        allowed_set = set(schema.allowed_features)
+        unknown = [
+            c
+            for c in df.columns
+            if c not in reserved_non_features
+            and not c.startswith(schema.prob_prefix)
+            and c not in allowed_set
+        ]
+        if unknown:
+            raise ValueError(
+                f"Columnas fuera de `allowed_features` detectadas: {sorted(unknown)}"
+            )
+        base_feature_cols = [
+            c for c in schema.allowed_features if c in df.columns and c != schema.target
+        ]
+    else:
+        base_feature_cols = [
+            c
+            for c in df.columns
+            if c not in reserved_non_features and not c.startswith(schema.prob_prefix)
+        ]
 
-    if schema.allow_unknown_clean_cols and truly_unknown:
-        for col in truly_unknown:
-            if pd.api.types.is_numeric_dtype(df[col]) or pd.api.types.is_bool_dtype(df[col]):
-                active_numeric.append(col)
-            else:
-                active_categorical.append(col)
-
-    feature_cols = list(
-        dict.fromkeys((*active_numeric, *active_ordinal, *active_categorical, *active_prob))
-    )
+    feature_cols = list(dict.fromkeys((*base_feature_cols, *prob_cols)))
     if not feature_cols:
         raise ValueError(
-            "Ninguna columna predictora de la lista blanca está presente en el Parquet."
+            "No se encontraron columnas predictoras transformadas en el Parquet."
         )
+
+    # Verificar que Preprocesamiento entregó todas las predictoras ya numéricas y sin nulos
+    non_numeric = [
+        c
+        for c in feature_cols
+        if not (
+            pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_bool_dtype(df[c])
+        )
+    ]
+    if non_numeric:
+        raise ValueError(
+            f"Las columnas predictoras deben llegar ya codificadas/numéricas desde "
+            f"preprocesamiento; recibidas sin transformar: {sorted(non_numeric)}"
+        )
+
+    X = df.loc[:, feature_cols].astype("float64").reset_index(drop=True)
+    null_or_inf_cols = [
+        c for c in X.columns if not np.isfinite(X[c].to_numpy()).all()
+    ]
+    if null_or_inf_cols:
+        raise ValueError(
+            f"Las columnas predictoras deben llegar ya imputadas y finitas desde "
+            f"preprocesamiento; nulos/infinitos en: {sorted(null_or_inf_cols)}"
+        )
+
+    meta_cols = [c for c in df.columns if c in schema.metadata_cols]
+    meta = df.loc[:, meta_cols].copy().reset_index(drop=True)
 
     feature_set = set(feature_cols)
     ignored_columns = tuple(
         c for c in df.columns if c not in feature_set and c != schema.target
     )
 
-    declared_optional = tuple(
-        dict.fromkeys(
-            (
-                *schema.allowed_numeric,
-                *schema.allowed_ordinal.keys(),
-                *schema.allowed_categorical,
-            )
-        )
-    )
-    missing_optional = tuple(
-        c for c in declared_optional if c not in feature_set and c != schema.target
-    )
-
-    X = df.loc[:, feature_cols].copy().reset_index(drop=True)
-
     return LoadedSplit(
         X=X,
         y=y,
         keys=keys,
         dates=dates,
-        active_numeric=tuple(active_numeric),
-        active_ordinal=tuple(active_ordinal),
-        active_categorical=tuple(active_categorical),
-        active_prob=tuple(active_prob),
-        missing_optional=missing_optional,
+        meta=meta,
+        feature_names=tuple(feature_cols),
+        prob_cols=prob_cols,
         ignored_columns=ignored_columns,
     )
 
@@ -198,7 +195,7 @@ def load_split_parquet(
     path: Path,
     schema: RegressionSchema = DEFAULT_SCHEMA,
 ) -> LoadedSplit:
-    """Lee un archivo Parquet de split y valida su contrato de regresión."""
+    """Lee un archivo Parquet de split transformado y valida su contrato."""
     parquet_path = Path(path)
     if not parquet_path.is_file():
         raise FileNotFoundError(
@@ -225,7 +222,7 @@ def load_all_splits(
     for name, split in loaded.items():
         if list(split.X.columns) != ref_cols:
             raise ValueError(
-                f"Las columnas predictoras activas de '{name}' ({list(split.X.columns)}) "
+                f"Las columnas predictoras de '{name}' ({list(split.X.columns)}) "
                 f"no coinciden con las de 'train' ({ref_cols})."
             )
     return loaded

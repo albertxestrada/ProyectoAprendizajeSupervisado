@@ -70,7 +70,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D6 · Regresión consume Parquet limpio mediante contrato y lista blanca por familias
 
-**2026-12-01 · decide Dylan; plan detallado en [PLAN_REGRESION.md](PLAN_REGRESION.md)**
+**2026-12-01 · decide Dylan; parcialmente reemplazada en lo relativo a tipos sin codificar por [D9](#d9--toda-transformación-de-x-viene-de-preprocesamiento-regresión-solo-envuelve-opcionalmente-el-objetivo-y)**
 
 - **Qué:** el paquete `src/regression/` no implementa limpieza, cruces temporales ni ingeniería de características. Exige recibir `splits/*.parquet` ya limpios desde preprocesamiento y valida la frontera en `src/regression/schema.py` e `io.py` con una lista blanca declarativa por familias (`numeric`, `ordinal`, `categorical` y `prob_*`) y un guardia explícito (`FORBIDDEN_POST_CUTOFF`) que rechaza cualquier variable posterior a $T - 4\text{ h}$. `load_all_splits` carga solo `train` y `val` por defecto para proteger el uso único de `test`.
 - **Por qué:**
@@ -102,17 +102,16 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 8 pruebas en `tests/regression/test_metrics.py`, incluyendo un caso sintético con 9 vuelos centrales y 1 atípico severo que verifica cómo `MedAE` retiene el centro (`2 min`) mientras `RMSE` captura la cola (`> 63 min`).
 - **Coste si es un error:** `RMSE` es más sensible a retrasos extremos aislados (p. ej. averías de muchas horas impredecibles a $T - 4\text{ h}$); leerlo siempre en pareja con `MedAE` y con la tabla de 5 tramos evita elegir un modelo inestable por un único valor extremo.
 
-### D8 · RMSE como métrica principal (casos atípicos), MedAE como secundaria (centro) y exclusión de MAPE
+### D9 · Toda transformación de `X` viene de Preprocesamiento; Regresión solo envuelve opcionalmente el objetivo `y`
 
-**2026-12-01 · decide Dylan; ajusta el criterio de selección respecto a [PLAN.md · R3](PLAN.md#r3--métricas-y-cola-larga) e [I1](PLAN.md#i1--regresor-con-y-sin-probabilidades)**
+**2026-12-01 · decide Dylan; reemplaza el supuesto de columnas crudas de D6 y alinea con [PLAN.md · P13](PLAN.md#p13--transformaciones-dentro-de-un-pipeline) y [R3](PLAN.md#r3--métricas-y-cola-larga)**
 
-- **Qué:** en `src/regression/metrics.py` y `src/evaluation.py` se establece `PRIMARY_METRIC = "rmse"` y `SECONDARY_METRIC = "median_ae"` (MedAE), seguidas de `mae`, `r2` y `mean_error` como reporte complementario, dejando `mape = NaN` siempre que exista algún valor real $\le 0$. `metrics_by_delay_bin` desglosa esas mismas métricas en cinco tramos semiabiertos disjuntos $(-\infty, 0)$, $[0, 15)$, $[15, 60)$, $[60, 180)$ y $[180, +\infty)$, `paired_block_comparison` mide $\Delta_k$ bloque a bloque y `bootstrap_metric_ci` calcula intervalos para `rmse`, `median_ae` o `mae`.
+- **Qué:** se elimina cualquier imputación, escalado o codificación ordinal/one-hot dentro de `src/regression/`. `schema.py` e `io.py` exigen que todas las columnas predictoras `X` de `splits/*.parquet` lleguen **ya numéricas, finitas y sin nulos** desde Preprocesamiento (`P13`/`P14`), separando en `LoadedSplit.meta` las columnas auxiliares no predictoras (`delay_label`, `Origin`, `faa_hub_size`, `dep_hour_local`, `recent_delay_median_raw`). `src/regression/pipeline.py` pasa `X` intacta al estimador y limita su alcance a la variante opcional sobre el objetivo `ArrDelay` (`TransformedTargetRegressor` con `signed_log1p` y `signed_expm1`, propia de `R3`).
 - **Por qué:**
-  - En un problema dominado en un ~75–80 % por vuelos puntuales, optimizar solo `MAE` incentiva predicciones conservadoras pegadas a `0` que ignoran las grandes disrupciones. **RMSE** castiga cuadráticamente los casos atípicos de la cola —el caos aéreo que más perjudica al pasajero y donde más pueden aportar las probabilidades de causa de `I1`—, mientras que **MedAE** vigila de forma robusta el error típico en el centro sin contaminarse por valores extremos.
-  - `ArrDelay` vale cero o es negativo en vuelos puntuales o adelantados: dividir por $|y|$ en `MAPE` explota ([S04]). Se conserva la clave con `NaN` y solo se calcula si todos los valores son estrictamente positivos.
-  - Con intervalos semiabiertos $[a, b)$, el corte en `15.0` coincide con `ArrDel15` de BTS y la suma de los cinco tramos cuadra con el total; submuestrear los gráficos a `20.000` puntos e iterar el *bootstrap* vector a vector protege el límite de `8 GiB` de RAM.
-- **Cómo se comprueba:** 8 pruebas en `tests/regression/test_metrics.py`, incluyendo un caso sintético con 9 vuelos centrales y 1 atípico severo que verifica cómo `MedAE` retiene el centro (`2 min`) mientras `RMSE` captura la cola (`> 63 min`).
-- **Coste si es un error:** `RMSE` es más sensible a retrasos extremos aislados (p. ej. averías de muchas horas impredecibles a $T - 4\text{ h}$); leerlo siempre en pareja con `MedAE` y con la tabla de 5 tramos evita elegir un modelo inestable por un único valor extremo.
+  - En el reparto del [PLAN.md](PLAN.md#7-tabla-de-acción), imputación, escalado, codificación y niveles raros pertenecen íntegramente a Preprocesamiento (`P10`, `P13`, `P14`). Reimplementarlos en Regresión duplicaría lógica del equipo y arriesgaría re-escalar o re-codificar matrices ya transformadas.
+  - Al aceptar automáticamente toda columna numérica finita que no sea clave, fecha, metadato ni columna prohibida post-corte (o validar contra `allowed_features` cuando `P2` congele la lista), las nuevas columnas one-hot y de ingeniería de características que Preprocesamiento vaya añadiendo entran solas a `X` sin tocar código en Regresión.
+- **Cómo se comprueba:** 13 pruebas entre `tests/regression/test_schema_io.py` y `tests/regression/test_pipeline.py` verificando rechazo explícito de texto sin codificar o `NaN` en `X`, paso bit a bit intacto de `X` al estimador e inversibilidad exacta de `signed_log1p`/`signed_expm1`.
+- **Coste si es un error:** si Preprocesamiento guarda una columna auxiliar en texto que no figure en `KNOWN_METADATA_COLS`, `io.py` fallará avisando qué columna llegó sin codificar hasta declararla como metadato o codificarla en `P13`.
 
 ---
 

@@ -82,12 +82,12 @@ Cada ID enlaza con su ficha en el plan.
 
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
-| [R1](PLAN.md#r1--baselines) | Baselines | Dylan | ○ | Sin empezar; contrato y ventanas temporales listos en `src/regression/` |
-| [R2](PLAN.md#r2--modelos) | Modelos | Dylan | ○ | Sin empezar; divisor creciente con `gap` listo en `src/regression/splits.py` |
-| [R3](PLAN.md#r3--métricas-y-cola-larga) | Métricas y cola larga | Dylan | ◐ | `src/evaluation.py` (regresión) y `src/regression/metrics.py` listos y probados; falta ejecutar la tabla por tramos sobre splits congelados en `05_regression` |
+| [R1](PLAN.md#r1--baselines) | Baselines | Dylan | ○ | Sin empezar; contrato de Parquet transformado y bloques listos en `src/regression/` |
+| [R2](PLAN.md#r2--modelos) | Modelos | Dylan | ○ | Sin empezar; base lista para consumir `X` pretransformada |
+| [R3](PLAN.md#r3--métricas-y-cola-larga) | Métricas y cola larga | Dylan | ◐ | `src/evaluation.py` (regresión), `metrics.py` y envoltorio opcional `sign·log1p` sobre `y` (`pipeline.py`) listos y probados; falta ejecutar sobre splits congelados en `05_regression` |
 | [R4](PLAN.md#r4--residuos-y-capacidad) | Residuos y capacidad | Dylan | ○ | Gráficas base de residuos en `src/evaluation.py`; faltan cortes por grupo y curvas de capacidad |
 
-**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md)): Tareas 1, 2 y 3 completadas (`schema.py`, `io.py`, `splits.py`, `metrics.py` y sección de regresión de `src/evaluation.py`; 23 pruebas en `tests/regression/`). Cubre contrato anti-fuga, ventanas crecientes con `gap_days >= 1`, jerarquía `RMSE` (principal, atípicos) + `MedAE` (secundaria, centro) sin `MAPE` sobre `ArrDelay`, desglose en los 5 tramos de cola larga, comparación pareada $\Delta_k$ e intervalos *bootstrap*.
+**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md)): Tareas 1 a 4 completadas (`schema.py`, `io.py`, `splits.py`, `metrics.py`, `pipeline.py` y sección de regresión de `src/evaluation.py`; 27 pruebas en `tests/regression/`). Exige `X` ya transformada (numérica y sin nulos) desde Preprocesamiento (`P13`/`P14`), bloquea fugas post-corte, separa metadatos auxiliares, aplica ventanas crecientes con `gap_days >= 1`, jerarquía `RMSE` (principal) + `MedAE` (secundaria) y envoltorio opcional `sign(y)·log1p(|y|)` únicamente sobre el objetivo.
 
 ### Integración
 
