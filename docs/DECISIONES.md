@@ -68,6 +68,16 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Sombra:** el modelo no dice nada de los aeropuertos pequeños.
 - **Coste si es un error:** si el equipo quiere la población completa, basta `hubs=None`, pero esos vuelos no tienen clima de origen. Si cambia la lista, cambian los conteos de esta entrada y hay que capturar el clima de los hubs nuevos.
 
+### D6 · `LEAKAGE_COLUMNS` documenta el esquema crudo, no selecciona predictores
+
+**2026-12-01 · revisión del proyecto**
+
+- **Qué:** `config.LEAKAGE_COLUMNS` reúne los 159 nombres únicos de columna de los CSV crudos publicados: BTS, IEM y Open-Meteo. Cada entrada anota su significado, riesgo temporal respecto a T−4 h y redundancias semánticas, con una recomendación de qué representación conservar.
+- **Criterio temporal:** `FUGA` indica un resultado posterior al corte; `NO FUGA`, información disponible antes del corte; `CONDICIONAL`, una observación o corrida que solo se puede usar después de comprobar su marca de tiempo o emisión.
+- **Redundancia:** las notas identifican solapamientos por definición, no duplicados demostrados ni correlaciones medidas. Las correlaciones se comprueban solo con train antes de eliminar variables.
+- **Uso en el modelo:** esta lista es un inventario para auditar el esquema. La selección de predictores sigue la lista blanca `FEATURES_ALLOWED` de P2; estar en `LEAKAGE_COLUMNS` no basta para decidir inclusión o exclusión.
+- **Consecuencia para la carga:** `load_bts(drop_leakage=True)` elimina las columnas de BTS que coinciden con esta lista. Como el inventario ahora incluye todo el encabezado BTS, usar `drop_leakage=False` para conservar los datos al construir etiquetas y preparar el conjunto de variables.
+
 ---
 
 ## Hallazgos

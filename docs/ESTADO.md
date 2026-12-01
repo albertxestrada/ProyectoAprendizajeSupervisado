@@ -2,13 +2,15 @@
 
 Qué está hecho y qué falta en cada tarea. El [plan](PLAN.md) dice qué hacer, quién y por qué; este archivo dice solo hasta dónde se ha llegado.
 
-**Última revisión:** 29-nov-2026, con `main` en `cf08ff1` más el PR #4 de `dylan_branch` (entorno fijado, `datos-v1` y `datos-v2`), y las ramas `camilo_branch`, `emilio_branch` y `feature/clasificacion-alberto`. Los últimos cambios de `camilo_branch` y `emilio_branch` aún no están reflejados: cada uno actualiza sus filas en su PR.
+**Última revisión:** 1-dic-2026, cotejo local de P1–P14 contra `config.py`, `src/`, `tests/`, `data/` y `notebooks/`. No implica que los cambios locales estén en `main`.
 
-> **Dónde estamos.** La descarga y los cargadores funcionan, y los siete arreglos de la reunión están hechos. Los datos crudos están publicados como [`datos-v2`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v2), de feb-2024 a ene-2026, y `python -m src.data mount` los baja, los verifica y borra de sus carpetas lo que la versión no trae. Falta casi todo lo que viene después de cargar.
+**Pruebas de esta revisión:** no se pudieron ejecutar: el intérprete activo no tiene `pandas`. Los errores fueron de importación, así que los resultados de tests se marcan como no verificados.
+
+> **Dónde estamos.** Hay funciones y pruebas para etiquetas, conversión horaria, retrasos recientes y congestión programada. También existe una allowlist y validación de features, pero la allowlist actual contiene resultados y variables posteriores al vuelo. El contrato de datos y varias decisiones de carga siguen desactualizados; no hay un flujo completo en notebook.
 >
-> **Qué bloquea.** La partición de `config.py` sigue en 2024, y las horas UTC solo cubren 20 aeropuertos: el resto de vuelos se pierde sin aviso.
+> **Qué bloquea.** Corregir P2 es lo primero: `FEATURES_ALLOWED` contiene ahora columnas como `ArrDelay`, `AirTime` y `Cancelled`. Además, las fechas de partición siguen en 2024, P6 aún puede usar un retraso conocido solo después del corte y no existe el pipeline ni la congelación de splits.
 >
-> **Qué va primero.** La base del repositorio (B1–B9) y el preprocesamiento hasta congelar los datos (P1–P14). Los modelos no arrancan con datos sin congelar.
+> **Qué va primero.** Corregir y probar la allowlist; cerrar las fugas temporales de P6 y clima; actualizar fechas y huecos de P12; integrar transformaciones, pipeline y controles de calidad. No empezar los modelos con datos sin congelar.
 
 ---
 
@@ -49,20 +51,20 @@ Cada ID enlaza con su ficha en el plan.
 
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
-| [P1](PLAN.md#p1--contrato-de-datos-y-trazabilidad) | Contrato de datos y trazabilidad | Emilio | ◐ | «Reanálisis»; `skyc1` como techo; recuento de filas; seis bloques del Playbook |
-| [P2](PLAN.md#p2--lista-blanca-de-variables) | Lista blanca de variables | Camilo | ○ | Hoy es lista negra |
-| [P3](PLAN.md#p3--arreglos-de-carga-y-transformación) | Arreglos de carga y transformación | Camilo | ◐ | Los siete arreglos de la reunión, hechos. Faltan dos restos (filtro de meses sin año y columna duplicada), las pruebas por función y el notebook 03 |
-| [P4](PLAN.md#p4--horas-en-utc-para-todos-los-aeropuertos) | Horas UTC de todos los aeropuertos | Camilo | ◐ | Solo 20 zonas; filas borradas sin aviso |
-| [P5](PLAN.md#p5--etiquetas) | Etiquetas | Camilo | ◐ | Código D, desviados, seguridad y retraso sin causa |
-| [P6](PLAN.md#p6--ventana-de-retrasos-recientes) | Ventana de retrasos recientes | Camilo | ○ | Sin empezar |
-| [P7](PLAN.md#p7--congestión-programada) | Congestión programada | Camilo | ◐ | Cuenta por día; falta asegurar que va antes de quitar cancelados |
-| [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo) | Clima: pronóstico archivado | Emilio | ◐ | `day0` corregido en `datos-v1` (`previous_day1`); signo del viento de cara; solo origen |
-| [P9](PLAN.md#p9--clima-observado-iem-asosmetar) | Clima observado | Emilio | ◐ | `skyl1` ya llega en `datos-v1`, pero ninguna variable lo usa; solo origen; sin antigüedad |
-| [P10](PLAN.md#p10--variables-de-calendario-y-ruta) | Calendario y ruta | Camilo | ◐ | Niveles raros y tamaño FAA |
+| [P1](PLAN.md#p1--contrato-de-datos-y-trazabilidad) | Contrato de datos y trazabilidad | Emilio | ◐ | Existe `data/data_contract.md` con los seis bloques, pero está desactualizado: periodo y rutas, número de archivos, variables Open-Meteo/IEM y reglas de calidad no coinciden con los crudos y cargadores actuales. Revisar también términos y hashes del manifiesto |
+| [P2](PLAN.md#p2--lista-blanca-de-variables) | Lista blanca de variables | Camilo | ◐ | Existe `FEATURES_ALLOWED`, `validate_features()` y `tests/test_features.py`, pero la lista actual tiene 159 entradas e incluye `DepTime`, `ArrDelay`, `AirTime`, `Cancelled`, `CancellationCode` y otros resultados. `LEAKAGE_COLUMNS` tiene 63 entradas, no el inventario completo. Dejar en la allowlist solo variables conocidas en T−4 h y alinear ambos cargadores |
+| [P3](PLAN.md#p3--arreglos-de-carga-y-transformación) | Arreglos de carga y transformación | Camilo | ◐ | Hay pruebas de 2400, etiquetas, partición y rumbo. Ambos cargadores filtran `months` sin año; `prediction_time_utc` y `pred_datetime_utc` siguen duplicadas; `src/data_loading.py` y `src/data/load.py` mantienen comportamientos distintos. Falta el notebook 03 ejecutado de principio a fin |
+| [P4](PLAN.md#p4--horas-en-utc-para-todos-los-aeropuertos) | Horas UTC de todos los aeropuertos | Camilo | ◐ | Hay resolución por estado con excepciones por aeropuerto y pruebas para algunos casos, pero no una referencia única de zonas horarias. Falta verificar cobertura sobre toda la población, contar/cuarentenar horas inválidas y mover el horizonte de 4 h a `config.py` |
+| [P5](PLAN.md#p5--etiquetas) | Etiquetas | Camilo | ◐ | Implementadas etiqueta binaria, causas con desempate fijo, seguridad y cuarentena para cancelados o retrasos sin causa. Falta decidir y probar el tratamiento de desviados y confirmar la regla de `CancellationCode` D |
+| [P6](PLAN.md#p6--ventana-de-retrasos-recientes) | Ventana de retrasos recientes | Camilo | ◐ | `recent_delays()` y pruebas cubren ventana, aerolínea y cancelados. Falta evitar usar el `ArrDelay` final de un vuelo no cancelado que aún no había llegado a T_corte: debe usarse el retraso acumulado hasta el corte. Tampoco está integrado en el flujo de preprocesamiento |
+| [P7](PLAN.md#p7--congestión-programada) | Congestión programada | Camilo | ◐ | `add_scheduled_congestion()` cuenta por hora e incluye cancelados; hay pruebas. Falta comprobar su orden e integración en el flujo completo; sigue existiendo el proxy diario `add_hub_congestion()` |
+| [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo) | Clima: pronóstico archivado | Emilio | ◐ | La captura pide superficie `previous_day1` y el cálculo de viento usa el signo correcto. El viento a 250 hPa sigue siendo del mismo día y su disponibilidad antes de T_corte está abierta; `rain` tiene un hueco histórico y la vía antigua de descarga/carga no está alineada con la nueva |
+| [P9](PLAN.md#p9--clima-observado-iem-asosmetar) | Clima observado | Emilio | ◐ | Se descargan y cargan los campos IEM, incluidos `skyl1`–`skyl4`, y se convierten `M`/`T`. El cruce temporal actual solo contempla origen; faltan destino antes del corte, antigüedad de observación e indicadores de ausencia, y alinear el tratamiento entre cargadores |
+| [P10](PLAN.md#p10--variables-de-calendario-y-ruta) | Calendario y ruta | Camilo | ◐ | Hay variables cíclicas, festivos, rumbo y congestión. El rumbo solo tiene coordenadas para 20 hubs; faltan referencia de aeropuertos/tamaño FAA y tratamiento de niveles raros dentro del pipeline |
 | [P11](PLAN.md#p11--eda-guiado-por-preguntas) | EDA guiado por preguntas | Camilo (BTS) · Emilio (clima) | ○ | Notebooks 01 y 02 no existen |
-| [P12](PLAN.md#p12--partición-temporal-con-separación) | Partición temporal | Camilo | ◐ | Fechas de 2024 en config |
-| [P13](PLAN.md#p13--transformaciones-dentro-de-un-pipeline) | Transformaciones en un `Pipeline` | Camilo | ○ | Sin empezar |
-| [P14](PLAN.md#p14--calidad-y-congelación-de-datos) | Calidad y congelación | Emilio | ◐ | `save_splits` existe; faltan reglas, informe y hashes |
+| [P12](PLAN.md#p12--partición-temporal-con-separación) | Partición temporal | Camilo | ◐ | `config.py` conserva fechas de 2024; faltan las fechas acordadas para 2025, el hueco entre bloques y la validación de no solapamiento. Hay prueba de límites con el corte antiguo |
+| [P13](PLAN.md#p13--transformaciones-dentro-de-un-pipeline) | Transformaciones en un `Pipeline` | Camilo | ○ | No existe `build_pipeline()`; faltan imputación, codificación y escalado ajustados solo con train |
+| [P14](PLAN.md#p14--calidad-y-congelación-de-datos) | Calidad y congelación | Emilio | ◐ | Existe `save_splits()`, pero no hay Parquet de train/val/test ni informe, scorecard, hash o manifiesto de ejecución |
 
 ### Clasificación
 
@@ -124,18 +126,22 @@ Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por
 | B7 | Una prueba necesita los datos reales y no se salta. | Falla en cualquier clon limpio. |
 | B7 | La prueba de partición fija las fechas de 2024. | Hay que cambiarla con P12. |
 | B9 | Ramas pendientes. | `emilio_branch` choca con `main`; `feature/clasificacion-alberto` nació antes que `main` y arrastra versiones viejas de `src/`; `camilo_branch` pide `numpy<2.0` y el entorno fijado usa la 2.4. |
-| P1 | El contrato llama «reanálisis» a Open-Meteo *Previous Runs*. | Son pronósticos archivados, no un reanálisis: la memoria debe decir qué se sabía en el corte. |
-| P1 | El contrato dice «~1,49 M vuelos». | La descarga trae todos los aeropuertos: una prueba exige más de 500 000 filas solo en febrero. Recuento de `datos-v2`: 14 077 412 vuelos en 24 meses; 7 098 968 salen de los 20 hubs. |
-| P2 | `LEAKAGE_COLUMNS` es una lista negra. | Falla en silencio cuando aparece una columna nueva. |
-| P3 | `load_bts(months=…)` filtra el mes sin mirar el año. | `months=[2]` trae febrero de 2024 y de 2025. El cargador nuevo de `src/data/load.py` hace lo mismo, y lo documenta. |
+| P1 | El contrato llama «reanálisis» a Open-Meteo *Previous Runs* y describe periodo, rutas y esquema antiguos. | Son pronósticos archivados; las descripciones deben coincidir con los 64 CSV publicados y los loaders actuales. |
+| P2 | La allowlist `FEATURES_ALLOWED` contiene 159 columnas, incluidas `ArrDelay`, `AirTime` y `Cancelled`; `LEAKAGE_COLUMNS` solo tiene 63. La entrada D6 de `DECISIONES.md` aún afirma lo contrario. | La validación no bloquea la fuga si estas columnas entran en X; además los dos cargadores aplican políticas distintas y el registro de decisiones quedó desactualizado. |
+| P3 | Los dos `load_bts(months=…)` filtran por número de mes, sin año. | `months=[2]` trae febrero de todos los años disponibles. |
 | P3 | Columna duplicada `prediction_time_utc`. | Dos nombres para la misma hora. |
-| P4 | `convert_crs_to_utc` solo conoce 20 zonas horarias. | El resto de vuelos queda sin hora, y el cruce de clima lo borra sin avisar (`dropna`). |
-| P5 | Casos borde de la etiqueta. | El código D y los desviados caen en «sin retraso»; seguridad se ignora; un retraso sin causa va a aerolínea. |
-| P7 | La congestión cuenta vuelos por día. | El plan pide por hora y antes de quitar cancelados. |
-| P8 | Open-Meteo se descarga con `day0`. `python -m src.data capture` lo corrige y `datos-v1` trae `previous_day1`; `download_data.py` sigue igual. | Es fuga: a cuatro horas de la salida solo existen los pronósticos emitidos antes del corte. |
-| P8 | Signo del viento de cara invertido. | Con la convención meteorológica, el viento de cara es `+V·cos(dir − rumbo)`; el código lleva un menos. La prueba solo comprueba que la columna existe. |
-| P9 | IEM pide `skyc1`, no `skyl1`. `datos-v1` ya trae `skyl1` a `skyl4`. | `skyc1` dice la cobertura, no la altura: no da el techo de nubes. |
-| P11, P13, R, I | No existen los notebooks 01, 02, 03, 05, 06 ni 07. | Solo hay un 04, en la rama de Alberto. |
+| P3 | `src/data_loading.py` y `src/data/load.py` mantienen cargadores distintos. | Cambian los nombres, filtros y el tratamiento de los valores ausentes; falta escoger y probar una vía única. |
+| P4 | La zona horaria se infiere por estado salvo algunas excepciones. | Estados con varias zonas pueden asignar una hora equivocada; falta contrastar los aeropuertos de la población y registrar los no resueltos. |
+| P5 | No hay política implementada y probada para los vuelos desviados y todos los casos de `CancellationCode` D. | Pueden recibir una etiqueta impropia o acabar mezclados con vuelos puntuales. |
+| P6 | `recent_delays()` usa el `ArrDelay` final de vuelos no cancelados aunque su llegada real pueda ser posterior a T_corte. | El valor final no estaba disponible al corte; usarlo filtraría información futura. |
+| P7 | Coexisten congestión diaria y horaria; el flujo completo no fija todavía cuál aplicar ni cuándo. | La congestión debe calcularse por horario programado y con cancelados incluidos, antes de filtrarlos. |
+| P8 | El viento a 250 hPa se captura para el mismo día; `data/raw/download_data.py` no está alineado con la captura nueva. | La corrida del mismo día puede ser posterior a T_corte; falta cerrar la fuente y el flujo reproducible. |
+| P8 | `rain_previous_day1` tiene un hueco histórico conocido. | No imputar esos meses sin aplicar la reconstrucción documentada en D/H1 de `DECISIONES.md`. |
+| P8 | El signo del viento de cara está corregido en `feature_engineering.py`, pero falta una prueba con un caso conocido. | Sin esa prueba una regresión del signo puede pasar inadvertida; B7 ya define el caso de referencia. |
+| P9 | El cruce de clima observado solo usa origen; no conserva antigüedad ni indicador de ausencia. | Falta comprobar disponibilidad antes del corte en origen y destino, y distinguir una observación antigua de una ausente. |
+| P10 | `add_flight_bearing()` solo tiene coordenadas para 20 hubs; no hay tamaño FAA ni agrupación de niveles raros en el pipeline. | No se calculan estas variables para todos los aeropuertos y falta cerrar el tratamiento categórico con train. |
+| P11, P13, R, I | No existen los notebooks 01, 02, 03, 05, 06 ni 07. | No hay recorrido reproducible de preparación, modelado e integración. |
 | P12 | La partición de `config.py` sigue en 2024. | Con datos hasta ene-2026, train queda en feb–ago 2024 (sin diciembre ni enero) y test, sin fecha de fin, en 15 meses. |
+| P14 | No hay splits guardados, informe de calidad ni hashes de ejecución. | No se pueden entregar ni reproducir los datos preparados como pide el plan. |
 | C1, R3 | `src/evaluation.py` son plantillas vacías en `main`. | Las métricas de clasificación están solo en la rama de Alberto, y las de regresión no existen. |
 | C1–C3 | El notebook 04 no está ejecutado, usa SMOTE y `is_unbalance`. | SMOTE distorsiona las probabilidades que recibe el regresor, e `is_unbalance` no hace nada en multiclase. |
