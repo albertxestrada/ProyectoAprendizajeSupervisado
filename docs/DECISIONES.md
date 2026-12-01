@@ -180,6 +180,17 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Guardado:** `save_preprocessor()` / `load_preprocessor()` con joblib, en `models/preprocessor.joblib`; la carga comprueba que ya está ajustado.
 - **Coste si es un error:** el umbral de niveles raros es una elección. Con 0,1 %, en mar-2024 quedan 137 de 298 destinos. Si C o R ven que «otros» se lleva demasiada señal, se baja.
 
+### D15 · Calidad por lote mensual y congelación en Parquet
+
+**2026-12-01 · decide Camilo con el equipo, en [P14](PLAN.md#p14--calidad-y-congelación-de-datos) (responsable Emilio: coteja las dimensiones con el Playbook)**
+
+- **Qué:** `python -m src.freeze` recorre los meses. Para cada uno construye la tabla con la cadena P4–P10 (`src/dataset.py`, con los meses vecinos que piden P6 y P7), la evalúa y, si no queda en cuarentena, escribe `data/processed/splits/{train|test}_{AAAA-MM}.parquet` con claves, etiquetas y las variables de X en `float32`.
+- **Lote = mes.** Cinco reglas CRITICAL (zona horaria, balance de operados, cancelados y desviados, duplicados, y pronóstico y METAR en origen para al menos el 95 %) y siete WARNING (cobertura por debajo del 99,5 %, duraciones imposibles, meses vecinos que faltan, vacíos inesperados en X, prevalencia fuera de 10–40 % y retrasos sin causa). CUARENTENA si falla una CRITICAL, NOTIFICAR si solo fallan WARNING, ACEPTAR si no falla ninguna. Las reglas que miran resultados del vuelo solo se aplican a train.
+- **Salidas:** `results/quality_report.md` (decisión por lote y ocho dimensiones), `results/tables/p14_scorecard.csv`, `results/decision_log.csv` (filas que quita cada paso, mes a mes) y `results/run_manifest.json` (commit, versión de datos, parámetros, entorno, y SHA-256 de entradas y salidas).
+- **Ocho dimensiones:** completitud, validez, unicidad, consistencia, exactitud, actualidad, cobertura y representatividad. Son las habituales; falta cotejarlas con el Playbook §1.4, que no está en el repositorio.
+- **Cuándo:** se congela ya con `datos-v2` y el clima de los 20 hubs, para que la fase 2 empiece (decisión del equipo del 1-dic-2026). Ampliar la captura a más aeropuertos (`datos-v3`) queda como ajuste posterior: si se hace, se vuelve a congelar con el mismo comando, y el manifiesto de ejecución distingue una congelación de la otra.
+- **Coste si es un error:** si una regla CRITICAL es demasiado estricta, deja fuera un mes entero. El informe lo muestra, y el umbral se cambia en `src/quality.py` con una fila nueva en el registro.
+
 ---
 
 ## Hallazgos
@@ -344,3 +355,15 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 - **Lectura:** la prevalencia de validación va del 14,0 % al 32,4 %, mientras la de entrenamiento se queda entre el 20 % y el 24 %. Los resultados de cada corte se leen por separado, con su propia prevalencia. Del test solo se cuentan los vuelos programados: cuántos se operaron y cuántos se retrasaron son resultados del test.
 - **El día de pausa basta:** en el año de entrenamiento, la etiqueta (salida programada + duración + retraso de llegada) se conoce antes de 48 h desde el inicio del día de salida en todos los vuelos salvo 32 de 3.505.735, con un máximo de 67 h. Solo importarían si cayeran el último día de entrenamiento de un corte.
+
+### H18 · La congelación de `datos-v2`: 24 lotes, ninguno en cuarentena
+
+**2026-12-01 · `python -m src.freeze` sobre `data/raw` (datos-v2, 20 hubs); detalle en [results/quality_report.md](../results/quality_report.md)**
+
+- **Salida:** 24 Parquet (11 de train, feb-2024 a ene-2025; 13 de test, feb-2025 a ene-2026), 397 MB, con claves, etiquetas y las 109 variables de X. Son 6.980.095 vuelos operados de 7.098.968 que salen de hubs: fuera quedan 99.735 cancelados y 19.138 desviados.
+- **Decisión por lote:** 19 ACEPTAR y 5 NOTIFICAR, todos esperados:
+  - feb-2024 no tiene mes anterior para los bordes de P6 y P7, y ene-2026 no tiene mes siguiente;
+  - en mar, ago y nov de 2025 hay un vuelo con más de 19,5 h programadas (H9);
+  - en ene-2026, el pronóstico en origen cubre el 99,25 %, porque los vuelos de la noche del 31 caen fuera del periodo descargado.
+- **Calidad:** 0 vuelos sin zona horaria, 0 duplicados, pronóstico en origen para el 99,97 % y METAR para casi el 100 %. El clima de destino falta hasta en el 60 %, porque solo hay clima para los 20 hubs (H5).
+- **Pendiente:** el código de P14 no tenía commit al congelar. Hay que hacer commit y repetir la congelación para que `run_manifest.json` apunte al código que la produjo.

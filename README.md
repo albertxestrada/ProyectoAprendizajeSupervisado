@@ -255,6 +255,9 @@ ProyectoAprendizajeSupervisado/
 │   │   ├── load.py           cargadores de las tres fuentes y validate_features
 │   │   ├── reference.py      tabla de aeropuertos (data/reference/airports.csv, B3)
 │   │   └── manifest.py  sources.py  transfer.py
+│   ├── dataset.py            cadena P4–P10 para un mes
+│   ├── quality.py            P14: scorecard e informe de calidad
+│   ├── freeze.py             P14: python -m src.freeze congela los Parquet
 │   ├── pipeline.py           P13: ColumnTransformer y Pipeline ajustados solo con train
 │   ├── preprocessing.py      UTC, etiquetas, cruce con clima, partición
 │   ├── feature_engineering.py
