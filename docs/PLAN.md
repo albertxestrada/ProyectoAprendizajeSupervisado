@@ -68,13 +68,13 @@ Cada caja es un paso del sistema, con la tarea que lo cubre.
 %%{init: {'theme':'neutral'}}%%
 flowchart LR
     subgraph FUENTES["Fuentes"]
-        BTS["BTS On-Time<br>feb-2024 a dic-2025"]
+        BTS["BTS On-Time<br>feb-2024 a ene-2026"]
         OM["Open-Meteo<br>pronóstico archivado"]
         IEM["IEM ASOS/METAR<br>clima observado"]
     end
 
     subgraph PRE["Preprocesamiento · Camilo y Emilio"]
-        DL["Descarga y hashes<br>download_data.py · P1"]
+        DL["Captura, montaje y hashes<br>python -m src.data · B8 · P1"]
         UTC["Horas UTC y T_corte<br>P4"]
         LAB["Etiquetas<br>P5"]
         WIN["Ventana de retrasos<br>recientes · P6"]
@@ -114,7 +114,7 @@ El orden importa en tres sitios, y por eso el flujo es una sola línea:
 
 - La **etiqueta** va antes de quitar columnas de fuga, porque necesita `ArrDelay` y los minutos por causa.
 - La **ventana de retrasos** y la **congestión** van antes de quitar cancelados, porque el horario programado incluye a los cancelados.
-- Todo lo que **aprende de los datos** va después de la partición.
+- Todo lo que **aprende de los datos** va después de la partición, y el test se aparta antes del EDA.
 
 ---
 
@@ -176,7 +176,7 @@ Los números son el orden de ejecución dentro de `03_preprocessing`. El rombo e
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
 flowchart TD
-    A["1 · Cargar BTS completo<br>load_bts(drop_leakage=False)"]
+    A["1 · Cargar BTS por meses<br>load_bts(drop_leakage=False, hubs=None)"]
     B["2 · Horas UTC de todos los aeropuertos<br>T_corte = salida programada − 4 h"]
     C["3 · Etiquetas<br>antes de quitar columnas de fuga"]
     D["4 · Ventana de retrasos recientes<br>y congestión programada"]
@@ -196,48 +196,45 @@ flowchart TD
 
 Cada paso que borre filas deja una línea en el registro de decisiones con cuántas y por qué. Hoy el cruce de clima borra filas sin hora y nadie se entera [Revisión].
 
+- Los pasos de tipado y de lógica de negocio son deterministas: pueden ir antes de la partición.
+- P6 y P7 necesitan llegadas desde aeropuertos que no son *hubs*. Se calculan con `hubs=None`, mes a mes y con las dos últimas horas del mes anterior; el filtro de *hubs* va después.
+- Los 24 meses no caben en 8 GB: se carga por meses con `months=`.
+- El EDA y todo umbral aprendido usan solo el año de entrenamiento.
+
 ### 6.2 Partición temporal
 
-Periodo cerrado por el equipo: febrero de 2024 a diciembre de 2025.
+Periodo: febrero de 2024 a enero de 2026, 24 meses (`DATA_START` y `DATA_END` en `config.py`, captura `datos-v2`). El test se aparta **antes** del EDA: todo lo que se aprende de los datos sale solo del año de entrenamiento [D Cuándo se aparta el periodo de prueba].
 
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
 gantt
-    title Partición temporal
-    dateFormat YYYY-MM-DD
-    axisFormat %b %Y
-    section Desarrollo
-    Train, con validación cruzada dentro :t, 2024-02-01, 2025-08-31
-    Validación, umbral y confirmación    :active, v, 2025-09-01, 2025-10-31
-    section Evaluación
-    Test, una sola vez                   :crit, te, 2025-11-01, 2025-12-31
-```
-
-Dentro de train, la validación cruzada usa ventanas que avanzan [S04]. Cada bloque entrena con todo lo anterior y valida con lo siguiente. Los bloques de abajo son un ejemplo: el equipo los fija en P12.
-
-```mermaid
-%%{init: {'theme':'neutral'}}%%
-gantt
-    title Ventanas que avanzan dentro de train (ejemplo)
+    title Partición temporal [D Partición cronológica]
     dateFormat YYYY-MM-DD
     axisFormat %b %y
-    section Bloque 1
-    Entrena :b1t, 2024-02-01, 2024-11-30
-    Valida  :active, b1v, 2024-12-01, 2025-01-31
-    section Bloque 2
-    Entrena :b2t, 2024-02-01, 2025-01-31
-    Valida  :active, b2v, 2025-02-01, 2025-03-31
-    section Bloque 3
-    Entrena :b3t, 2024-02-01, 2025-03-31
-    Valida  :active, b3v, 2025-04-01, 2025-05-31
-    section Bloque 4
-    Entrena :b4t, 2024-02-01, 2025-05-31
-    Valida  :active, b4v, 2025-06-01, 2025-08-31
+    section Corte 1
+    Entrena :c1t, 2024-02-01, 2024-03-30
+    Valida  :active, c1v, 2024-04-01, 2024-04-30
+    section Corte 2
+    Entrena :c2t, 2024-02-01, 2024-06-29
+    Valida  :active, c2v, 2024-07-01, 2024-07-31
+    section Corte 3
+    Entrena :c3t, 2024-02-01, 2024-09-29
+    Valida  :active, c3v, 2024-10-01, 2024-10-31
+    section Corte 4
+    Entrena :c4t, 2024-02-01, 2024-12-30
+    Valida  :active, c4v, 2025-01-01, 2025-01-31
+    section Final
+    Entrena con los doce meses :ft, 2024-02-01, 2025-01-30
+    Test, una sola vez :crit, te, 2025-02-01, 2026-01-31
 ```
 
-- Entre conjuntos queda al menos un día de separación [S04 «Separación según disponibilidad»].
-- El primer bloque valida en invierno, y el test también cae en invierno: así la búsqueda no solo ve verano.
-- Coste para C7: el periodo de entrenamiento inicial (feb–nov 2024) no recibe probabilidades fuera de pliegue. Un bloque inicial más corto pierde menos filas, pero entrena peor al primer clasificador.
+- **Cuatro cortes que crecen.** Todos empiezan el 1-feb-2024. Validan abril, julio y octubre de 2024 y enero de 2025: el mes central de cada estación. «Cada corte aprende con el pasado y valida en un periodo posterior» [S04].
+- **Un día de pausa** antes de cada mes de validación y antes del test. Un vuelo que todavía no ha aterrizado tiene una etiqueta que aún no se conoce [S04 «Separación según disponibilidad»]. Que un día basta se comprueba con `CRSElapsedTime + ArrDelay`, solo en entrenamiento.
+- **Modelo final:** entrena con los doce meses (2024-02-01 → 2025-01-30) y mide el test (2025-02-01 → 2026-01-31) una sola vez. «Entrenar ajusta, validar decide y el test mide una sola vez» [S04].
+- **Lectura:** los resultados se leen corte a corte, no solo en promedio. Cada corte valida una vez.
+- **Coste:** cada estación se ve una sola vez, en un solo año de entrenamiento.
+- **Descartadas:** 70/15/15 dentro de cada mes (entrena con el futuro); medio test como validación (solo valida otoño e invierno); 2+1+1 años (Open-Meteo está completo solo desde el 25-ene-2024); estaciones de tres meses (el corte 1 aprendería solo de febrero); historia fija de dos meses (los cortes no se parecerían al modelo final).
+- **Coste para C7:** febrero y marzo de 2024 no tienen probabilidades fuera de pliegue; el resto, según §10.5.
 
 ### 6.3 Clasificación y probabilidades fuera de pliegue
 
@@ -247,12 +244,12 @@ flowchart LR
     S[("Splits congelados")]
     B["C1 · Baselines<br>Dummy · regla · logística"]
     M["C2 · Candidatos<br>árbol · bosque · boosting"]
-    H["C3 · Búsqueda<br>mismos bloques · AUC-PR"]
+    H["C3 · Búsqueda<br>mismos cortes · AUC-PR"]
     K["C4 · Capacidad"]
     CAL["C5 · Calibración<br>y puntos de operación"]
     CA["C6 · Causa<br>uno contra el resto"]
-    O["C7 · Fuera de pliegue<br>el bloque k se predice<br>con los bloques anteriores"]
-    P[("oof_probs.parquet<br>clave, 6 probabilidades, bloque")]
+    O["C7 · Fuera de pliegue<br>cada mes de validación se predice<br>con el corte que no lo vio"]
+    P[("oof_probs.parquet<br>clave, 6 probabilidades, corte")]
 
     S --> B --> M --> H
     H --> K
@@ -264,9 +261,9 @@ De dónde sale cada probabilidad que recibe el regresor:
 
 | Conjunto | Clasificador que predice | Por qué |
 |---|---|---|
-| Train, bloque k | Entrenado con los bloques anteriores a k | Ningún vuelo se predice con un modelo que lo vio, ni con uno que vio su futuro. |
-| Validación | Entrenado con todo train | Validación queda fuera del ajuste. |
-| Test | Reentrenado con train y validación | Es el modelo que se usaría en producción. |
+| Meses de validación de los cortes | Entrenado en su corte | Ningún vuelo se predice con un modelo que lo vio, ni con uno que vio su futuro. |
+| Resto del año de entrenamiento | A confirmar (§10.5) | Febrero y marzo de 2024 no tienen corte anterior. |
+| Test | Entrenado con los doce meses | Es el modelo que se usaría en producción. |
 
 ### 6.4 Regresión e integración
 
@@ -280,8 +277,8 @@ flowchart LR
     RE["R3 · Error por tramos<br>R4 · Residuos"]
     WO["Sin probabilidades"]
     WI["Con probabilidades"]
-    D["I1 · Comparación por bloque<br>diferencia Δk"]
-    SEL["Selección y reentrenamiento<br>con train y validación"]
+    D["I1 · Comparación por corte<br>diferencia Δk"]
+    SEL["Selección y reentrenamiento<br>con los doce meses"]
     T["I2 · Test, una sola vez"]
     G["I3 · Errores por grupo"]
     U["I5 · predict_flight"]
@@ -336,7 +333,7 @@ Cada fila enlaza con su detalle en la §11. Hasta dónde va cada tarea está en 
 | [B3](#b3--una-sola-fuente-de-aeropuertos) | Una sola fuente de aeropuertos | Camilo | — | `data/reference/airports.csv` |
 | [B4](#b4--constantes-en-configpy) | Constantes en `config.py` | Camilo | — | `config.py` |
 | [B5](#b5--entorno-fijado) | Entorno fijado | Dylan | — | `pyproject.toml`, `uv.lock`, `requirements.txt`, `.python-version` |
-| [B6](#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | Emilio | `data/raw/download_data.py` |
+| [B6](#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | Emilio | `src/data/`, `data/raw/download_data.py` |
 | [B7](#b7--pruebas-separadas) | Pruebas separadas por tipo | Dylan | Camilo | `tests/` |
 | [B8](#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | Camilo | `data/manifest.csv`, `src/data/` |
 | [B9](#b9--fusionar-ramas) | Fusionar ramas pendientes | Alberto · Emilio | Dylan | `main` limpio |
@@ -352,8 +349,8 @@ Cada fila enlaza con su detalle en la §11. Hasta dónde va cada tarea está en 
 | [P5](#p5--etiquetas) | Etiquetas | Camilo | Alberto | `src/preprocessing.py` |
 | [P6](#p6--ventana-de-retrasos-recientes) | Ventana de retrasos recientes | Camilo | Dylan | `feature_engineering.recent_delays()` |
 | [P7](#p7--congestión-programada) | Congestión programada | Camilo | — | `feature_engineering.py` |
-| [P8](#p8--clima-pronóstico-archivado-open-meteo) | Clima: pronóstico archivado | Emilio | Camilo | `download_data.py`, `feature_engineering.py` |
-| [P9](#p9--clima-observado-iem-asosmetar) | Clima observado | Emilio | Camilo | `download_data.py`, `preprocessing.py` |
+| [P8](#p8--clima-pronóstico-archivado-open-meteo) | Clima: pronóstico archivado | Emilio | Camilo | `src/data/`, `feature_engineering.py` |
+| [P9](#p9--clima-observado-iem-asosmetar) | Clima observado | Emilio | Camilo | `src/data/`, `preprocessing.py` |
 | [P10](#p10--variables-de-calendario-y-ruta) | Calendario y ruta | Camilo | — | `feature_engineering.py` |
 | [P11](#p11--eda-guiado-por-preguntas) | EDA guiado por preguntas | Camilo (BTS) · Emilio (clima) | — | `01_eda_bts`, `02_eda_weather` |
 | [P12](#p12--partición-temporal-con-separación) | Partición temporal | Camilo | Alberto, Dylan | `config.py`, `preprocessing.py` |
@@ -432,7 +429,7 @@ ProyectoAprendizajeSupervisado/
 │   │   ├── download_data.py           descarga desde las fuentes (lento)
 │   │   ├── bts/  iem/  open_meteo/
 │   └── processed/                     fuera de git
-│       ├── splits/                    P14 · train, val y test en Parquet
+│       ├── splits/                    P14 · año de entrenamiento y test en Parquet
 │       └── oof_probs.parquet          C7 · Alberto
 ├── notebooks/
 │   ├── 01_eda_bts.ipynb               P11 · Camilo
@@ -444,7 +441,7 @@ ProyectoAprendizajeSupervisado/
 │   └── 07_error_analysis.ipynb        I3 · Emilio
 ├── src/
 │   ├── __init__.py
-│   ├── data/                          B6 y B8 · `python -m src.data`: captura, montaje y comprobación
+│   ├── data/                          B6 y B8 · `python -m src.data`: captura, montaje, comprobación y carga (`load.py`)
 │   ├── data_loading.py
 │   ├── evaluation.py                  C1 y R3 · Alberto y Dylan
 │   ├── feature_engineering.py
@@ -486,7 +483,7 @@ Es la ficha de definición del dataset del Playbook §1.1. Va al inicio de la me
 | Unidad de observación | Un vuelo sin escala programado. | [D Clave] |
 | Clave | `Reporting_Airline`, `Flight_Number_Reporting_Airline`, `FlightDate`, `OriginAirportID`. | [D Clave] |
 | Tarea de clasificación | Si el vuelo llegará con retraso (`ArrDelay` ≥ 15) y, si es así, por qué causa. | [Enunciado], [D Coste de cada error] |
-| Tarea de regresión | Cuántos minutos de retraso tendrá a la llegada (`ArrDelay`, con signo). **A confirmar.** | [D Regresión] |
+| Tarea de regresión | Cuántos minutos de retraso tendrá a la llegada (`ArrDelay`, con signo). | [D Regresión] |
 | Conexión entre tareas | Las probabilidades del clasificador entran como variables del regresor. Se mide si aportan. | [Enunciado], [S11] |
 | Información prohibida | Todo lo que ocurre después de T_corte: tiempos reales de salida y llegada, `AirTime`, `TaxiOut`, `WheelsOff`, minutos por causa, cancelación y matrícula real (`Tail_Number`). | [Playbook §1.2], [D T_corte], [D Ventana] |
 | Vuelos cancelados | Fuera del entrenamiento y de la evaluación: es otro problema. Se quitan **después** de calcular la ventana de retrasos recientes. En producción, si el vuelo ya figura cancelado, no se predice. | [D Cancelados] |
@@ -495,9 +492,9 @@ Es la ficha de definición del dataset del Playbook §1.1. Va al inicio de la me
 
 **Criterios de éxito, ligados a la decisión** (se escriben antes de medir) [S04 «Qué debe acompañar al resultado»]:
 
-- Clasificación: superar en AUC-PR al clasificador de prevalencia (Dummy), de forma estable en todos los bloques de validación.
-- Regresión: superar en MAE a la mediana del entrenamiento y a la regla «llega a su hora» (predicción 0).
-- Integración: el regresor con probabilidades mejora al regresor sin ellas en la mayoría de los bloques, no solo en promedio.
+- Clasificación: superar en AUC-PR al clasificador de prevalencia (Dummy), de forma estable en los cuatro cortes.
+- Regresión: superar en RMSE a la media del entrenamiento y en MedAE a la regla «llega a su hora» (predicción 0), en los cuatro cortes [D Métrica principal de la regresión].
+- Integración: el regresor con probabilidades mejora al regresor sin ellas en la mayoría de los cortes, no solo en promedio.
 - Equidad: los aeropuertos pequeños (FAA *small hub* y *nonhub*) no rinden peor que el resto en la misma métrica [D Grupos].
 
 **Hecho cuando:** la ficha está en `README.md` y en `data/data_contract.md`. Cada fila tiene su fuente.
@@ -506,25 +503,28 @@ Es la ficha de definición del dataset del Playbook §1.1. Va al inicio de la me
 
 ## 10. Decisiones abiertas
 
-Cada bloque trae la recomendación y lo que cambia si el equipo se queda con la versión actual. El resto del plan está escrito para la recomendación.
+Cada bloque trae la recomendación y lo que cambia si el equipo se queda con la versión actual. El resto del plan está escrito para la recomendación. Lo marcado **Decidido** ya no está abierto: el título entre corchetes lleva a su razonamiento.
 
 ### 10.1 Población y periodo
 
-- **Periodo: cerrado.** Febrero de 2024 a diciembre de 2025 (`config.py`). Empieza después del 25-ene-2024, así que el pronóstico archivado de Open-Meteo está completo en todo el periodo [D Población].
+- **Periodo: cerrado.** Febrero de 2024 a enero de 2026 (`DATA_START`, `DATA_END` y captura `datos-v2`). Empieza después del 25-ene-2024, así que el pronóstico archivado de Open-Meteo está completo en todo el periodo [D Población].
 - **Población: abierta.**
   - **Recomendado:** vuelos nacionales sin escala de todos los aeropuertos. La descarga de BTS ya los trae todos. Con solo 20 *hubs* no existen los aeropuertos pequeños, y no se puede medir si se les perjudica [D Grupos].
   - Coste: más volumen y más zonas horarias (P4), y clima para más estaciones (P8, P9). Si la memoria RAM no alcanza, se muestrea de forma estratificada por mes y por tamaño de aeropuerto.
-  - **Versión actual, de hecho:** 20 *hubs*, porque el resto de vuelos se pierde al no tener zona horaria. Si el equipo se queda aquí, el filtro tiene que ser explícito y contado, no un efecto secundario. El análisis de equidad se hace entre *hubs* grandes y medianos, y se declara como limitación.
+  - **Versión actual, de hecho:** 20 *hubs*. El filtro ya es explícito y contado: `load_bts(hubs=CORE_HUBS)` deja 7,1 M de 14,1 M vuelos y anota los conteos en `df.attrs["hubs"]`; `hubs=None` carga todos, pero sin clima de origen (D5). El análisis de equidad se hace entre *hubs* grandes y medianos, y se declara como limitación.
 
 ### 10.2 Objetivo de regresión
 
-- **Recomendado:** `ArrDelay` en minutos, con signo [D Regresión].
+- **Decidido:** `ArrDelay` en minutos, con signo [D Regresión]. Ya está en `REGRESSION_TARGET`.
   - Responde a la pregunta del pasajero: a qué hora llega.
-  - `AirTime` se explica casi entero por la distancia (r ≈ 0,97), y las causas dominantes del retraso, aerolínea y avión anterior, ocurren en tierra.
-  - `ArrDelayMinutes` se descarta: convierte los adelantos en cero y le oculta información al pasajero.
-  - Riesgos: cola larga, y una meta de MAE ≤ 15 que puede no alcanzarse. El cambio respecto a la entrega intermedia se explica en la memoria.
-- **Versión actual:** `AirTime` (`REGRESSION_TARGET` en `config.py`).
-  - Qué cambia: el baseline lineal `Distance → AirTime` ya será muy bueno, y el aporte de las probabilidades será pequeño. Si se mantiene, conviene usar el residuo `AirTime − CRSElapsedTime` como objetivo, que el README ya deja como opción.
+  - `AirTime` se descarta: mide solo de despegue a aterrizaje, se explica casi entero por la distancia (r ≈ 0,97), y las causas dominantes del retraso ocurren en tierra.
+  - `ArrDelayMinutes` se descarta: convierte los adelantos en cero y pierde el adelanto.
+  - El cambio respecto a la entrega intermedia se explica en la memoria (E1).
+- **Métricas, decidido** [D Métrica principal de la regresión], [S04, diapositivas 12–13]:
+  - **RMSE** es la principal: da más peso a los errores grandes, que son los que más le cuestan al pasajero.
+  - **MedAE** va al lado. RMSE responde cómo se comportan los errores; MedAE, dónde están. «La mediana puede ocultar fallos graves en una minoría», por eso no va sola.
+  - Se descartan como principal MAE (la finalista), MedAE sola, MAPE (no está definida cuando el retraso es 0) y R² (no está en minutos).
+  - Predicción escrita antes de medir: la constante 0 gana en MedAE y la media del entrenamiento, en RMSE.
 
 ### 10.3 Clases
 
@@ -536,13 +536,22 @@ Cada bloque trae la recomendación y lo que cambia si el equipo se queda con la 
 
 ### 10.4 Métrica de clasificación
 
-- **Recomendado** [D Coste de cada error], [S04]:
-  - La curva PR y el AUC-PR eligen el modelo y el umbral.
+- **Decidido** [D Coste de cada error], [S04]; Alberto lo confirmó:
+  - La curva PR y el AUC-PR eligen el modelo. Si ROC y PR no coinciden, desempata PR: se fijó antes de ver resultados.
+  - El umbral lo elige el pasajero según su coste; el sistema entrega la probabilidad. Prevalencia esperada: 20–30 %.
   - La curva ROC compara grupos y periodos, porque no cambia con la prevalencia.
   - El log-loss y el diagrama de fiabilidad comprueban la calibración.
   - Se descartan como criterio F1, *accuracy* y *accuracy* balanceada: exigen un umbral fijo. Pueden aparecer en la matriz de confusión del umbral elegido, solo como descripción.
 - **Versión actual:** F1 macro ≥ 0,55 (`TARGET_MACRO_F1`).
   - Qué cambia: hay que fijar el umbral antes de comparar modelos, y justificar ese umbral con un coste de error que el sistema no conoce.
+
+### 10.5 Probabilidades fuera de pliegue y calibración con los cortes
+
+- **A confirmar.** Con los cortes de §6.2, C7 tiene dos salidas:
+  - **Opción 1:** probabilidades fuera de pliegue solo para los cuatro meses de validación. Es simple, pero el regresor de I1 aprende con pocos meses.
+  - **Opción 2:** probabilidades para cada mes posterior a feb–mar, cada uno predicho por el último corte que no lo vio. Da más filas al regresor, a cambio de más entrenamientos.
+- En las dos, las probabilidades del test salen del clasificador entrenado con los doce meses.
+- La calibración (C5) y el umbral se ajustan con los meses de validación de los cortes, nunca con el test.
 
 ---
 
@@ -605,7 +614,8 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 - **Qué:**
   - Quitar los `except Exception` que imprimen y siguen. Reintentar lo recuperable y, si falla, terminar con código distinto de cero.
   - Al final, un resumen: archivos esperados, descargados y fallidos.
-  - Nombres de archivo con el periodo real (`wind_250hPa_2024-02_2025-12.csv`), no `_2024`.
+  - Nombres de archivo con el periodo real (`wind_250hPa_2024-02_2026-01.csv`), no `_2024`.
+  - `python -m src.data capture` ya hace reintentos, sale con código 0, 1 o 2, imprime un resumen y nombra con el periodo real. Falta decidir si reemplaza a `download_data.py` o si se corrige ese script.
 - **Hecho cuando:** cortar la red a mitad de descarga hace que el script termine con error y diga qué falta.
 
 #### B7 · Pruebas separadas
@@ -622,7 +632,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 
 - **Responsable:** Emilio, con Camilo.
 - **Qué:**
-  - Subir los crudos (o un Parquet reducido a las columnas de la lista blanca más las de etiqueta) como *assets* de una Release de GitHub. Si superan el límite por archivo, dividir por mes.
+  - Hecho en `src/data`: los CSV crudos van como *assets* de la Release `datos-vN` (D1); `mount` los descarga y los verifica contra el manifiesto, y `check` cuenta los 64 esperados. El Parquet llega con la capa curada.
   - `data/manifest.csv`: archivo, tamaño, sha256, URL de origen y fecha de extracción.
   - `python -m src.data mount`, en `src/data/`: baja de la Release, verifica cada sha256 y falla si alguno no coincide. `python -m src.data check` vuelve a comprobar una carpeta ya montada.
 - **Por qué:** los datos ocupan unos 5 GB y no caben en git, pero el profesor debe poder reproducir sin volver a las API [Enunciado].
@@ -644,7 +654,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
   - Por cada fuente, registrar origen, responsable, frecuencia, zona horaria, términos de uso y momento de extracción. Para las API, también *endpoint*, parámetros y hora de la llamada [Playbook §1.3].
   - Corregir «reanálisis» por **«pronóstico archivado»** en Open-Meteo: *Previous Runs* guarda lo que se pronosticó, no lo que ocurrió.
   - Corregir «`skyc1` (techo)»: el techo sale de `skyl1` (P9).
-  - Recontar los vuelos: «~1,49 M» no cuadra con todos los aeropuertos en 23 meses.
+  - Recontar los vuelos: «~1,49 M» no cuadra. Son 14,1 M en total y 7,1 M salen de los *hubs* (D5). El manifiesto lo escribe `capture`; `datos-v2` tiene 64 CSV.
 - **Por qué:** la rúbrica evalúa trazabilidad y prevención de fugas (9 %), y el profesor debe poder acceder a los datos [Enunciado].
 - **Hecho cuando:** cada archivo crudo tiene SHA-256, URL y fecha en `data/manifest.csv`, y hay una copia compartible (B8).
 
@@ -671,6 +681,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 | `load_bts(months=…)` filtra el mes sin el año. | `data_loading.py` |
 | `prediction_time_utc` duplica una hora que ya existe. | `preprocessing.py` |
 
+  - `src/data/load.py` es un segundo cargador y no da lo mismo que `src/data_loading.py`: convierte la traza `T` de `p01i` en 0,0001, no en NA (D3). Hay que elegir una sola vía.
 - **Hecho cuando:** cada función tiene una prueba mínima con un caso conocido, y el notebook 03 corre de principio a fin.
 
 #### P4 · Horas en UTC para todos los aeropuertos
@@ -693,7 +704,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
   - Seguridad (`SecurityDelay`) hoy no se mira: incluirla.
   - Vuelo con retraso pero sin minutos de causa: hoy va a aerolínea. Pasarlo a cuarentena y contar cuántos son [Playbook §1.5].
   - Código D y vuelos desviados: hoy van a «sin retraso». Con los cancelados fuera, el código D debería desaparecer: comprobarlo. Los desviados no llegan a su destino: decidir si salen como los cancelados.
-  - Regresión: `ArrDelay` (o la rama de `AirTime`, §10.2).
+  - Regresión: `ArrDelay` con signo (§10.2).
 - **Hecho cuando:** la suma por clase cuadra con el total de vuelos no cancelados, y la tabla de frecuencias va a la memoria.
 
 #### P6 · Ventana de retrasos recientes
@@ -707,6 +718,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
   - Se calcula **antes** de quitar los cancelados.
   - Resúmenes: mediana, proporción con retraso ≥ 15 y número de vuelos. La mediana porque es robusta ante la cola [Playbook §2].
 - **Por qué:** sustituye al vuelo anterior del mismo avión, que exigiría `Tail_Number`. La matrícula de BTS es la del avión que voló, no la asignada en el corte [D Ventana]. Contar solo los que aterrizaron dejaría fuera a los que van tarde: sesgo de supervivencia.
+  - Se calcula con `hubs=None`, mes a mes y con las dos últimas horas del mes anterior; el filtro de *hubs* va después. Si no, faltan las llegadas desde aeropuertos pequeños.
 - **Hecho cuando:** una prueba con un vuelo construido a mano confirma que ningún dato posterior al corte entra en la ventana.
 - **Fuera del temario:** la idea viene de Rebollo y Balakrishnan (ICRAT 2012), que usan una ventana centrada. Aquí se adapta para que no haya fuga. Citarlo en la memoria.
 
@@ -715,29 +727,35 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 - **Responsable:** Camilo.
 - **Qué:** número de salidas y llegadas programadas en el aeropuerto **en la hora** del vuelo. Hoy `add_hub_congestion` cuenta salidas por día. Se cuenta con **todos** los vuelos programados, cancelados incluidos, antes de filtrar.
 - **Por qué:** el horario programado se conoce de antemano. Contar después de quitar cancelados usa la cancelación, que es fuga [Reunión §2].
+  - Igual que P6: se cuenta con `hubs=None` y se filtra después, o faltan los vuelos de aeropuertos pequeños.
 - **Hecho cuando:** el conteo se hace sobre el dataset sin filtrar, y lo comprueba una aserción.
 
 #### P8 · Clima: pronóstico archivado (Open-Meteo)
 
 - **Responsable:** Emilio, con Camilo.
 - **Qué:**
-  - Descargar `_previous_day1`: el pronóstico emitido el día anterior. Hoy se pide `day0`, que es fuga [Reunión §2].
+  - Descargar `_previous_day1`: el pronóstico emitido el día anterior. `python -m src.data capture` ya lo pide; `download_data.py` sigue pidiendo `day0`, que es fuga [Reunión §2].
   - Cruzar en origen a la hora de salida programada y en destino a la hora de llegada programada. Hoy se cruza solo en origen, a la hora del corte.
   - Comprobar si existen los 250 hPa con `previous_day1`. Si no, quitarlos, o pedir corridas concretas con la API *Single Runs* (`&run=`).
   - Corregir el signo del viento de cara: con la convención meteorológica (dirección desde donde sopla), es `+V·cos(dir − rumbo)`.
 - **Por qué:** a T−4 h, el pasajero solo tiene pronósticos emitidos antes del corte.
+  - El viento a 250 hPa no existe con `previous_day1` en ningún modelo: se quita o se toma de *Single Runs* (decide Emilio, D4).
+  - `rain_previous_day1` está vacía hasta el 6-dic-2024. Se reconstruye como `precipitation − showers − snowfall × 10/7` (H1).
 - **Hecho cuando:** el contrato dice qué corrida se usa y su antelación respecto a T_corte, y la prueba de B7 fija el signo.
 
 #### P9 · Clima observado (IEM ASOS/METAR)
 
 - **Responsable:** Emilio, con Camilo.
 - **Qué:**
-  - Última observación anterior a T_corte en origen., con `merge_asof` hacia atrás y tolerancia de 4 h.
+  - Última observación anterior a T_corte en origen, con `merge_asof` hacia atrás y tolerancia de 4 h.
   - En destino, también la última anterior a T_corte: no la de la hora de llegada. Hoy no se cruza.
   - «M» pasa a ausente, con un indicador `_was_missing` [S03]. La conversión ya está; falta el indicador.
   - Descargar `skyl1` además de `skyc1`. El techo de nubes es la altura de la primera capa BKN u OVC. `skyc1` solo, como ordinal CLR < FEW < SCT < BKN < OVC.
   - Antigüedad de la observación en minutos, como variable.
 - **Por qué:** una observación posterior al corte es fuga temporal [S03, cuatro rutas de fuga]. `skyc1` es ordinal, no nominal [S03].
+  - `skyl1` ya se captura: 28 campos, reportes 3 y 4, trazas como 0,0001 (D3).
+  - `_was_missing` respeta que una «M» en ráfagas, `wxcodes` o `skyl1` puede significar «no ocurrió» (H2).
+  - La presión de referencia es `alti`, no `mslp` (H3).
 - **Hecho cuando:** ninguna observación usada tiene marca de tiempo posterior a T_corte (aserción).
 
 #### P10 · Variables de calendario y ruta
@@ -761,6 +779,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
   - Cobertura por tamaño de aeropuerto, y cobertura del clima por estación y mes.
   - Distribución de `ArrDelay`: cola, adelantos y atípicos. Se diagnostican, no se recortan sin razón.
   - Correlaciones solo entre numéricas. Correlacionar con la clase codificada como número no tiene sentido.
+  - El test se aparta desde `TEST_START` antes del EDA; el EDA usa solo el año de entrenamiento [D Cuándo se aparta el periodo de prueba].
 - **Hecho cuando:** cada gráfico responde una pregunta escrita encima, y cada hallazgo deja una fila en el registro.
 
 #### P12 · Partición temporal con separación
@@ -770,22 +789,25 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 
 | Conjunto | Periodo | Uso |
 |---|---|---|
-| Desarrollo · train | 1-feb-2024 → 31-ago-2025 | Ajuste. Validación cruzada temporal dentro. |
-| Desarrollo · validación | 1-sep-2025 → 31-oct-2025 | Umbral, calibración y comparación final entre candidatos. |
-| Test | 1-nov-2025 → 31-dic-2025 | Una sola vez, al final. Simula el periodo de uso más reciente [S04]. |
+| Corte 1 | Entrena 1-feb → 30-mar-2024; valida abril de 2024 | Ajuste y comparación. |
+| Corte 2 | Entrena 1-feb → 29-jun-2024; valida julio de 2024 | Ajuste y comparación. |
+| Corte 3 | Entrena 1-feb → 29-sep-2024; valida octubre de 2024 | Ajuste y comparación. |
+| Corte 4 | Entrena 1-feb-2024 → 30-dic-2024; valida enero de 2025 | Ajuste y comparación. |
+| Modelo final | 1-feb-2024 → 30-ene-2025 | Reentrenamiento con los doce meses. |
+| Test | 1-feb-2025 → 31-ene-2026 | Una sola vez, al final [S04]. |
 
-- Actualizar `TRAIN_END`, `VAL_START`, `VAL_END` y `TEST_START` en `config.py`. Hoy siguen en 2024: train de feb a ago de 2024, y test de nov-2024 a dic-2025.
-- La validación cruzada dentro de train usa ventanas que avanzan por bloques de meses [S04 «Ventanas que avanzan»]. Ejemplo en la §6.2. El test queda fuera de todas las iteraciones.
-- **Separación entre conjuntos** [S04 «Separación según disponibilidad»]: al menos un día entre bloques, para que ninguna ventana de retrasos recientes cruce de un conjunto a otro.
+- Llevar los cortes a `config.py`: hoy siguen en 2024 (train de feb a ago de 2024 y test desde nov-2024). Con un día de pausa antes de cada mes de validación y antes del test [D Partición cronológica].
+- Los cuatro cortes crecen desde el 1-feb-2024 y validan un mes posterior [S04 «Ventanas que avanzan»]. Fechas en la §6.2. El test queda fuera de todas las iteraciones.
+- **Separación entre conjuntos** [S04 «Separación según disponibilidad»]: un día de pausa antes de cada mes de validación y antes del test, para que ninguna ventana de retrasos recientes cruce de un conjunto a otro.
   - El hueco real de operación es mayor: BTS publica cada mes con retraso (a comprobar cuánto). Se discute en ciclo de vida (I6).
 - **Por qué no `TimeSeriesSplit` a secas:** es solo el nombre de una clase de scikit-learn. Lo que clase enseña es la idea: ventanas que avanzan con separación. Se puede usar esa clase si se le pasa `gap`, pero lo que hay que defender es el diseño.
-- **Hecho cuando:** una tabla de la memoria muestra fechas, filas y prevalencia de cada bloque, y la prueba de partición (B7) usa estas fechas.
+- **Hecho cuando:** una tabla de la memoria muestra fechas, filas y prevalencia de cada corte, y la prueba de partición (B7) usa estas fechas.
 
 #### P13 · Transformaciones dentro de un `Pipeline`
 
 - **Responsable:** Camilo, con Alberto y Dylan.
 - **Qué:** imputación, escalado y codificación dentro de un `ColumnTransformer` + `Pipeline` de scikit-learn, ajustado solo con train y aplicado a validación y test.
-- **Por qué:** es la ruta de fuga por transformación [S03]. En la validación cruzada, los escaladores se recalculan dentro de cada entrenamiento [S06 «Separación experimental»].
+- **Por qué:** es la ruta de fuga por transformación [S03]. En cada corte, los escaladores se recalculan con su entrenamiento [S06 «Separación experimental»].
 - **Hecho cuando:** el `Pipeline` serializado se carga en el notebook 06 sin reajustarse.
 
 #### P14 · Calidad y congelación de datos
@@ -794,7 +816,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 - **Qué:**
   - Tabla de calidad (*scorecard*) con reglas CRITICAL y WARNING, y decisión por lote: ACEPTAR, NOTIFICAR o CUARENTENA [Playbook §1.5].
   - Informe de calidad con las ocho dimensiones del Playbook §1.4. Representatividad y cobertura son las que más importan aquí.
-  - Congelar: guardar train, validación y test en Parquet con su *hash* y fecha. Desde ese momento nadie toca los datos sin una fila nueva en el registro.
+  - Congelar: guardar el año de entrenamiento y el test en Parquet con su *hash* y fecha. Desde ese momento nadie toca los datos sin una fila nueva en el registro.
 - **Hecho cuando:** existen `data/processed/splits/*.parquet`, `results/quality_report.md` y un manifiesto de ejecución con *hashes* [Playbook].
 
 ### Fase 2 · Clasificación
@@ -809,7 +831,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
   - Regla simple: «se retrasa si la ventana de retrasos recientes tiene mediana ≥ 15». Es la referencia de regla sencilla que pide [S04].
   - Regresión logística multinomial con variables escaladas y `class_weight="balanced"`. Sin `multi_class=…`: ese argumento está obsoleto desde scikit-learn 1.5.
   - Llevar a `main` las funciones de clasificación de `src/evaluation.py` que ya están en su rama.
-- **Hecho cuando:** los tres tienen AUC-PR, log-loss y ROC en validación cruzada y en validación.
+- **Hecho cuando:** los tres tienen AUC-PR, log-loss y ROC en los cuatro cortes.
 
 #### C2 · Modelos candidatos
 
@@ -825,17 +847,17 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 
 - **Desbalance:** pesos de clase. En LightGBM multiclase, `is_unbalance` no hace nada: usar `class_weight="balanced"` [Reunión §3].
 - **No usar SMOTE ni submuestreo como opción principal.** Están fuera del temario y distorsionan las probabilidades que recibe el regresor y que lee el pasajero. Si se prueban, es solo como comparación, y recalibrando después.
-- **Hecho cuando:** cada candidato tiene su fila en el registro de experimentos con métrica, desviación entre bloques y tiempo de entrenamiento.
+- **Hecho cuando:** cada candidato tiene su fila en el registro de experimentos con métrica, desviación entre cortes y tiempo de entrenamiento.
 
 #### C3 · Optimización de hiperparámetros
 
 - **Responsable:** Alberto. [S07]
 - **Qué:**
   - Búsqueda aleatoria o *successive halving*, con escala logarítmica para tasas y regularización.
-  - Cada configuración pasa por los mismos bloques temporales de P12, con las transformaciones aprendidas dentro de cada bloque.
+  - Cada configuración pasa por los mismos cortes de P12, con las transformaciones aprendidas dentro de cada corte.
   - Criterio: AUC-PR de la binaria. Desempate: log-loss.
-  - Comparar los dos mejores candidatos bloque a bloque (diferencia Δk por bloque) [S07]. No elegir por un promedio que esconde un bloque malo.
-- **Por qué:** «buscar también puede sobreajustar a la validación» [S07]. La validación de sep–oct no se usa para buscar, solo para confirmar.
+  - Comparar los dos mejores candidatos corte a corte (diferencia Δk por corte) [S07]. No elegir por un promedio que esconde un corte malo.
+- **Por qué:** «buscar también puede sobreajustar a la validación» [S07]. El test es el único periodo que no entra en ninguna búsqueda.
 - **Hecho cuando:** se reporta magnitud, estabilidad y coste de cada configuración final [S07].
 
 #### C4 · Diagnóstico de capacidad
@@ -849,10 +871,11 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 
 - **Responsable:** Alberto, con Dylan. [S04]
 - **Qué:**
-  - Diagrama de fiabilidad, Brier y log-loss de la binaria en validación.
+  - Diagrama de fiabilidad, Brier y log-loss de la binaria en los meses de validación de los cortes.
   - Si está mal calibrada, recalibrar con un subconjunto de desarrollo que el modelo no vio. La técnica concreta (isotónica o Platt) está **fuera del temario**: justificarla, o reportar la descalibración como limitación.
   - Umbral: el sistema entrega la probabilidad, y el pasajero elige [D Coste de cada error]. Para la memoria y la demo, mostrar tres puntos de operación sobre la curva PR. Por ejemplo, precisión de 0,5, 0,6 y 0,7, con su recall.
   - Comprobar que la proporción de vuelos predichos con retraso queda cerca de la prevalencia real (20–30 %).
+  - Recalibración y umbral: con los meses de validación de los cortes (§10.5).
 - **Hecho cuando:** la figura PR con los tres puntos y la de fiabilidad están en `04_classification`.
 
 #### C6 · Evaluación de la causa
@@ -866,18 +889,19 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 
 - **Responsable:** Alberto, con Dylan. [S11 Stacking]
 - **Qué:**
-  - Dividir train en los bloques temporales de P12.
-  - Para cada bloque k, entrenar el clasificador final con los bloques anteriores y predecir el bloque k.
+  - Usar los cortes de P12.
+  - Para cada corte, entrenar el clasificador final con su entrenamiento y predecir su mes de validación. Si se usa la opción 2 de §10.5, cada mes posterior a feb–mar se predice con el último corte que no lo vio.
   - El periodo inicial no tiene probabilidades y queda fuera del entrenamiento del regresor: es el coste (§6.2).
   - Validación: la predice el clasificador entrenado con todo train.
-  - Test: lo predice el clasificador reentrenado con todo desarrollo (train + validación).
+  - Test: lo predice el clasificador entrenado con los doce meses.
   - Unir por la clave del vuelo, nunca por posición.
 - **Por qué:** es lo que clase llama «entrenar K versiones de cada base» para construir la matriz Z del *stacking* [S11]. Si el regresor aprende con `predict_proba(X_train)`, recibe probabilidades demasiado seguras, y en test se encuentra otras [Reunión §2]. Hoy el notebook 04 exporta `predict_proba` sobre validación, que tiene el mismo problema si el regresor se entrena ahí. Aquí solo se usan bloques anteriores: así ningún bloque se predice con un modelo que vio el futuro.
-- **Hecho cuando:** `data/processed/oof_probs.parquet` tiene la clave, seis probabilidades por vuelo y el bloque que las generó. Una aserción comprueba que ningún vuelo se predijo con un modelo que lo vio.
+  - Qué meses reciben probabilidad fuera de pliegue con los cortes está abierto en §10.5.
+- **Hecho cuando:** `data/processed/oof_probs.parquet` tiene la clave, seis probabilidades por vuelo y el corte que las generó. Una aserción comprueba que ningún vuelo se predijo con un modelo que lo vio.
 
 ### Fase 3 · Regresión
 
-Escrita para `ArrDelay`. La rama de `AirTime` se indica en cada tarea.
+Objetivo decidido: `ArrDelay` con signo (§10.2). Métrica principal RMSE, con MedAE al lado.
 
 #### R1 · Baselines
 
@@ -887,8 +911,7 @@ Escrita para `ArrDelay`. La rama de `AirTime` se indica en cada tarea.
   - Mediana de train: el óptimo para el error absoluto.
   - Media de train: el óptimo para el error cuadrático.
   - Regla simple: la mediana de la ventana de retrasos recientes.
-  - Rama `AirTime`: regresión lineal `Distance → AirTime`.
-- **Hecho cuando:** los cuatro tienen MAE, RMSE y R² por bloque.
+- **Hecho cuando:** los cuatro tienen RMSE y MedAE por corte, con la predicción escrita antes: 0 gana en MedAE y la media, en RMSE.
 
 #### R2 · Modelos
 
@@ -903,17 +926,17 @@ Escrita para `ArrDelay`. La rama de `AirTime` se indica en cada tarea.
 | Gradient Boosting / LightGBM | S11 | Parada temprana con validación interna [S06]. |
 | SVR (opcional) | S09 | Probablemente caro con este volumen: descartar si no escala. |
 
-- **Hecho cuando:** cada uno pasa por la misma búsqueda y los mismos bloques que en C3.
+- **Hecho cuando:** cada uno pasa por la misma búsqueda y los mismos cortes que en C3.
 
 #### R3 · Métricas y cola larga
 
 - **Responsable:** Dylan.
 - **Qué:**
-  - Métrica principal: **MAE**, en minutos e interpretable por el pasajero. Secundarias: RMSE, que castiga la cola, y R².
+  - Métrica principal: **RMSE**, porque los errores grandes son los que más cuestan; **MedAE** al lado, para ver dónde está el error típico [D Métrica principal de la regresión]. MAE y R² solo como descripción.
   - MAPE no se usa: `ArrDelay` vale 0 o es negativo en muchos vuelos [S04, cuidado con MAPE].
-  - MAE por tramos de retraso real: adelantado, de 0 a 15, de 15 a 60, de 60 a 180 y más de 180. Ahí se ve dónde falla.
+  - RMSE y MedAE por tramos de retraso real: adelantado, de 0 a 15, de 15 a 60, de 60 a 180 y más de 180. Ahí se ve dónde falla.
   - Variante opcional de [S03] (log1p para colas largas): como `ArrDelay` tiene negativos, usar `signo(y)·log1p(|y|)`, y volver a minutos para medir. Justificarla, porque no es la forma vista en clase.
-  - La meta de MAE ≤ 15 del README pasa a ser relativa: mejora sobre la mediana de train. Antes de medir, escribir qué mejora se espera, igual que se hizo con la prevalencia [D Coste de cada error].
+  - La meta de MAE ≤ 15 del README pasa a ser relativa: mejorar en RMSE a la media del entrenamiento y en MedAE a la predicción 0, en los cuatro cortes.
   - Implementar las funciones de regresión de `src/evaluation.py`, hoy vacías.
 - **Por qué:** optimizar un número sin la pregunta detrás lleva a modelos que mejoran la métrica y no el uso.
 - **Hecho cuando:** la tabla de tramos está en `05_regression`.
@@ -931,17 +954,17 @@ Escrita para `ArrDelay`. La rama de `AirTime` se indica en cada tarea.
 - **Responsable:** Dylan, con Emilio.
 - **Qué:**
   - El mismo modelo y la misma búsqueda, con dos conjuntos de variables: sin probabilidades y con las seis probabilidades fuera de pliegue de C7.
-  - Comparación pareada por bloque (Δk) [S07]: cuántos bloques mejora, la mejora media y su dispersión.
+  - Comparación pareada por corte (Δk) [S07]: cuántos cortes mejora, la mejora media y su dispersión.
   - Una tercera variante, opcional: solo `P(retraso)` en lugar de las seis. Aclara si aporta la causa o solo el retraso.
 - **Por qué:** es la conexión entre tareas que pide el enunciado, y es lo que **nunca se recorta**.
-- **Hecho cuando:** hay una tabla con Δk por bloque y una conclusión que se puede defender aunque la mejora sea nula.
+- **Hecho cuando:** hay una tabla con Δk por corte y una conclusión que se puede defender aunque la mejora sea nula.
 
 #### I2 · Selección final y test único
 
 - **Responsable:** Emilio, con Alberto y Dylan. [S07]
 - **Qué:**
-  1. Elegir clasificador y regresor con validación cruzada y confirmar en validación.
-  2. Reentrenar ambos con todo desarrollo (train + validación).
+  1. Elegir clasificador y regresor con los cuatro cortes.
+  2. Reentrenar ambos con los doce meses (2024-02-01 → 2025-01-30).
   3. Generar las probabilidades del test con el clasificador reentrenado.
   4. Evaluar el test **una sola vez** y anotar fecha y *hash* del modelo.
 - **Por qué:** es la ruta válida de [S07]. Si el test se usa para decidir, deja de medir generalización.
@@ -953,7 +976,7 @@ Escrita para `ArrDelay`. La rama de `AirTime` se indica en cada tarea.
 - **Qué:**
   - Por tamaño de aeropuerto (FAA), mes y estación, aerolínea y hora del día.
   - Clasificación: ROC por grupo y periodo; recall al umbral de demo por grupo [D Coste de cada error], [D Grupos].
-  - Regresión: MAE por grupo.
+  - Regresión: RMSE y MedAE por grupo.
   - Un grupo sale perjudicado si su métrica es peor que la del resto en la misma métrica. La diferencia aceptable no está fijada: decirlo como limitación.
   - Revisar los diez peores errores del test a mano y clasificarlos (clima extremo, dato ausente, avión anterior, etc.).
 - **Hecho cuando:** la tabla y el análisis de casos están en `07_error_analysis`.
@@ -1013,7 +1036,7 @@ Escrita para `ArrDelay`. La rama de `AirTime` se indica en cada tarea.
 | Reproducibilidad y ciclo de vida | 1 | I6, I7 | Emilio |
 | Conclusiones | 1 | — | Todos |
 
-- Explicar el cambio de objetivo respecto a la entrega intermedia, si se adopta `ArrDelay`.
+- Explicar el cambio de objetivo respecto a la entrega intermedia: se adoptó `ArrDelay`.
 - Todo lo marcado «fuera del temario» se justifica en una frase con su fuente.
 
 #### E2 · Defensa
@@ -1065,7 +1088,7 @@ Escrita para `ArrDelay`. La rama de `AirTime` se indica en cada tarea.
 | `TimeSeriesSplit` | La clase no aparece; la idea sí [S04]. | Defender el diseño de ventanas con separación, no el nombre de la clase. |
 | Calibración isotónica o Platt | Clase enseña a medir la calibración [S04], no a corregirla. | Medir siempre. Corregir solo si hace falta, y justificarlo. |
 | SHAP | No aparece en clase. | Opcional. Basta con coeficientes e importancias [S05, S10]. |
-| Huber, regresión por cuantiles | No aparecen. | No usarlos. MAE y análisis por tramos cubren la cola. |
+| Huber, regresión por cuantiles | No aparecen. | No usarlos. RMSE, MedAE y el análisis por tramos cubren la cola. |
 | Ventana de retrasos recientes | Literatura (Rebollo y Balakrishnan, 2012). | Citarla y explicar por qué aquí no va centrada. |
 | Variante `signo·log1p` | log1p sí está [S03]; la variante con signo, no. | Opcional; explicar por qué hace falta con negativos. |
 
@@ -1078,8 +1101,8 @@ Escrita para `ArrDelay`. La rama de `AirTime` se indica en cada tarea.
 | Fuga que sobrevive a los arreglos | AUC-PR sospechosamente alto (por ejemplo, > 0,9) en validación. | Revisar la lista blanca y las marcas de tiempo; quitar variables de una en una. | Alberto |
 | Filas perdidas sin aviso | El número de vuelos cae entre pasos del notebook 03. | Cada paso que borra filas las cuenta y las registra (§6.1). | Camilo |
 | Volumen inmanejable con todos los aeropuertos | Notebook que no cabe en memoria. | Muestreo estratificado por mes y por tamaño de aeropuerto; documentarlo. | Camilo |
-| Las probabilidades no aportan al regresor | Δk ≈ 0 en todos los bloques. | Es un resultado válido: reportarlo y explicar por qué (la ventana de retrasos ya lleva esa información). | Dylan |
-| El test de invierno difiere del entrenamiento | Prevalencia de test muy distinta a la de train. | ROC por periodo, porque no cambia con la prevalencia; discutirlo en limitaciones. | Emilio |
+| Las probabilidades no aportan al regresor | Δk ≈ 0 en todos los cortes. | Es un resultado válido: reportarlo y explicar por qué (la ventana de retrasos ya lleva esa información). | Dylan |
+| El año de test difiere del año de entrenamiento | Prevalencia de test muy distinta a la de train. | ROC por periodo, porque no cambia con la prevalencia; discutirlo en limitaciones. | Emilio |
 | Seguridad no se aprende | Soporte de decenas de vuelos. | Fusionarla o reportarla como no aprendible (§10.3). | Alberto |
 | Ramas que divergen | Conflictos al fusionar, como hoy en `emilio_branch`. | Ramas cortas, una por tarea, y *rebase* sobre `main` antes del PR (§6.5). | Todos |
 | Retraso en la fase 1 | La fase 2 está por empezar y los datos aún no están congelados. | Recortar según §12; nunca empezar los modelos con datos sin congelar. | Todos |
