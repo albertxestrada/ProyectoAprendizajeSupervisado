@@ -7,7 +7,9 @@
 | Documento | Para qué sirve |
 |---|---|
 | `README.md` | Qué es el sistema y cómo se ejecuta |
-| [`PLAN.md`](PLAN.md) | Quién hace qué, flujos, estado actual y tabla de acción |
+| [`docs/PLAN.md`](docs/PLAN.md) | Qué hay que hacer, quién lo hace, flujos y decisiones |
+| [`docs/ESTADO.md`](docs/ESTADO.md) | Qué está hecho y qué falta, tarea por tarea |
+| [`docs/DECISIONES.md`](docs/DECISIONES.md) | Qué se decidió y cómo son los datos, con su evidencia |
 | [`data/data_contract.md`](data/data_contract.md) | Fuentes, periodo, columnas y hashes de los datos crudos |
 
 ---
@@ -21,7 +23,7 @@
 | Dylan Cantillo Arrieta | Regresión (segundo en la cadena) | Tiempo en el aire, con y sin las probabilidades del clasificador |
 | Hector Emilio Gonzalez Gonzalez | Integración, memoria y apoyo en preprocesamiento | Contrato de datos, clima, calidad y datos compartidos; flujo jerárquico, memoria y defensa |
 
-El reparto tarea por tarea está en [PLAN.md · Quién hace qué](PLAN.md#4-quién-hace-qué) y en la [tabla de acción](PLAN.md#7-tabla-de-acción).
+El reparto tarea por tarea está en [PLAN.md · Quién hace qué](docs/PLAN.md#4-quién-hace-qué) y en la [tabla de acción](docs/PLAN.md#7-tabla-de-acción). Qué está hecho y qué falta, en [ESTADO.md](docs/ESTADO.md).
 
 ---
 
@@ -33,7 +35,7 @@ flowchart TD
     subgraph ENTRADA["Datos disponibles 4 h antes de la salida"]
         BTS["BTS On-Time<br>horarios, aeropuertos,<br>aerolínea, matrícula"]
         OM["Open-Meteo Previous Runs<br>pronóstico archivado:<br>viento a 250 hPa y superficie"]
-        IEM["IEM ASOS/METAR<br>observado: techo de nubes,<br>visibilidad"]
+        IEM["IEM ASOS/METAR<br>observado: viento, nubes,<br>visibilidad, fenómenos"]
     end
 
     BTS & OM & IEM --> JOIN["Cruce temporal<br>por aeropuerto y hora UTC"]
@@ -46,7 +48,7 @@ flowchart TD
     CLS & REG --> OUT["Salida<br>minutos estimados · tipo de demora · confianza"]
 ```
 
-El clasificador estima la probabilidad de cada tipo de demora. Esas probabilidades entran al regresor como variables adicionales. Para que el regresor no aprenda de probabilidades que ya vieron su propia etiqueta, se generan **fuera de pliegue**: cada fila recibe la probabilidad de un modelo que no la usó para entrenar. El detalle está en [PLAN.md · Flujos](PLAN.md#6-flujos).
+El clasificador estima la probabilidad de cada tipo de demora. Esas probabilidades entran al regresor como variables adicionales. Para que el regresor no aprenda de probabilidades que ya vieron su propia etiqueta, se generan **fuera de pliegue**: cada fila recibe la probabilidad de un modelo que no la usó para entrenar. El detalle está en [PLAN.md · Flujos](docs/PLAN.md#6-flujos).
 
 ---
 
@@ -63,7 +65,7 @@ Estado de cada paso a día de hoy, en `main`:
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
 flowchart LR
-    E["1 · Entorno<br>venv y requirements"]:::partial --> D["2 · Datos<br>download_data.py"]:::partial
+    E["1 · Entorno<br>uv o pip"]:::done --> D["2 · Datos<br>python -m src.data"]:::partial
     D --> T["3 · Pruebas<br>unittest"]:::partial
     T --> P["4 · Preprocesamiento<br>03_preprocessing"]:::pending
     P --> C["5 · Clasificación<br>04_classification"]:::partial
@@ -79,66 +81,105 @@ flowchart LR
 
 Todos los comandos se ejecutan desde la raíz del repositorio.
 
-### 1. Entorno ◐
+### 1. Entorno ●
 
-Requiere Python 3.10 o superior.
+Requiere **Python 3.12**. Las versiones exactas de todas las librerías están fijadas en `uv.lock`; `requirements.txt` se genera desde ese archivo. Con uv o con pip se instala lo mismo, en Windows, macOS y Linux.
 
 ```bash
 git clone https://github.com/albertxestrada/ProyectoAprendizajeSupervisado.git
 cd ProyectoAprendizajeSupervisado
+```
 
-python3 -m venv .venv
+**Con uv.** Si falta Python 3.12, uv lo descarga.
+
+```bash
+uv sync                            # crea .venv/ con las versiones de uv.lock
+```
+
+Después, cada comando de esta guía se lanza con `uv run` delante, por ejemplo `uv run python -m unittest discover -s tests -v`. También se puede activar `.venv` como en pip.
+
+**Con pip.** Python 3.12 tiene que estar instalado.
+
+```bash
+python3.12 -m venv .venv           # Windows: py -3.12 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Pendiente: `requirements.txt` solo fija cotas mínimas, así que dos instalaciones en fechas distintas pueden dar versiones distintas. Fijar versiones exactas y la versión de Python es la tarea [B5](PLAN.md#b5--entorno-fijado).
+Con el entorno activado, los comandos de esta guía se escriben tal cual. En VS Code, el kernel de los cuadernos es el intérprete de `.venv`.
+
+Tres librerías tienen un techo de versión. Se probó ejecutando las pruebas y el cuaderno 04, y el motivo está comentado en `pyproject.toml`:
+
+| Librería | Techo | Qué falla con la versión siguiente |
+|---|---|---|
+| pandas | `<3` | pandas 3 guarda el texto con otro tipo; el código que compara con `object` deja el clima como texto, sin error |
+| scikit-learn | `<1.8` | 1.8 elimina `LogisticRegression(multi_class=...)`, que usa el cuaderno 04 |
+| NumPy | `<2.5` | junto a pandas 2.3 lanza un aviso sobre `timedelta` que pasará a ser error |
+
+**Añadir o cambiar una dependencia.** Se edita `pyproject.toml`, nunca `requirements.txt` a mano, y después se regeneran los otros dos archivos:
+
+```bash
+uv lock
+uv export --locked --format requirements-txt --no-hashes -o requirements.txt
+```
+
+Los tres archivos van en el mismo commit. Quien no tenga uv puede instalarlo solo para esto con `pip install uv`.
 
 ### 2. Datos ◐
 
-Los datos crudos no van en git: pesan unos 5 GB. Hoy se descargan desde las fuentes; el proceso es lento.
+Los datos crudos no van en git ni en el ZIP de entrega: pesan unos 6,5 GB. Todo pasa por un solo punto de entrada, `python -m src.data`.
+
+**Desde la publicación (la vía corta).** Baja los crudos de la publicación `datos-vN` del repositorio, comprueba cada archivo contra `data/manifest.csv` y deja una copia del manifiesto a su lado. Si todo cuadra, borra lo demás que haya en `raw/bts`, `raw/open_meteo` y `raw/iem`: ahí solo quedan los archivos de la versión. Mientras convivan las dos versiones de los datos (ver «La descarga anterior», abajo), conviene bajarla a una carpeta aparte:
 
 ```bash
-python data/raw/download_data.py --source all
-
-# o una fuente cada vez
-python data/raw/download_data.py --source bts
-python data/raw/download_data.py --source open_meteo
-python data/raw/download_data.py --source iem
+python -m src.data mount --destino data/_publicacion    # los crudos, a data/_publicacion/raw
+python -m src.data check --raiz data/_publicacion       # que estén los 64 y cuadren con el manifiesto
 ```
 
-Qué deja:
+Cuando el equipo dé por buena la versión nueva y se borre la anterior, `data/` vuelve a ser el destino por defecto: `python -m src.data mount` y `python -m src.data check`, sin más.
+
+La publicación vigente es [`datos-v2`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v2), del 29-nov-2026: los 64 crudos, de feb-2024 a ene-2026. Los 23 meses de BTS hasta dic-2025 son copia verificada de [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1), la primera publicación (63 crudos, 28-nov-2026, manifiesto del commit `e6a3ee2`). Ver [B8](docs/PLAN.md#b8--datos-compartidos).
+
+**Desde las fuentes.** Baja cada archivo de BTS, Open-Meteo e IEM a una carpeta de trabajo y anota en su manifiesto de dónde salió, con qué parámetros y su huella SHA-256. Si algo falla, basta con repetir el mismo comando: lo que ya está no se vuelve a bajar.
+
+```bash
+python -m src.data capture --version datos-v2          # las tres fuentes, a data/_staging
+python -m src.data capture iem --version datos-v2      # o una sola: bts, open_meteo, iem
+python -m src.data check --raiz data/_staging
+```
+
+Qué deja, 64 archivos:
 
 ```text
-data/raw/bts/on_time_AAAA_MM.csv        un archivo por mes, de feb-2024 a dic-2025
-data/raw/open_meteo/wind_250hPa_2024.csv
-data/raw/iem/asos_metar_2024.csv
+data/_staging/manifest.csv                           origen, parámetros, tamaño y SHA-256 de cada archivo
+data/_staging/raw/bts/on_time_AAAA_MM.csv            uno por mes, de feb-2024 a ene-2026
+data/_staging/raw/open_meteo/open_meteo_<IATA>_2024-02_2026-01.csv    uno por hub
+data/_staging/raw/iem/iem_<IATA>_2024-02_2026-01.csv                  uno por hub
 ```
 
-Los dos últimos nombres dicen `2024` pero cubren todo el periodo; corregirlo es parte de [B6](PLAN.md#b6--descarga-que-falla-en-voz-alta).
+Cambiar la captura (fuentes, periodo, hubs o parámetros) implica una versión nueva, `datos-v3`, en otra carpeta: `capture` se niega a mezclar versiones.
 
-Para comprobar que los archivos son los mismos que usó el equipo, se compara su huella SHA-256 con las tablas de `data/data_contract.md`:
+**En código.** Los cargadores nuevos leen ese formato y devuelven las mismas columnas que `src/data_loading.py`:
 
-```bash
-sha256sum data/raw/bts/*.csv data/raw/open_meteo/*.csv data/raw/iem/*.csv
-# macOS: shasum -a 256 ...
+```python
+from pathlib import Path
+from src.data.load import load_bts, load_open_meteo, load_iem
+
+vuelos = load_bts(months=[2], raiz=Path("data/_publicacion"))    # los dos febreros; sin raiz, lee data/
 ```
 
-Si una huella no coincide, la fuente cambió desde la descarga original. Conviene avisar al equipo antes de seguir.
+`load_bts` devuelve solo las salidas desde los 20 hubs de `config.CORE_HUBS` ([D5](docs/DECISIONES.md#d5--los-vuelos-se-cargan-solo-si-salen-de-un-hub)); con `hubs=None`, todos los orígenes. Los 24 meses juntos no caben en 8 GB de memoria ni con el filtro, así que conviene cargar por meses con `months=`.
 
-Pendiente ([B8](PLAN.md#b8--datos-compartidos)): publicar los crudos en una Release de GitHub con un manifiesto, para descargarlos y verificarlos de una vez sin volver a las fuentes:
-
-```bash
-python data/raw/fetch_data.py      # ○ todavía no existe
-```
+**La descarga anterior sigue disponible.** `python data/raw/download_data.py --source all` deja el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`), que es el que lee `src/data_loading.py`. Conviene no mezclar los dos formatos en `data/raw`: `src/data_loading.py` lee todos los CSV de cada carpeta y falla con los nuevos. `mount`, por su parte, deja en esas carpetas solo los archivos de la versión: reemplaza los meses de BTS que no cuadren con el manifiesto y borra `wind_250hPa_2024.csv` y `asos_metar_2024.csv`. Quien siga con `src/data_loading.py` puede montar en otra carpeta con `--destino`. Los cargadores nuevos solo leen sus propios nombres.
 
 ### 3. Pruebas ◐
 
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests/data -t .    # las de datos: sin red ni datos reales, menos de un segundo
+python -m unittest discover -s tests -v           # todas, con las seis de tests/test_data_feature_engineering.py
 ```
 
-Debería encontrar seis pruebas. Tres avisos mientras se cierran [B2](PLAN.md#b2--importar-sin-syspath) y [B7](PLAN.md#b7--pruebas-separadas):
+Las seis de `tests/test_data_feature_engineering.py` necesitan los datos del paso 2 en el formato anterior. Además, para quedarse con un mes, `src/data_loading.py` concatena los 24 de BTS: pasan de 8 GB de memoria, así que en un equipo con menos conviene correr solo la primera línea. Tres avisos mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
 
 - `python -m unittest` a secas encuentra cero pruebas, porque falta `tests/__init__.py`.
 - `test_real_data_loaders` necesita los datos del paso 2; sin ellos falla en lugar de saltarse.
@@ -175,12 +216,14 @@ Hasta que exista `03_preprocessing`, el preprocesamiento no tiene punto de entra
 ### Qué queda fuera de git
 
 ```text
-data/raw/              crudos; se descargan (paso 2)
+data/raw/              crudos; se montan o se descargan (paso 2)
+data/_staging/         captura desde las fuentes, antes de publicarla (paso 2)
+data/_publicacion/     la publicación montada aparte mientras convivan las dos versiones (paso 2)
 data/processed/        partición y probabilidades; se regeneran (pasos 4 y 5)
 models/*.joblib        modelos entrenados; irán en la Release (B8)
 ```
 
-Los patrones de `.gitignore` tienen errores que hoy dejan pasar archivos; arreglarlos es [B1](PLAN.md#b1--gitignore-correcto).
+Los patrones de `.gitignore` tienen errores que hoy dejan pasar archivos; arreglarlos es [B1](docs/PLAN.md#b1--gitignore-correcto).
 
 ---
 
@@ -191,19 +234,27 @@ Hoy, en `main`:
 ```text
 ProyectoAprendizajeSupervisado/
 ├── README.md                 este archivo
-├── PLAN.md                   plan de acción
 ├── config.py                 rutas, semilla, fechas, clases, aeropuertos
-├── requirements.txt
+├── .python-version           3.12
+├── pyproject.toml            dependencias; único archivo que se edita a mano
+├── uv.lock                   versiones exactas, para uv
+├── requirements.txt          las mismas versiones, para pip; se genera desde uv.lock
 ├── data/
 │   ├── data_contract.md      fuentes y hashes
 │   ├── raw/
-│   │   ├── download_data.py  descarga desde las fuentes
+│   │   ├── download_data.py  descarga desde las fuentes (formato anterior)
 │   │   ├── bts/  iem/  open_meteo/
 │   └── processed/
 │       └── splits/
 ├── notebooks/                vacío en main; el 04 está en la rama de Alberto
 ├── src/
-│   ├── data_loading.py       carga de las tres fuentes
+│   ├── data/                 python -m src.data: capturar, montar, comprobar y cargar
+│   │   ├── capture.py        de las fuentes a data/_staging, con manifiesto
+│   │   ├── mount.py          de la publicación datos-vN a data/
+│   │   ├── checks.py         que estén todos y cuadren con el manifiesto
+│   │   ├── load.py           cargadores del formato nuevo
+│   │   └── manifest.py  sources.py  transfer.py
+│   ├── data_loading.py       carga de las tres fuentes (formato anterior)
 │   ├── preprocessing.py      UTC, etiquetas, cruce con clima, partición
 │   ├── feature_engineering.py
 │   ├── evaluation.py         plantillas por implementar
@@ -216,11 +267,15 @@ ProyectoAprendizajeSupervisado/
 │   ├── figures/
 │   └── tables/
 ├── tests/
+│   ├── data/                 pruebas de src/data, sin red
 │   └── test_data_feature_engineering.py
-└── docs/                     memoria y defensa, al final
+└── docs/                     plan y estado; al final, memoria y defensa
+    ├── PLAN.md               plan de acción
+    ├── ESTADO.md             qué está hecho y qué falta
+    └── DECISIONES.md         decisiones tomadas y hallazgos de los datos
 ```
 
-La estructura objetivo, con cada archivo nuevo marcado con su tarea y su responsable, está en [PLAN.md · Estructura de carpetas](PLAN.md#8-estructura-de-carpetas).
+La estructura objetivo, con cada archivo nuevo marcado con su tarea y su responsable, está en [PLAN.md · Estructura de carpetas](docs/PLAN.md#8-estructura-de-carpetas).
 
 ---
 
@@ -229,14 +284,15 @@ La estructura objetivo, con cada archivo nuevo marcado con su tarea y su respons
 | Fuente | Tipo | Qué aporta |
 |---|---|---|
 | [BTS On-Time Performance](https://www.transtats.bts.gov/) | Primaria | Horarios programados y reales, aeropuertos, aerolínea, causas de demora |
-| [Open-Meteo Previous Runs](https://open-meteo.com/) | Secundaria | Pronóstico archivado tal como se conocía antes del vuelo; viento a 250 hPa |
-| [IEM ASOS/METAR](https://mesonet.agron.iastate.edu/) | Secundaria | Observaciones en el aeropuerto: techo de nubes, visibilidad |
+| [Open-Meteo Previous Runs](https://open-meteo.com/) | Secundaria | 17 variables de superficie del pronóstico emitido la víspera (sin fuga) y viento a 250 hPa del mismo día (fuga según [P8](docs/PLAN.md#p8--clima-pronóstico-archivado-open-meteo)) |
+| [IEM ASOS/METAR](https://mesonet.agron.iastate.edu/) | Secundaria | Los 28 campos del METAR en el aeropuerto: temperatura, viento, presión, nubes por capa, visibilidad, fenómenos, precipitación y hielo |
 
-- **Periodo:** febrero de 2024 a diciembre de 2025.
-- **Aeropuertos:** hoy, los 20 hubs de `config.CORE_HUBS`. Si se amplía a todos es una [decisión abierta](PLAN.md#10-decisiones-abiertas).
-- **Recuento de filas:** pendiente de rehacer con el periodo ampliado ([P1](PLAN.md#p1--contrato-de-datos-y-trazabilidad)).
+- **Periodo:** febrero de 2024 a enero de 2026.
+- **Aeropuertos:** hoy, los 20 hubs de `config.CORE_HUBS`. Si se amplía a todos es una [decisión abierta](docs/PLAN.md#10-decisiones-abiertas).
+- **Recuento de filas:** en crudo, unos 14,1 millones de vuelos (todo EE. UU.), 351.000 horas de pronóstico (17.544 por hub) y 407.000 reportes METAR. El recuento tras el filtrado sigue pendiente ([P1](docs/PLAN.md#p1--contrato-de-datos-y-trazabilidad)).
+- **Huecos conocidos en crudo:** conviene leerlos antes del análisis exploratorio. Están en [DECISIONES.md · Hallazgos](docs/DECISIONES.md#hallazgos): la lluvia que falta diez meses de 2024, la «M» de IEM que significa «no ocurrió» y la presión incompleta.
 
-El flujo completo de preprocesamiento, paso a paso, está en [PLAN.md · Flujos](PLAN.md#6-flujos).
+El flujo completo de preprocesamiento, paso a paso, está en [PLAN.md · Flujos](docs/PLAN.md#6-flujos).
 
 ---
 
@@ -292,7 +348,7 @@ gantt
 
 - La partición es estrictamente cronológica: ningún dato futuro predice el pasado.
 - El test se usa **una sola vez**, al final, en `06_hierarchical_pipeline`.
-- `config.py` todavía tiene las fechas de 2024; actualizarlas es [P12](PLAN.md#p12--partición-temporal-con-separación).
+- `config.py` todavía tiene las fechas de 2024; actualizarlas es [P12](docs/PLAN.md#p12--partición-temporal-con-separación).
 
 ---
 
@@ -302,7 +358,7 @@ gantt
 
 - `main` siempre funciona; el trabajo va en ramas `feature/<descripción>`.
 - Se fusiona a `main` por pull request con al menos una revisión.
-- El orden de fusión de las ramas abiertas está en [PLAN.md · Flujos](PLAN.md#6-flujos).
+- El orden de fusión de las ramas abiertas está en [PLAN.md · Flujos](docs/PLAN.md#6-flujos).
 - Commits descriptivos en español, con prefijo:
 
 | Prefijo | Uso |
