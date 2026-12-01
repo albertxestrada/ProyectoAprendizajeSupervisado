@@ -56,7 +56,7 @@ def load_bts(
     if months is not None:
         df = df[df["FlightDate"].dt.month.isin(months)]
     if drop_leakage:
-        df = df[[c for c in FEATURES_ALLOWED if c in df.columns]]
+        df = df[[c for c in df.columns if c in FEATURES_ALLOWED]]
         validate_features(df)
     return df.reset_index(drop=True)
 

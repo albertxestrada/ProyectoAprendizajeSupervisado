@@ -89,19 +89,40 @@ P4 convirtió horarios locales de salida y llegada a UTC.
 
 Cambios realizados:
 
-- Se sustituyó el mapeo limitado a 20 hubs por resolución por estado.
-- Se añadieron excepciones IATA para aeropuertos y territorios especiales.
+- Se sustituyó el mapeo limitado a 20 hubs por la tabla única
+  [data/reference/airports.csv](../data/reference/airports.csv), con los 356
+  aeropuertos de BTS y su zona IANA (`load_airport_timezones()`).
 - Se añadió la validación `validate_airport_timezones()`.
-- Se creó `T_corte_utc = dep_datetime_utc - 4 h`.
-- Se mantienen `dep_datetime_utc`, `arr_datetime_utc`,
-  `prediction_time_utc` y `pred_datetime_utc`.
-- Un aeropuerto sin zona IANA genera `ValueError`.
+- Se conservan la hora local y la UTC con el patrón `campo_raw` / `campo_utc`:
+  `CRSDep_raw`, `CRSDep_utc`, `CRSArr_raw`, `CRSArr_utc`.
+- Se creó `T_corte_utc = CRSDep_utc - PREDICTION_HORIZON_H`, con el horizonte
+  (4 h) leído de [config.py](../config.py).
+- Se retiraron los alias `dep_datetime_utc`, `arr_datetime_utc`,
+  `prediction_time_utc` y `pred_datetime_utc`; P6, P7 y el cruce de clima
+  usan `CRSDep_utc`, `CRSArr_utc` y `T_corte_utc`.
+- Un aeropuerto sin zona IANA genera `ValueError` por defecto; con
+  `on_missing_timezone="quarantine"` la fila queda en cuarentena.
+- Las fechas u horas inválidas y los aeropuertos sin zona se marcan en
+  `time_quarantine` / `time_quarantine_reason` y se cuentan en
+  `attrs["time_audit"]`, en vez de dejarse en `NaT`.
+- En la hora repetida del cambio de horario de noviembre se toma la hora
+  estándar (`ambiguous=False`); la hora inexistente de marzo se desplaza hacia
+  delante (D7 en [DECISIONES.md](DECISIONES.md)).
 
 La hora `2400` ya se convierte al día siguiente antes de localización y UTC.
 Las llegadas también se desplazan al día siguiente cuando su hora programada
 es anterior a la hora de salida.
 
+También se resuelven los vuelos que cruzan la línea internacional de fecha.
+
 Las pruebas están en [tests/test_p4_timezone.py](../tests/test_p4_timezone.py).
+
+La auditoría sobre los datos reales se corre con `python -m src.audit_p4_p5`
+y deja el resumen en [results/p4_p5_audit.md](../results/p4_p5_audit.md).
+Sobre los 23 meses locales (13,5 M de vuelos) no hay aeropuertos sin zona, y
+`CRSArr_utc − CRSDep_utc` coincide con `CRSElapsedTime` de BTS en el 99,993 %
+de los vuelos (H6 en [DECISIONES.md](DECISIONES.md)). La muestra de 20 vuelos
+está en `results/tables/p4_utc_sample_20.csv`, pendiente de firma.
 
 ## P5 - Etiquetas
 
@@ -109,7 +130,8 @@ P5 separó claramente las etiquetas binarias, de causa y de regresión.
 
 La función `build_classification_label()` ahora produce:
 
-- `binary_delay`: 1 si `ArrDelay >= 15`, 0 en caso contrario.
+- `binary_delay`: 1 si `ArrDelay >= 15`, 0 si `ArrDelay < 15` y nulo si el
+  vuelo fue cancelado, desviado o no tiene `ArrDelay`. `is_delayed` es un alias.
 - `delay_label`: clase operada o valor nulo si la fila está en cuarentena.
 - `cause_label`: causa dominante.
 - `label_quarantine`: indica si la fila no puede utilizarse como etiqueta.
@@ -127,29 +149,56 @@ El orden anterior también fija el empate. Los vuelos cancelados se ponen en
 cuarentena. Los vuelos retrasados sin causa positiva también se ponen en
 cuarentena en vez de inventar una causa.
 
+Los vuelos desviados y con `ArrDelay` ausente se ponen en cuarentena, no
+como puntuales. Si un vuelo está cancelado y desviado a la vez, el motivo es
+`cancelled`. `label_audit` registra el total válido y en cuarentena,
+frecuencia por clase y códigos de cancelación presentes entre vuelos operados,
+y falla si clases válidas + desviados + sin `ArrDelay` + sin causa no suman
+los vuelos operados (el «hecho cuando» del plan).
+
+`separate_cancelled_operated()` ya no depende de `AirTime`, que la lista
+blanca descarta. Los desviados no van ni a operados ni a cancelados, pero se
+cuentan en `attrs["separation_audit"]`.
+
 El objetivo de regresión pasó de `AirTime` a `ArrDelay`, con signo.
+
+Sobre los datos reales (misma auditoría) la suma cuadra con los 13.354.607
+vuelos operados, no hay código D entre ellos y solo 16 retrasos no tienen
+minutos de causa. La tabla de frecuencias para la memoria está en
+`results/tables/p5_label_frequencies.csv`.
 
 ## P6 - Ventana de retrasos recientes
 
 P6 creó `recent_delays()` en [src/feature_engineering.py](../src/feature_engineering.py).
 
-Para cada vuelo calcula sobre la misma aerolínea y aeropuerto de origen:
+Para cada vuelo toma los vuelos de su misma aerolínea que tenían programado
+llegar a su aeropuerto de **origen** en `[T_corte − 2 h, T_corte)` (la ventana
+está en `config.RECENT_DELAY_WINDOW_H`) y calcula:
 
 - `recent_delay_median`: mediana de retrasos.
 - `recent_delay_rate`: proporción con retraso ≥15 minutos.
 - `recent_flight_count`: número de vuelos considerados.
 
-La ventana contiene únicamente llegadas programadas desde dos horas antes del
-corte hasta el propio corte.
+Ningún dato posterior al corte entra:
 
-Comportamiento especial:
+- La hora real de llegada se reconstruye como `CRSArr_utc + ArrDelay`.
+- Si el vuelo ya había llegado en el corte, aporta su `ArrDelay`.
+- Si no había llegado, o está cancelado o desviado, aporta el retraso
+  acumulado `T_corte_utc − CRSArr_utc`, nunca su hora real.
+- Sin vuelos en la ventana, `recent_flight_count = 0` y las otras dos quedan
+  en NaN (se imputan en P13).
 
-- Se excluye el vuelo objetivo.
-- Se excluyen vuelos futuros.
-- Se excluyen aerolíneas distintas.
-- Los cancelados usan el retraso acumulado:
-  `T_corte_utc - llegada_programada`.
-- No se usa la hora real de llegada.
+La función recibe por separado los vuelos objetivo y las llegadas
+(`arrivals=`). Las llegadas deben ser todos los vuelos del mes con
+`hubs=None`, cancelados incluidos, y la cola del mes anterior (D8 en
+[DECISIONES.md](DECISIONES.md)).
+
+La versión anterior tenía dos errores: miraba las llegadas al **destino** del
+vuelo y usaba el `ArrDelay` final de vuelos que aterrizaban después del corte.
+
+Sobre los datos reales (`python -m src.audit_p6`, H7): el 25,8 % de los vuelos
+de hubs tiene la ventana vacía, sobre todo las primeras salidas del día. Con
+mediana ≥ 15 min se retrasa el 41,0 % de los vuelos, frente al 24,6 %.
 
 Las pruebas están en [tests/test_p6_recent_delays.py](../tests/test_p6_recent_delays.py).
 
@@ -207,6 +256,7 @@ Cobertura comprobada:
 
 ## Estado actual
 
-P1-P7 están implementados y comprobados. La siguiente fase del plan continúa con
+P1-P7 tienen código y pruebas unitarias, pero no están cerrados: el estado
+de cada uno, con lo que falta, está en [ESTADO.md](ESTADO.md). La siguiente fase del plan continúa con
 P8-P9, clima pronosticado y clima observado, antes de entrar en P10-P12 y en
 los notebooks de preprocesamiento.

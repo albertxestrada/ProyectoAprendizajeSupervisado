@@ -11,7 +11,7 @@ from pathlib import Path
 import sys
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import CORE_HUBS
+from config import CORE_HUBS, RECENT_DELAY_WINDOW_H
 
 
 # ============================================================================
@@ -179,8 +179,8 @@ def add_hub_congestion(df: pd.DataFrame, date_col: str = "FlightDate") -> pd.Dat
 
 def add_scheduled_congestion(
     df: pd.DataFrame,
-    departure_col: str = "dep_datetime_utc",
-    arrival_col: str = "arr_datetime_utc",
+    departure_col: str = "CRSDep_utc",
+    arrival_col: str = "CRSArr_utc",
 ) -> pd.DataFrame:
     """
     Cuenta salidas y llegadas programadas en la misma hora UTC del vuelo.
@@ -253,98 +253,130 @@ def add_scheduled_congestion(
     return out
 
 
+_NS_PER_MIN = 60_000_000_000
+_NOT_ARRIVED = np.iinfo("int64").max
+
+
+def _arrivals_index(
+    arrivals: pd.DataFrame,
+    scheduled_arrival_col: str,
+) -> dict[tuple, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """Agrupa llegadas por (aerolinea, aeropuerto de llegada), ordenadas por hora programada.
+
+    Para cada grupo devuelve (llegada programada ns, llegada real ns, ArrDelay).
+    La llegada real se reconstruye como CRSArr_utc + ArrDelay (definicion de
+    BTS). Cancelados, desviados y vuelos sin ArrDelay no tienen llegada real:
+    se marcan con _NOT_ARRIVED y cuentan siempre como no llegados.
+    """
+    sched = pd.to_datetime(arrivals[scheduled_arrival_col], utc=True, errors="coerce")
+    delay = pd.to_numeric(arrivals["ArrDelay"], errors="coerce")
+    no_arrival = delay.isna()
+    for flag in ("Cancelled", "Diverted"):
+        if flag in arrivals.columns:
+            no_arrival |= arrivals[flag].fillna(0).astype(float).eq(1)
+
+    frame = pd.DataFrame({
+        "airline": arrivals["Reporting_Airline"].to_numpy(),
+        "airport": arrivals["Dest"].to_numpy(),
+        "sched": sched.to_numpy(dtype="datetime64[ns]").astype("int64"),
+        "delay": delay.where(~no_arrival).to_numpy(dtype="float64"),
+    })
+    frame = frame[sched.notna().to_numpy()]
+    frame["actual"] = np.where(
+        np.isnan(frame["delay"]),
+        _NOT_ARRIVED,
+        frame["sched"] + np.round(np.nan_to_num(frame["delay"]) * _NS_PER_MIN).astype("int64"),
+    )
+    frame = frame.sort_values(["airline", "airport", "sched"], kind="stable")
+
+    index = {}
+    for key, group in frame.groupby(["airline", "airport"], sort=False):
+        index[key] = (
+            group["sched"].to_numpy(),
+            group["actual"].to_numpy(),
+            group["delay"].to_numpy(),
+        )
+    return index
+
+
 def recent_delays(
     df: pd.DataFrame,
-    window_hours: float = 2.0,
+    window_hours: float = RECENT_DELAY_WINDOW_H,
     cutoff_col: str = "T_corte_utc",
-    scheduled_arrival_col: str = "arr_datetime_utc",
+    scheduled_arrival_col: str = "CRSArr_utc",
+    arrivals: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """
-    Agrega retrasos recientes de vuelos de la misma aerolinea que llegan
-    al aeropuerto de origen dentro de las 2 horas anteriores al corte.
+    Retrasos recientes de la aerolinea en el aeropuerto de ORIGEN del vuelo (P6).
 
-    Para cancelados, usa el retraso acumulado hasta el corte:
-    max(corte - llegada programada, 0). Para vuelos operados, usa ArrDelay.
-    Solo procesa llegadas programadas a partir del corte menos la ventana.
+    Para un vuelo con aerolinea A, origen O y corte T, la ventana son los
+    vuelos de A que tenian programado llegar a O en [T - window_hours, T).
+    Ningun dato posterior a T entra:
+
+    - Si el vuelo de la ventana ya habia llegado en T (CRSArr_utc + ArrDelay
+      <= T), aporta su ArrDelay.
+    - Si no habia llegado (llega despues de T, cancelado, desviado o sin
+      ArrDelay), aporta el retraso acumulado hasta el corte:
+      T - llegada programada, nunca su hora real de llegada.
+
+    Args:
+        df: vuelos objetivo, con Reporting_Airline, Origin y cutoff_col.
+        arrivals: llegadas con las que se construye la ventana (Reporting_Airline,
+            Dest, scheduled_arrival_col, ArrDelay y, si existen, Cancelled y
+            Diverted). Por defecto, df. Debe incluir cancelados, todos los
+            origenes (hubs=None) y las ultimas horas del mes anterior; si no,
+            la ventana cuenta de menos.
+
+    Returns:
+        df con recent_delay_median, recent_delay_rate (proporcion >= 15 min) y
+        recent_flight_count. Sin vuelos en la ventana: count 0 y mediana y
+        proporcion NaN (no 0, que significaria «todos a tiempo»).
     """
-    required = {
-        "Reporting_Airline",
-        "Origin",
-        cutoff_col,
-        scheduled_arrival_col,
-        "ArrDelay",
-        "Cancelled",
-    }
-    missing = sorted(required - set(df.columns))
+    arrivals = df if arrivals is None else arrivals
+    missing = sorted({"Reporting_Airline", "Origin", cutoff_col} - set(df.columns))
+    missing += sorted(
+        {"Reporting_Airline", "Dest", scheduled_arrival_col, "ArrDelay"} - set(arrivals.columns)
+    )
     if missing:
         raise ValueError("Faltan columnas requeridas: " + ", ".join(missing))
 
-    out = df.copy()
-    out["_recent_row_id"] = range(len(out))
-    out["_cutoff"] = pd.to_datetime(out[cutoff_col], utc=True, errors="coerce")
-    out["_arrival"] = pd.to_datetime(
-        out[scheduled_arrival_col], utc=True, errors="coerce"
-    )
-
-    medians = np.zeros(len(out), dtype="float64")
-    rates = np.zeros(len(out), dtype="float64")
-    counts = np.zeros(len(out), dtype="int64")
-
+    index = _arrivals_index(arrivals, scheduled_arrival_col)
     window_ns = int(pd.Timedelta(hours=window_hours).value)
-    for _, group in out.groupby(["Reporting_Airline", "Origin"], sort=False):
-        valid = group["_arrival"].notna() & group["_cutoff"].notna()
-        group = group.loc[valid]
-        if group.empty:
+
+    n = len(df)
+    medians = np.full(n, np.nan)
+    rates = np.full(n, np.nan)
+    counts = np.zeros(n, dtype="int64")
+
+    cutoff = pd.to_datetime(df[cutoff_col], utc=True, errors="coerce")
+    targets = pd.DataFrame({
+        "airline": df["Reporting_Airline"].to_numpy(),
+        "airport": df["Origin"].to_numpy(),
+        "cutoff": cutoff.to_numpy(dtype="datetime64[ns]").astype("int64"),
+        "pos": np.arange(n),
+    })[cutoff.notna().to_numpy()]
+
+    for key, group in targets.groupby(["airline", "airport"], sort=False):
+        if key not in index:
             continue
-
-        arrival_ns = (
-            group["_arrival"]
-            .to_numpy(dtype="datetime64[ns]")
-            .astype("int64")
-        )
-        order = np.argsort(arrival_ns)
-        sorted_arrivals = arrival_ns[order]
-        sorted_rows = group.iloc[order]
-
-        for _, row in group.iterrows():
-            cutoff = pd.Timestamp(row["_cutoff"])
-            position = int(row["_recent_row_id"])
-            if pd.isna(cutoff):
+        sched, actual, delay = index[key]
+        cut = group["cutoff"].to_numpy()
+        starts = np.searchsorted(sched, cut - window_ns, side="left")
+        ends = np.searchsorted(sched, cut, side="left")
+        for pos, t, s, e in zip(group["pos"].to_numpy(), cut, starts, ends):
+            if s >= e:
                 continue
+            arrived = actual[s:e] <= t
+            values = np.where(arrived, delay[s:e], (t - sched[s:e]) / _NS_PER_MIN)
+            counts[pos] = e - s
+            medians[pos] = np.median(values)
+            rates[pos] = np.mean(values >= 15)
 
-            cutoff_ns = int(pd.Timestamp(cutoff).to_datetime64().astype("datetime64[ns]").astype("int64"))
-            start = np.searchsorted(sorted_arrivals, cutoff_ns - window_ns, side="left")
-            end = np.searchsorted(sorted_arrivals, cutoff_ns, side="left")
-            if start >= end:
-                continue
-
-            candidates = sorted_rows.iloc[start:end].copy()
-            candidates = candidates[
-                candidates["_recent_row_id"] != row["_recent_row_id"]
-            ]
-            if candidates.empty:
-                continue
-
-            cancelled = candidates["Cancelled"].fillna(0).astype(float).eq(1)
-            delays = pd.to_numeric(candidates["ArrDelay"], errors="coerce").copy()
-            accumulated = (
-                cutoff - candidates["_arrival"]
-            ).dt.total_seconds() / 60.0
-            delays = delays.where(~cancelled, accumulated)
-            delays = delays.dropna()
-
-            counts[position] = len(delays)
-            if len(delays):
-                medians[position] = float(delays.median())
-                rates[position] = float(delays.ge(15).mean())
-
+    out = df.copy()
     out["recent_delay_median"] = medians
     out["recent_delay_rate"] = rates
     out["recent_flight_count"] = counts
-    return out.drop(
-        columns=["_recent_row_id", "_cutoff", "_arrival"],
-        errors="ignore",
-    )
+    return out
 
 
 def apply_all_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -374,6 +406,13 @@ def apply_all_features(df: pd.DataFrame) -> pd.DataFrame:
     out = add_month_cyclical(out)
     out = add_holiday_flag(out)
     out = add_hub_congestion(out)
-    if {"dep_datetime_utc", "arr_datetime_utc"} <= set(out.columns):
+    if {"CRSDep_utc", "CRSArr_utc"} <= set(out.columns):
         out = add_scheduled_congestion(out)
+    # P6 aqui solo ve las filas de df. En el flujo completo se llama antes,
+    # con arrivals = todos los vuelos del mes (hubs=None, cancelados incluidos)
+    # mas la cola del mes anterior; si ya estan las columnas, no se recalcula.
+    if "recent_flight_count" not in out.columns and {
+        "Reporting_Airline", "Origin", "Dest", "T_corte_utc", "CRSArr_utc", "ArrDelay"
+    } <= set(out.columns):
+        out = recent_delays(out)
     return out

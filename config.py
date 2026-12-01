@@ -11,6 +11,8 @@ from pathlib import Path
 # =============================================================================
 PROJECT_ROOT = Path(__file__).resolve().parent
 DATA_DIR = PROJECT_ROOT / "data"
+REFERENCE_DIR = DATA_DIR / "reference"
+AIRPORTS_REF_PATH = REFERENCE_DIR / "airports.csv"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 SPLITS_DIR = PROCESSED_DIR / "splits"
@@ -34,11 +36,11 @@ VAL_END = "2024-10-31"        # Validation: Sep-Oct 2024
 TEST_START = "2024-11-01"     # Test: Nov-Dic 2024
 
 # =============================================================================
-# Lista blanca de variables disponibles antes de T-4 h
-# La lista solo contiene identificadores y datos conocidos al corte.
-# Las etiquetas y resultados operativos nunca deben pasar a FEATURES_ALLOWED.
+# Inventario de columnas crudas y disponibilidad respecto al corte T-4 h.
+# Esta lista sirve para auditar el esquema; la seleccion de predictores
+# se define exclusivamente en FEATURES_ALLOWED.
 # =============================================================================
-FEATURES_ALLOWED = {
+LEAKAGE_COLUMNS = [
        # BTS
     "Year",  # Ano del vuelo; NO FUGA | REDUNDANCIA: REPETIDA: se deriva de FlightDate; mantener FlightDate y derivar estos campos si hacen f
     "Quarter",  # Trimestre del ano; NO FUGA | REDUNDANCIA: REPETIDA: se deriva de FlightDate; mantener FlightDate y derivar estos campos si hacen falta.
@@ -202,14 +204,13 @@ FEATURES_ALLOWED = {
     "wind_speed_250hPa (km/h)",  # Viento a 250 hPa; CONDICIONAL (verificar corrida previa a T_corte) | REDUNDANCIA: SOLAPADA CON COMPONENTES: si se usan headwind/crosswind derivados, conservar componentes o velocidad/direccion, no ambos.
     "wind_direction_250hPa (°)",  # Direccion del viento a 250 hPa; CONDICIONAL (verificar corrida previa a T_corte) | REDUNDANCIA: SOLAPADA CON COMPONENTES: si se usan headwind/crosswind derivados, conservar componentes o velocidad/direccion, no ambos.
 
-}
+]
 
-# Nombres de columnas crudas y su disponibilidad respecto al corte T-4 h.
-# FUGA: posterior al corte o resultado; NO FUGA: conocido antes del corte.
-# CONDICIONAL: solo es valido tras comprobar su marca de tiempo o corrida.
-# Las redundancias son semanticas; comprobar correlaciones solo con train.
-# Para seleccionar variables del modelo se debe usar FEATURES_ALLOWED.
-LEAKAGE_COLUMNS = [
+# Lista blanca de variables disponibles antes de T-4 h.
+# Solo estas columnas pueden formar X. Los nombres crudos se mantienen durante
+# carga y cruce; la lista de abajo excluye explicitamente resultados operativos,
+# etiquetas y columnas posteriores al corte.
+FEATURES_ALLOWED = {
     # BTS
     "FlightDate",  # Fecha local programada del vuelo; NO FUGA | REDUNDANCIA: BASE TEMPORAL: mantener esta fecha y derivar Year/Quarter/Month/Day/DayOfWeek.
     "Reporting_Airline",  # Codigo de la aerolinea informante; NO FUGA | REDUNDANCIA: IDENTIDAD SOLAPADA: conservar como categoria de aerolinea; no duplicar con los codigos alternativos.
@@ -277,7 +278,7 @@ LEAKAGE_COLUMNS = [
     "lifted_index_previous_day1 ()",  # Indice de estabilidad previsto; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
     "wind_speed_250hPa (km/h)",  # Viento a 250 hPa; CONDICIONAL (verificar corrida previa a T_corte) | REDUNDANCIA: SOLAPADA CON COMPONENTES: si se usan headwind/crosswind derivados, conservar componentes o velocidad/direccion, no ambos.
     "wind_direction_250hPa (°)",  # Direccion del viento a 250 hPa; CONDICIONAL (verificar corrida previa a T_corte) | REDUNDANCIA: SOLAPADA CON COMPONENTES: si se usan headwind/crosswind derivados, conservar componentes o velocidad/direccion, no ambos.
-]
+}
 
 # =============================================================================
 # Target de regresion
@@ -317,6 +318,12 @@ TARGET_MACRO_F1 = 0.55
 # Parametros de Open-Meteo (nivel de presion para jet stream)
 # =============================================================================
 PRESSURE_LEVEL_HPA = 250  # Nivel de crucero para vientos en altura
+
+# Horizonte de prediccion respecto a la salida programada (horas)
+PREDICTION_HORIZON_H = 4
+
+# Ventana de retrasos recientes (P6): llegadas programadas en [T_corte - h, T_corte)
+RECENT_DELAY_WINDOW_H = 2
 
 # Periodo de datos del proyecto
 DATA_START = "2024-02-01"

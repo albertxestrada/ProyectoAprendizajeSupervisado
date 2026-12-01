@@ -17,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from config import CORE_HUBS, DATA_DIR, LEAKAGE_COLUMNS
+from config import CORE_HUBS, DATA_DIR, FEATURES_ALLOWED
 
 log = logging.getLogger(__name__)
 
@@ -79,7 +79,7 @@ def load_bts(months=None, drop_leakage: bool = False, raiz: Path = DATA_DIR,
     df = pd.concat(parts, ignore_index=True)
     df["FlightDate"] = pd.to_datetime(df["FlightDate"], format="%Y-%m-%d")
     if drop_leakage:
-        df = df.drop(columns=[c for c in LEAKAGE_COLUMNS if c in df.columns])
+        df = df[[c for c in df.columns if c in FEATURES_ALLOWED]]
     df = df.reset_index(drop=True)
     df.attrs["hubs"] = counts
     leidos = sum(c["leidos"] for c in counts.values())

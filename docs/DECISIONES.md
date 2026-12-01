@@ -77,7 +77,30 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Redundancia:** las notas identifican solapamientos por definición, no duplicados demostrados ni correlaciones medidas. Las correlaciones se comprueban solo con train antes de eliminar variables.
 - **Uso en el modelo:** esta lista es un inventario para auditar el esquema. La selección de predictores sigue la lista blanca `FEATURES_ALLOWED` de P2; estar en `LEAKAGE_COLUMNS` no basta para decidir inclusión o exclusión.
 - **Consecuencia para la carga:** `load_bts(drop_leakage=True)` elimina las columnas de BTS que coinciden con esta lista. Como el inventario ahora incluye todo el encabezado BTS, usar `drop_leakage=False` para conservar los datos al construir etiquetas y preparar el conjunto de variables.
-- **Abierto:** con el inventario completo en `LEAKAGE_COLUMNS`, `drop_leakage=True` de `src/data/load.py` borraría todas las columnas de BTS. Falta decidir si `drop_leakage`, en los dos cargadores, filtra solo las entradas marcadas `FUGA` o desaparece, y ajustar `tests/data/test_load.py`. El código de `b49ec17` aún no cumple esta entrada: el seguimiento está en P2 de [ESTADO.md](ESTADO.md).
+- **Implementado en P2:** `drop_leakage=True` ya no elimina por el inventario negro completo. Los dos cargadores BTS conservan únicamente las columnas presentes en `FEATURES_ALLOWED`, preservando el orden original del archivo y dejando fuera objetivos y resultados operativos.
+
+### D7 · Horas UTC: zona de `airports.csv` y regla fija en el cambio de hora
+
+**2026-12-01 · decide Camilo, en [P4](PLAN.md#p4--horas-en-utc-para-todos-los-aeropuertos)**
+
+- **Qué:** `convert_crs_to_utc` localiza cada hora programada con la zona IANA del aeropuerto que da `data/reference/airports.csv`. En la hora que se repite al volver al horario de invierno (noviembre) toma la hora estándar (`ambiguous=False`, la segunda vez que el reloj marca esa hora). Una hora que no existe al adelantar el reloj (marzo) se desplaza hacia delante (`nonexistent="shift_forward"`).
+- **Nombres:** solo quedan `CRSDep_raw` / `CRSDep_utc`, `CRSArr_raw` / `CRSArr_utc` y `T_corte_utc`. Los alias `dep_datetime_utc`, `arr_datetime_utc`, `prediction_time_utc` y `pred_datetime_utc` se retiraron.
+- **Por qué:** BTS da la hora local sin decir si es la primera o la segunda vez que el reloj la marca, así que hace falta una regla fija y conocida. Con cualquiera de las dos el error máximo es de una hora y solo en esa franja; lo importante es que sea siempre la misma.
+- **Cuántos vuelos afecta:** solo los programados entre la 1:00 y la 1:59 locales de los dos domingos de noviembre, y entre las 2:00 y las 2:59 de los dos de marzo.
+- **Coste si es un error:** esos vuelos tienen una hora de diferencia en `CRSDep_utc` y en `T_corte_utc`, y el cruce con el clima puede tomar la observación de una hora antes o después.
+
+### D8 · Ventana de retrasos: llegada real reconstruida y NaN si está vacía
+
+**2026-12-01 · decide Camilo, en [P6](PLAN.md#p6--ventana-de-retrasos-recientes)**
+
+- **Qué:** para un vuelo con aerolínea A, origen O y corte T, la ventana son los vuelos de A con llegada programada a O en [T − 2 h, T). Cada uno aporta su `ArrDelay` si había aterrizado en T, y si no, `T − CRSArr_utc`. La hora de aterrizaje se reconstruye como `CRSArr_utc + ArrDelay`, que es la definición de `ArrDelay` en BTS. Cancelados, desviados y vuelos sin `ArrDelay` cuentan siempre como no llegados.
+- **Ventana vacía:** `recent_flight_count = 0`, y la mediana y la proporción quedan en NaN. Se imputan en el `Pipeline` (P13), solo con train.
+- **Llegadas:** la función recibe por separado los vuelos objetivo y las llegadas (`arrivals=`). Las llegadas son todos los vuelos del mes con `hubs=None`, cancelados incluidos, más la cola del mes anterior.
+- **Por qué:**
+  - La versión anterior usaba el `ArrDelay` final de cualquier vuelo no cancelado, aunque aterrizara después del corte. Era fuga: BTS no trae una columna de hora real en UTC, y el filtro por `arr_actual_utc` nunca se activaba.
+  - Con 0 en lugar de NaN, «no había vuelos» se confundía con «todos llegaron a su hora».
+  - Con la carga por hubs (D5), la ventana solo ve el 31 % de las llegadas (H7).
+- **Coste si es un error:** si `ArrDelay` tuviera errores, la hora reconstruida también; afecta solo a si un vuelo cuenta como llegado o como acumulado.
 
 ---
 
@@ -130,3 +153,26 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
   - En Open-Meteo, unas 34.000 unidades de cuota frente a unas 10.000 diarias gratis, es decir, de 3 a 4 días de captura.
   - En IEM, un mapa de IATA a ICAO para todos los aeropuertos, el `airports.csv` de B3.
   - Los husos horarios de [P4](PLAN.md#p4--horas-en-utc-para-todos-los-aeropuertos) para los 356 aeropuertos.
+
+### H6 · Horas UTC y etiquetas sobre los 23 meses locales
+
+**2026-12-01 · `python -m src.audit_p4_p5`; detalle en [results/p4_p5_audit.md](../results/p4_p5_audit.md)**
+
+- **Datos:** los 23 CSV de BTS en `data/raw/bts/`, de feb-2024 a dic-2025: 13.533.409 vuelos. Enero de 2026 no estaba en la copia local.
+- **Zonas:** ningún vuelo tiene origen o destino sin zona, y ninguno entra en la cuarentena temporal.
+- **Comprobación independiente:** BTS publica `CRSElapsedTime`, la duración programada, que la conversión no usa. `CRSArr_utc − CRSDep_utc` coincide con ella en 13.532.514 de 13.533.406 vuelos. Los 892 que no coinciden (0,007 %) están en `results/tables/p4_elapsed_mismatches.csv`. Una cuarta parte difiere en exactamente 60 minutos y se concentra en las vísperas del cambio de hora de marzo (53 el 9-mar-2024, 38 el 8-mar-2025). Revisados a mano, la conversión respeta la zona de cada aeropuerto; el desfase está en el dato de BTS. El resto son diferencias sueltas, sobre todo en julio de 2024.
+- **Muestra de 20 vuelos:** `results/tables/p4_utc_sample_20.csv` incluye salidas a las 2400, vuelos que cruzan la medianoche, Hawái, Alaska, Arizona (sin cambio de hora), Puerto Rico y un día de cambio de hora. Los 20 coinciden con una segunda conversión hecha con `datetime` + `zoneinfo` y con `CRSElapsedTime`.
+- **Etiquetas:** de 13.354.607 vuelos operados, 13.319.345 tienen etiqueta válida. Quedan en cuarentena 35.245 desviados, 1 sin `ArrDelay` y 16 con retraso pero sin minutos de causa. La suma cuadra con los operados. Los cancelados son 178.802.
+- **Código D:** no aparece ningún código de cancelación entre los vuelos operados.
+- **Clases válidas:** OnTime 78,54 %, LateAircraft 8,35 %, Carrier 6,54 %, NAS 5,69 %, Weather 0,83 %, Security 0,05 % (6.049 vuelos). Tabla en `results/tables/p5_label_frequencies.csv`.
+- **Qué implica:** Security es una clase muy rara; C6 tiene que decidir si se agrupa con otra o se evalúa aparte.
+
+### H7 · La ventana de retrasos sobre los vuelos de hubs
+
+**2026-12-01 · `python -m src.audit_p6`; detalle en [results/p6_audit.md](../results/p6_audit.md)**
+
+- **Datos:** los 6.822.786 vuelos que salen de los 20 hubs en los 23 meses locales. Las llegadas vienen de todos los orígenes, con cancelados y la cola del mes anterior. El cálculo tarda 104 s.
+- **Ventanas vacías:** el 25,8 % de los vuelos no tiene ninguna llegada de su aerolínea en la ventana. En julio de 2024, el 78 % de esos vuelos sale antes de las 10:00 locales, frente al 27 % del total: son las primeras salidas, con el corte de madrugada.
+- **Efecto de cargar solo hubs (D5):** si las llegadas se limitan a vuelos que salen de hubs, la media de vuelos en la ventana baja de 13,9 a 4,2 (el 31 %) y las ventanas vacías suben al 38,4 %.
+- **Señal:** entre vuelos operados con ventana, se retrasan el 41,0 % cuando la mediana es ≥ 15 min y el 24,6 % cuando es menor.
+- **Distribución:** la mediana de la ventana va de −19 (P10) a 10 min (P90), con P99 en 60. La ventana tiene 12 vuelos de mediana y 91 en el P99.

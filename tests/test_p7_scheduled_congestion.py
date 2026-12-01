@@ -11,13 +11,13 @@ class P7ScheduledCongestionTests(unittest.TestCase):
             "Origin": ["ATL", "ATL", "ATL", "DFW"],
             "Dest": ["DFW", "BOS", "MIA", "ATL"],
             "Cancelled": [0, 1, 0, 0],
-            "dep_datetime_utc": pd.to_datetime([
+            "CRSDep_utc": pd.to_datetime([
                 "2024-07-01T12:10Z",
                 "2024-07-01T12:40Z",
                 "2024-07-01T13:10Z",
                 "2024-07-01T12:20Z",
             ], utc=True),
-            "arr_datetime_utc": pd.to_datetime([
+            "CRSArr_utc": pd.to_datetime([
                 "2024-07-01T14:10Z",
                 "2024-07-01T15:40Z",
                 "2024-07-01T16:10Z",
@@ -35,8 +35,8 @@ class P7ScheduledCongestionTests(unittest.TestCase):
         frame = pd.DataFrame({
             "Origin": ["ATL"],
             "Dest": ["DFW"],
-            "dep_datetime_utc": pd.to_datetime(["2024-07-01T12:10Z"], utc=True),
-            "arr_datetime_utc": pd.to_datetime(["2024-07-01T14:10Z"], utc=True),
+            "CRSDep_utc": pd.to_datetime(["2024-07-01T12:10Z"], utc=True),
+            "CRSArr_utc": pd.to_datetime(["2024-07-01T14:10Z"], utc=True),
         })
         result = add_scheduled_congestion(frame)
         self.assertEqual(result.loc[0, "scheduled_departures_hour"], 1)

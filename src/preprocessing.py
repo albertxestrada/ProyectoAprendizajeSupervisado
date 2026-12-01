@@ -5,15 +5,19 @@ Usado por: notebooks/03_preprocessing.ipynb
 Responsable: Juan Camilo Bolanos
 """
 
+import logging
 import pandas as pd
 import numpy as np
 from pathlib import Path
 import sys
+from zoneinfo import ZoneInfo
 
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import (
+    AIRPORTS_REF_PATH,
     CLASSIFICATION_LABELS,
+    PREDICTION_HORIZON_H,
     TRAIN_END,
     VAL_START,
     VAL_END,
@@ -21,173 +25,268 @@ from config import (
     SPLITS_DIR,
 )
 
-PREDICTION_HORIZON_H = 4
-# ============================================================================
-# Zonas horarias por estado y excepciones de aeropuertos
-# Cubre la poblacion completa, no solo los 20 hubs.
-# ============================================================================
-US_STATE_TIMEZONES = {
-    "AL": "America/Chicago", "AR": "America/Chicago",
-    "CT": "America/New_York", "DC": "America/New_York",
-    "DE": "America/New_York", "FL": "America/New_York",
-    "GA": "America/New_York", "IA": "America/Chicago",
-    "IL": "America/Chicago", "IN": "America/Indiana/Indianapolis",
-    "KS": "America/Chicago", "KY": "America/New_York",
-    "LA": "America/Chicago",
-    "MA": "America/New_York", "MD": "America/New_York",
-    "ME": "America/New_York", "MI": "America/Detroit",
-    "MN": "America/Chicago", "MO": "America/Chicago",
-    "MS": "America/Chicago", "NC": "America/New_York",
-    "NE": "America/Chicago", "NH": "America/New_York",
-    "NJ": "America/New_York", "NY": "America/New_York",
-    "OH": "America/New_York", "OK": "America/Chicago",
-    "PA": "America/New_York", "RI": "America/New_York",
-    "SC": "America/New_York", "TN": "America/Chicago",
-    "TX": "America/Chicago", "VA": "America/New_York",
-    "VT": "America/New_York", "WI": "America/Chicago",
-    "WV": "America/New_York",
-    "AZ": "America/Phoenix", "CO": "America/Denver",
-    "ID": "America/Denver", "MT": "America/Denver",
-    "NM": "America/Denver", "UT": "America/Denver",
-    "WY": "America/Denver",
-    "CA": "America/Los_Angeles", "NV": "America/Los_Angeles",
-    "OR": "America/Los_Angeles", "WA": "America/Los_Angeles",
-    "AK": "America/Anchorage", "HI": "Pacific/Honolulu",
-    "PR": "America/Puerto_Rico", "VI": "America/St_Thomas",
-    "ND": "America/Chicago", "SD": "America/Chicago",
-}
+log = logging.getLogger(__name__)
 
-# Zonas que no siguen el estado por completo o tienen codigo especial.
-AIRPORT_TIMEZONE_OVERRIDES = {
-    "PHX": "America/Phoenix", "HNL": "Pacific/Honolulu",
-    "OGG": "Pacific/Honolulu", "KOA": "Pacific/Honolulu",
-    "LIH": "Pacific/Honolulu", "SJU": "America/Puerto_Rico",
-    "STT": "America/St_Thomas", "ELP": "America/Denver",
-    "DEN": "America/Denver", "PHL": "America/New_York",
-    "ATL": "America/New_York", "DFW": "America/Chicago",
-    "ORD": "America/Chicago", "LAX": "America/Los_Angeles",
-    "CLT": "America/New_York", "MCO": "America/New_York",
-    "LAS": "America/Los_Angeles", "MIA": "America/New_York",
-    "SEA": "America/Los_Angeles", "IAH": "America/Chicago",
-    "JFK": "America/New_York", "EWR": "America/New_York",
-    "SFO": "America/Los_Angeles", "MSP": "America/Chicago",
-    "BOS": "America/New_York", "DTW": "America/New_York",
-    "FLL": "America/New_York",
-}
 
-AIRPORT_TIMEZONES = AIRPORT_TIMEZONE_OVERRIDES.copy()
+def load_airport_timezones(path: Path = AIRPORTS_REF_PATH) -> dict[str, str]:
+    """
+    Carga el mapeo IATA -> zona horaria IANA desde la tabla única de aeropuertos.
+    """
+    ref_path = Path(path)
+    if not ref_path.is_file():
+        raise FileNotFoundError(f"No se encuentra la referencia de aeropuertos: {ref_path}")
+    ref = pd.read_csv(ref_path, usecols=["iata", "timezone"], dtype=str)
+    mapping: dict[str, str] = {}
+    for row in ref.itertuples(index=False):
+        iata = str(row.iata).strip().upper() if pd.notna(row.iata) else ""
+        tz = str(row.timezone).strip() if pd.notna(row.timezone) else ""
+        if not iata or not tz:
+            raise ValueError(f"Fila incompleta en {ref_path}: iata={row.iata!r}, timezone={row.timezone!r}")
+        ZoneInfo(tz)
+        mapping[iata] = tz
+    return mapping
+
+
+AIRPORT_TIMEZONES = load_airport_timezones()
 
 
 def get_airport_timezone(iata: str, state: str | None = None) -> str | None:
-    """Resuelve la zona IANA de un aeropuerto por override o estado."""
-    if iata in AIRPORT_TIMEZONE_OVERRIDES:
-        return AIRPORT_TIMEZONE_OVERRIDES[iata]
-    if state:
-        return US_STATE_TIMEZONES.get(str(state).strip().upper())
-    return None
+    """Resuelve la zona IANA de un aeropuerto desde data/reference/airports.csv."""
+    if pd.isna(iata):
+        return None
+    code = str(iata).strip().upper()
+    return AIRPORT_TIMEZONES.get(code)
 
 
-def validate_airport_timezones(df: pd.DataFrame) -> None:
-    """Exige zona horaria para todos los aeropuertos de origen y destino presentes."""
-    for airport_col, state_col in (("Origin", "OriginState"), ("Dest", "DestState")):
-        if airport_col not in df or state_col not in df:
-            continue
-        seen = df[[airport_col, state_col]].drop_duplicates()
-        missing = [
-            str(row[airport_col])
-            for row in seen.to_dict("records")
-            if get_airport_timezone(row[airport_col], row[state_col]) is None
-        ]
-        if missing:
-            raise ValueError(
-                "Aeropuertos sin zona IANA: " + ", ".join(sorted(set(missing)))
-            )
-
-
-def convert_crs_to_utc(df: pd.DataFrame) -> pd.DataFrame:
+def validate_airport_timezones(
+    df: pd.DataFrame,
+    raise_on_missing: bool = True,
+) -> dict[str, dict[str, int]]:
     """
-    Convierte CRSDepTime (hora local HHMM) a un datetime UTC completo.
-    Usa la zona horaria del aeropuerto de origen.
-
-    Args:
-        df: DataFrame con columnas FlightDate, CRSDepTime, Origin.
+    Comprueba cobertura de zonas horarias para Origin y Dest y registra filas sin zona.
 
     Returns:
-        DataFrame con nueva columna 'dep_datetime_utc'.
+        Diccionario {columna: {codigo_iata: num_filas}} para aeropuertos sin zona.
     """
-    out = df.copy()
-    hhmm = pd.to_numeric(out["CRSDepTime"], errors="coerce")
-    hours = (hhmm // 100).astype("Int64")
-    minutes = (hhmm % 100).astype("Int64")
+    missing_counts: dict[str, dict[str, int]] = {}
+    for airport_col in ("Origin", "Dest"):
+        if airport_col not in df.columns:
+            continue
+        series = df[airport_col]
+        valid_tz = series.map(lambda code: get_airport_timezone(code) is not None)
+        missing_mask = ~valid_tz
+        if missing_mask.any():
+            counts = (
+                series[missing_mask]
+                .fillna("<NA>")
+                .astype(str)
+                .value_counts()
+                .to_dict()
+            )
+            missing_counts[airport_col] = {str(k): int(v) for k, v in counts.items()}
+            total_missing_rows = int(missing_mask.sum())
+            log.warning(
+                "Aeropuertos sin zona IANA en %s (%d filas): %s",
+                airport_col,
+                total_missing_rows,
+                ", ".join(f"{k}={v}" for k, v in sorted(counts.items())),
+            )
 
-    flight_date = pd.to_datetime(out["FlightDate"], errors="coerce").dt.normalize()
-    base_date = flight_date
-    next_day = hours == 24
-    base_date = base_date + pd.to_timedelta(next_day.fillna(False).astype(int), unit="D")
-    hours = hours.where(~next_day, 0)
-    local = (
-        base_date
-        + pd.to_timedelta(hours.astype("float64"), unit="h")
-        + pd.to_timedelta(minutes.astype("float64"), unit="m")
+    if raise_on_missing and missing_counts:
+        missing_codes = sorted({
+            code for col_counts in missing_counts.values() for code in col_counts
+        })
+        raise ValueError(
+            "Aeropuertos sin zona IANA: " + ", ".join(missing_codes)
+        )
+    return missing_counts
+
+
+def _parse_hhmm(series: pd.Series) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """Parsea y valida horas HHMM (0..2400 con minutos < 60 y 2400 exacto)."""
+    hhmm = pd.to_numeric(series, errors="coerce")
+    is_int = hhmm.notna() & np.isfinite(hhmm) & ((hhmm % 1) == 0)
+    hours = pd.Series(pd.NA, index=series.index, dtype="Int64")
+    minutes = pd.Series(pd.NA, index=series.index, dtype="Int64")
+    hours.loc[is_int] = (hhmm.loc[is_int] // 100).astype("Int64")
+    minutes.loc[is_int] = (hhmm.loc[is_int] % 100).astype("Int64")
+    valid = (
+        is_int
+        & (hhmm >= 0)
+        & (hhmm <= 2400)
+        & (minutes < 60)
+        & ~((hours == 24) & (minutes > 0))
     )
-    validate_airport_timezones(out)
-    utc = pd.Series(pd.NaT, index=out.index, dtype="datetime64[ns, UTC]")
-    airport_state = dict(zip(out["Origin"], out["OriginState"])) if "OriginState" in out else {}
-    for iata in out["Origin"].dropna().unique():
-        tz = get_airport_timezone(iata, airport_state.get(iata))
+    hours = hours.where(valid, pd.NA)
+    minutes = minutes.where(valid, pd.NA)
+    return hours, minutes, valid.fillna(False)
+
+
+def _localize_series_to_utc(
+    local_dt: pd.Series,
+    iata_col: pd.Series,
+    valid_mask: pd.Series,
+) -> pd.Series:
+    """Localiza timestamps ingenuos por aeropuerto y los convierte a UTC."""
+    utc = pd.Series(pd.NaT, index=local_dt.index, dtype="datetime64[ns, UTC]")
+    if not valid_mask.any():
+        return utc
+    subset = iata_col[valid_mask]
+    for iata, idx in subset.groupby(subset, sort=False).groups.items():
+        tz = get_airport_timezone(iata)
         if tz is None:
             continue
-        mask = out["Origin"] == iata
-        if mask.any():
-            loc = local[mask].dt.tz_localize(
-                tz, ambiguous=False, nonexistent="shift_forward"
-            )
-            utc.loc[mask] = loc.dt.tz_convert("UTC")
-    out["dep_datetime_utc"] = utc
-    out["prediction_time_utc"] = utc - pd.Timedelta(hours=PREDICTION_HORIZON_H)
-    out["pred_datetime_utc"] = out["prediction_time_utc"]
-    out["T_corte_utc"] = out["prediction_time_utc"]
+        loc = local_dt.loc[idx].dt.tz_localize(
+            tz, ambiguous=False, nonexistent="shift_forward"
+        )
+        utc.loc[idx] = loc.dt.tz_convert("UTC")
+    return utc
+
+
+def convert_crs_to_utc(
+    df: pd.DataFrame,
+    horizon_hours: int | float = PREDICTION_HORIZON_H,
+    on_missing_timezone: str = "raise",
+) -> pd.DataFrame:
+    """
+    Convierte CRSDepTime y CRSArrTime (hora local HHMM) a UTC conservando las
+    columnas originales bajo el patrón campo_raw / campo_utc y calcula T_corte_utc.
+
+    Args:
+        df: DataFrame con columnas FlightDate, CRSDepTime, Origin (y opcionalmente CRSArrTime, Dest).
+        horizon_hours: Horizonte de predicción en horas (por defecto config.PREDICTION_HORIZON_H).
+        on_missing_timezone: 'raise' para lanzar ValueError o 'quarantine' para marcar filas sin zona.
+
+    Returns:
+        DataFrame con columnas *_raw, *_utc, T_corte_utc y auditoría de cuarentena temporal.
+    """
+    if on_missing_timezone not in {"raise", "quarantine"}:
+        raise ValueError(f"on_missing_timezone inválido: {on_missing_timezone!r}")
+
+    required = {"FlightDate", "CRSDepTime", "Origin"}
+    missing_cols = sorted(required - set(df.columns))
+    if missing_cols:
+        raise ValueError("Faltan columnas requeridas: " + ", ".join(missing_cols))
+
+    out = df.copy()
+    out["CRSDep_raw"] = out["CRSDepTime"]
+
+    missing_tz_counts = validate_airport_timezones(
+        out, raise_on_missing=(on_missing_timezone == "raise")
+    )
+
+    flight_date = pd.to_datetime(out["FlightDate"], errors="coerce").dt.normalize()
+    valid_date = flight_date.notna()
+
+    dep_hours, dep_minutes, dep_hhmm_valid = _parse_hhmm(out["CRSDepTime"])
+    origin_tz_valid = out["Origin"].map(lambda c: get_airport_timezone(c) is not None)
+    dep_valid = valid_date & dep_hhmm_valid & origin_tz_valid
+
+    dep_2400 = dep_valid & (dep_hours == 24)
+    dep_base_date = flight_date + pd.to_timedelta(dep_2400.astype(int), unit="D")
+    dep_hours_adj = dep_hours.where(~dep_2400, 0)
+    dep_local = (
+        dep_base_date
+        + pd.to_timedelta(dep_hours_adj.astype("float64"), unit="h")
+        + pd.to_timedelta(dep_minutes.astype("float64"), unit="m")
+    )
+    dep_utc = _localize_series_to_utc(dep_local, out["Origin"], dep_valid)
+
+    out["CRSDep_utc"] = dep_utc
+    out["T_corte_utc"] = dep_utc - pd.Timedelta(hours=horizon_hours)
+
+    arr_hhmm_valid = pd.Series(True, index=out.index)
+    dest_tz_valid = (
+        out["Dest"].map(lambda c: get_airport_timezone(c) is not None)
+        if "Dest" in out.columns
+        else pd.Series(True, index=out.index)
+    )
+    arr_utc_ok = pd.Series(True, index=out.index)
 
     if "CRSArrTime" in out.columns:
-        arr_hhmm = pd.to_numeric(out["CRSArrTime"], errors="coerce")
-        arr_hours = (arr_hhmm // 100).astype("Int64")
-        arr_minutes = (arr_hhmm % 100).astype("Int64")
-        dep_minutes = (
-            pd.to_numeric(out["CRSDepTime"], errors="coerce").fillna(0)
-        )
-        dep_hours = dep_minutes // 100
-        dep_clock_minutes = dep_minutes % 100
-        arr_clock_minutes = arr_hours * 60 + arr_minutes
-        dep_clock_minutes_total = dep_hours * 60 + dep_clock_minutes
-        arr_next_day = (
-            (arr_hours == 24)
-            | (arr_clock_minutes < dep_clock_minutes_total)
-        )
-        arr_date = flight_date + pd.to_timedelta(
-            arr_next_day.fillna(False).astype(int), unit="D"
-        )
-        arr_hours = arr_hours.where(~arr_next_day, 0)
-        arr_local = (
-            arr_date
-            + pd.to_timedelta(arr_hours.astype("float64"), unit="h")
+        if "Dest" not in out.columns:
+            raise ValueError("Falta columna 'Dest' para convertir CRSArrTime a UTC")
+        out["CRSArr_raw"] = out["CRSArrTime"]
+        arr_hours, arr_minutes, arr_hhmm_valid = _parse_hhmm(out["CRSArrTime"])
+        arr_valid = valid_date & arr_hhmm_valid & dest_tz_valid
+
+        arr_2400 = arr_valid & (arr_hours == 24)
+        arr_base_date = flight_date + pd.to_timedelta(arr_2400.astype(int), unit="D")
+        arr_hours_adj = arr_hours.where(~arr_2400, 0)
+        arr_time_offset = (
+            pd.to_timedelta(arr_hours_adj.astype("float64"), unit="h")
             + pd.to_timedelta(arr_minutes.astype("float64"), unit="m")
         )
-        arr_utc = pd.Series(pd.NaT, index=out.index, dtype="datetime64[ns, UTC]")
-        dest_state = (
-            dict(zip(out["Dest"], out["DestState"]))
-            if "DestState" in out else {}
+        arr_local_same = arr_base_date + arr_time_offset
+        arr_utc = _localize_series_to_utc(arr_local_same, out["Dest"], arr_valid)
+
+        # Vuelos nocturnos que cruzan la medianoche local respecto a la salida UTC
+        pair_valid = arr_valid & dep_utc.notna() & arr_utc.notna()
+        overnight = pair_valid & (arr_utc <= dep_utc)
+        if overnight.any():
+            arr_local_next = (arr_base_date + pd.Timedelta(days=1)) + arr_time_offset
+            arr_utc.loc[overnight] = _localize_series_to_utc(
+                arr_local_next, out["Dest"], overnight
+            ).loc[overnight]
+
+        # Cruce hacia el este de la línea internacional de fecha (p. ej. GUM -> HNL)
+        pair_valid = arr_valid & dep_utc.notna() & arr_utc.notna()
+        dateline = pair_valid & ((arr_utc - dep_utc) >= pd.Timedelta(hours=24))
+        if dateline.any():
+            arr_local_prev = (arr_base_date - pd.Timedelta(days=1)) + arr_time_offset
+            arr_utc.loc[dateline] = _localize_series_to_utc(
+                arr_local_prev, out["Dest"], dateline
+            ).loc[dateline]
+
+        out["CRSArr_utc"] = arr_utc
+        arr_utc_ok = arr_utc.notna()
+
+    invalid_date = ~valid_date
+    invalid_dep = valid_date & ~dep_hhmm_valid
+    invalid_arr = valid_date & ~arr_hhmm_valid
+    missing_tz = ~(origin_tz_valid & dest_tz_valid)
+    invalid_utc = (~invalid_date & ~invalid_dep & ~invalid_arr & ~missing_tz) & (
+        dep_utc.isna() | ~arr_utc_ok
+    )
+
+    quarantine = invalid_date | invalid_dep | invalid_arr | missing_tz | invalid_utc
+    reason = pd.Series(pd.NA, index=out.index, dtype="object")
+    reason.loc[invalid_utc] = "invalid_utc_conversion"
+    reason.loc[missing_tz] = "missing_airport_timezone"
+    reason.loc[invalid_arr] = "invalid_crs_arr_time"
+    reason.loc[invalid_dep] = "invalid_crs_dep_time"
+    reason.loc[invalid_date] = "invalid_flight_date"
+
+    out["time_quarantine"] = quarantine
+    out["time_quarantine_reason"] = reason
+
+    missing_airports = sorted({
+        code for col_counts in missing_tz_counts.values() for code in col_counts
+    })
+    audit = {
+        "total_rows": int(len(out)),
+        "valid_rows": int((~quarantine).sum()),
+        "quarantined_rows": int(quarantine.sum()),
+        "invalid_flight_date_rows": int(invalid_date.sum()),
+        "invalid_dep_time_rows": int(invalid_dep.sum()),
+        "invalid_arr_time_rows": int(invalid_arr.sum()),
+        "missing_origin_tz_rows": int((~origin_tz_valid).sum()),
+        "missing_dest_tz_rows": int((~dest_tz_valid).sum()),
+        "invalid_utc_rows": int(invalid_utc.sum()),
+        "missing_airports": missing_airports,
+    }
+    out.attrs["time_audit"] = audit
+
+    if audit["quarantined_rows"] > 0:
+        log.warning(
+            "Cuarentena temporal P4: %d/%d filas inválidas o sin zona (%s)",
+            audit["quarantined_rows"],
+            audit["total_rows"],
+            {k: v for k, v in audit.items() if k.endswith("_rows") and v > 0 and k not in {"total_rows", "valid_rows", "quarantined_rows"}},
         )
-        for iata in out["Dest"].dropna().unique():
-            tz = get_airport_timezone(iata, dest_state.get(iata))
-            if tz is None:
-                continue
-            mask = out["Dest"] == iata
-            if mask.any():
-                loc = arr_local[mask].dt.tz_localize(
-                    tz, ambiguous=False, nonexistent="shift_forward"
-                )
-                arr_utc.loc[mask] = loc.dt.tz_convert("UTC")
-        out["arr_datetime_utc"] = arr_utc
+    else:
+        log.info("Conversión UTC P4 completada: %d/%d filas válidas", audit["valid_rows"], audit["total_rows"])
+
     return out
 
 
@@ -196,11 +295,17 @@ def build_classification_label(df: pd.DataFrame) -> pd.DataFrame:
     Construye las etiquetas binarias y multiclase operadas.
 
     Logica:
-    - Binaria: 1 si ArrDelay >= 15; 0 en caso contrario.
-    - Los cancelados quedan en cuarentena y no reciben delay_label.
+    - Binaria: 1 si ArrDelay >= 15; 0 si ArrDelay < 15; NA si el vuelo fue
+      cancelado, desviado o no tiene ArrDelay (no hay llegada que etiquetar).
+    - Los cancelados, desviados y sin ArrDelay quedan en cuarentena y no
+      reciben delay_label.
     - Si hay retraso, la causa es la columna con mas minutos.
     - El desempate usa el orden Carrier, Weather, NAS, Security, LateAircraft.
-    - Si el retraso no tiene causa positiva, queda en cuarentena.
+    - Si el retraso no tiene causa positiva, queda en cuarentena para la
+      multiclase (la binaria sigue valiendo 1).
+
+    La auditoria (``attrs["label_audit"]``) comprueba que
+    clases validas + desviados + sin ArrDelay + sin causa = vuelos operados.
 
     IMPORTANTE: Ejecutar ANTES de eliminar columnas de leakage,
     porque necesita ArrDelay, CarrierDelay, etc. para construir la etiqueta.
@@ -209,7 +314,8 @@ def build_classification_label(df: pd.DataFrame) -> pd.DataFrame:
         df: DataFrame con columnas de demora originales de BTS.
 
     Returns:
-        DataFrame con nueva columna 'delay_label'.
+        DataFrame con 'binary_delay', 'is_delayed' (alias), 'cause_label',
+        'delay_label', 'label_quarantine' y 'quarantine_reason'.
     """
     needed_cols = {"ArrDelay", "CarrierDelay",
                    "WeatherDelay", "NASDelay", "SecurityDelay", "LateAircraftDelay"}
@@ -234,31 +340,89 @@ def build_classification_label(df: pd.DataFrame) -> pd.DataFrame:
         "SecurityDelay": "Delay_Security",
         "LateAircraftDelay": "Delay_LateAircraft"
     })
-    out["is_delayed"] = out["ArrDelay"].ge(15).astype("int8")
-    out["binary_delay"] = out["is_delayed"]
-
+    arr_delay = pd.to_numeric(out["ArrDelay"], errors="coerce")
     cancelled = (
         out["Cancelled"].fillna(0).astype(float).eq(1)
         if "Cancelled" in out.columns
         else pd.Series(False, index=out.index)
     )
-    missing_cause = out["is_delayed"].eq(1) & cause_max.eq(0)
-    quarantined = cancelled | missing_cause
+    diverted = (
+        out["Diverted"].fillna(0).astype(float).eq(1)
+        if "Diverted" in out.columns
+        else pd.Series(False, index=out.index)
+    )
+    no_arrival = cancelled | diverted | arr_delay.isna()
+    missing_arr_delay = arr_delay.isna() & ~cancelled & ~diverted
+    delayed = arr_delay.ge(15) & ~no_arrival
+    ontime = arr_delay.lt(15) & ~no_arrival
 
-    out["cause_label"] = dominant.where(out["is_delayed"].eq(1))
-    out["cause_label"] = out["cause_label"].where(~missing_cause)
+    binary = pd.Series(pd.NA, index=out.index, dtype="Int8")
+    binary.loc[delayed] = 1
+    binary.loc[ontime] = 0
+    out["binary_delay"] = binary
+    out["is_delayed"] = binary.copy()
+
+    missing_cause = delayed & cause_max.eq(0)
+    quarantined = no_arrival | missing_cause
+
+    out["cause_label"] = dominant.where(delayed & ~missing_cause)
     out["delay_label"] = pd.Series(pd.NA, index=out.index, dtype="object")
-    out.loc[out["is_delayed"].eq(0) & ~cancelled, "delay_label"] = "OnTime"
-    valid_delayed = out["is_delayed"].eq(1) & ~cancelled & ~missing_cause
+    out.loc[ontime, "delay_label"] = "OnTime"
+    valid_delayed = delayed & ~missing_cause
     out.loc[valid_delayed, "delay_label"] = dominant[valid_delayed]
     out["label_quarantine"] = quarantined
+    # Orden de menor a mayor prioridad: cancelado gana a desviado.
     out["quarantine_reason"] = pd.Series(pd.NA, index=out.index, dtype="object")
-    out.loc[cancelled, "quarantine_reason"] = "cancelled"
     out.loc[missing_cause, "quarantine_reason"] = "missing_delay_cause"
+    out.loc[missing_arr_delay, "quarantine_reason"] = "missing_arr_delay"
+    out.loc[diverted, "quarantine_reason"] = "diverted"
+    out.loc[cancelled, "quarantine_reason"] = "cancelled"
 
     assert set(out.loc[~out["label_quarantine"], "delay_label"].dropna()) <= set(
         CLASSIFICATION_LABELS
     )
+
+    operated = ~cancelled
+    diverted_operated = diverted & ~cancelled
+    class_counts = out.loc[~quarantined, "delay_label"].value_counts(dropna=False)
+    reconciled_total = (
+        int(class_counts.sum())
+        + int(diverted_operated.sum())
+        + int(missing_arr_delay.sum())
+        + int(missing_cause.sum())
+    )
+    if reconciled_total != int(operated.sum()):
+        raise AssertionError(
+            "P5: clases + desviados + sin ArrDelay + sin causa "
+            f"({reconciled_total}) != vuelos operados ({int(operated.sum())})"
+        )
+    cancellation_codes = {}
+    if "CancellationCode" in out.columns:
+        cancellation_codes = (
+            out.loc[operated, "CancellationCode"]
+            .dropna()
+            .astype(str)
+            .str.strip()
+            .str.upper()
+            .value_counts()
+            .sort_index()
+            .to_dict()
+        )
+    out.attrs["label_audit"] = {
+        "total_rows": int(len(out)),
+        "operated_rows": int(operated.sum()),
+        "cancelled_rows": int(cancelled.sum()),
+        "diverted_rows": int(diverted_operated.sum()),
+        "missing_arr_delay_rows": int(missing_arr_delay.sum()),
+        "missing_cause_rows": int(missing_cause.sum()),
+        "quarantined_rows": int(quarantined.sum()),
+        "valid_label_rows": int((~quarantined).sum()),
+        "class_frequencies": {
+            str(k): int(v) for k, v in class_counts.sort_index().items()
+        },
+        "operated_reconciled": True,
+        "operated_cancellation_codes": cancellation_codes,
+    }
     return out
 
 
@@ -266,12 +430,40 @@ def separate_cancelled_operated(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Data
     """
     Separa vuelos cancelados (solo clasificacion) de operados (ambas tareas).
 
+    No depende de AirTime (columna de fuga que la lista blanca descarta).
+    Los desviados no van a ninguna de las dos salidas, pero se cuentan:
+    ``df_operated.attrs["separation_audit"]`` registra cuantas filas hay en
+    cada grupo y comprueba que operados + cancelados + desviados = total.
+
     Returns:
         (df_operated, df_cancelled)
     """
-    cancelled_mask = df["Cancelled"].fillna(0).astype(float)==1
-    operated_mask = ~cancelled_mask & df["AirTime"].notna()
-    return df[operated_mask].copy(), df[cancelled_mask].copy()
+    if "Cancelled" not in df.columns:
+        raise ValueError("Falta columna requerida: Cancelled")
+    cancelled_mask = df["Cancelled"].fillna(0).astype(float) == 1
+    diverted_mask = (
+        (df["Diverted"].fillna(0).astype(float) == 1) & ~cancelled_mask
+        if "Diverted" in df.columns
+        else pd.Series(False, index=df.index)
+    )
+    operated_mask = ~cancelled_mask & ~diverted_mask
+
+    audit = {
+        "total_rows": int(len(df)),
+        "operated_rows": int(operated_mask.sum()),
+        "cancelled_rows": int(cancelled_mask.sum()),
+        "diverted_rows": int(diverted_mask.sum()),
+    }
+    if audit["operated_rows"] + audit["cancelled_rows"] + audit["diverted_rows"] != audit["total_rows"]:
+        raise AssertionError(f"Separacion P5 no cuadra: {audit}")
+    if audit["diverted_rows"]:
+        log.info("Separacion P5: %d desviados fuera de operados y cancelados", audit["diverted_rows"])
+
+    operated = df[operated_mask].copy()
+    cancelled = df[cancelled_mask].copy()
+    operated.attrs["separation_audit"] = audit
+    cancelled.attrs["separation_audit"] = audit
+    return operated, cancelled
 
 
 def temporal_join_weather(
@@ -281,7 +473,7 @@ def temporal_join_weather(
     weather_station_col: str = "station",
     window_hours: int = 4,
     direction: str = "backward",
-    flight_time_col: str = "prediction_time_utc",
+    flight_time_col: str = "T_corte_utc",
     suffix: str = "",
 ) -> pd.DataFrame:
     """
@@ -290,7 +482,7 @@ def temporal_join_weather(
     dentro de la ventana temporal especificada.
 
     Args:
-        flights: DataFrame con 'dep_datetime_utc' y 'Origin'.
+        flights: DataFrame con 'T_corte_utc' (o flight_time_col) y 'Origin'.
         weather: DataFrame con timestamp UTC y codigo de estacion.
         window_hours: tamano de la ventana de busqueda (default 4h = antes del vuelo).
         direction: 'backward' (solo datos previos al vuelo).
