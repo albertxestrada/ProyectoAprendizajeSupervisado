@@ -159,7 +159,7 @@ data/_staging/raw/iem/iem_<IATA>_2024-02_2026-01.csv                  uno por hu
 
 Cambiar la captura (fuentes, periodo, hubs o parámetros) implica una versión nueva, `datos-v3`, en otra carpeta: `capture` se niega a mezclar versiones.
 
-**En código.** Los cargadores nuevos leen ese formato y devuelven las mismas columnas que `src/data_loading.py`:
+**En código.** `src/data/load.py` es la única vía de carga y lee ese formato:
 
 ```python
 from pathlib import Path
@@ -170,26 +170,57 @@ vuelos = load_bts(months=[2], raiz=Path("data/_publicacion"))    # los dos febre
 
 `load_bts` devuelve solo las salidas desde los 20 hubs de `config.CORE_HUBS` ([D5](docs/DECISIONES.md#d5--los-vuelos-se-cargan-solo-si-salen-de-un-hub)); con `hubs=None`, todos los orígenes. Los 24 meses juntos no caben en 8 GB de memoria ni con el filtro, así que conviene cargar por meses con `months=`.
 
-**La descarga anterior sigue disponible.** `python data/raw/download_data.py --source all` deja el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`), que es el que lee `src/data_loading.py`. Conviene no mezclar los dos formatos en `data/raw`: `src/data_loading.py` lee todos los CSV de cada carpeta y falla con los nuevos. `mount`, por su parte, deja en esas carpetas solo los archivos de la versión: reemplaza los meses de BTS que no cuadren con el manifiesto y borra `wind_250hPa_2024.csv` y `asos_metar_2024.csv`. Quien siga con `src/data_loading.py` puede montar en otra carpeta con `--destino`. Los cargadores nuevos solo leen sus propios nombres.
+`load_open_meteo` devuelve `timestamp_utc`, `airport` y las variables `_previous_day1` sin unidad; `load_iem`, `time`, `station` (IATA) y `station_icao`, con «M» como NA y la traza «T» como 0,0001. `load_bts(drop_leakage=True)` deja solo la lista blanca y la comprueba con `validate_features()`.
+
+**La descarga y la carga anteriores se retiraron.** `data/raw/download_data.py` y `src/data_loading.py` leían y escribían el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`) y pedían el viento del mismo día. Ahora todo pasa por `python -m src.data`. `mount` deja en las carpetas de `data/raw` solo los archivos de la versión: reemplaza los meses de BTS que no cuadren con el manifiesto y borra los CSV del formato anterior.
+
+**Los datos preparados (congelación, [P14](docs/PLAN.md#p14--calidad-y-congelación-de-datos)).** De los crudos a las tablas con las que se entrenan los modelos. Tampoco van en git: cada uno los regenera con un comando, y el manifiesto de ejecución comprueba que salieron iguales.
+
+1. Entorno con las versiones de `uv.lock` (arriba) y los crudos de `datos-v2` montados en `data/`: `python -m src.data mount` y `python -m src.data check`. Si están en otra carpeta, se añade `--raiz <carpeta>` en el paso 2.
+2. Congelar, unos 15 minutos; va mes a mes para caber en 8 GB:
+
+   ```bash
+   python -m src.freeze
+   ```
+
+   Imprime una línea por mes con su decisión. Con `datos-v2` deben salir 19 ACEPTAR, 5 NOTIFICAR y ninguna CUARENTENA ([H18](docs/DECISIONES.md#h18--la-congelación-de-datos-v2-24-lotes-ninguno-en-cuarentena)). Si un mes queda en CUARENTENA no se escribe, y el comando termina con código 1.
+3. Comprobar que salió lo mismo. La ejecución reescribe `results/run_manifest.json`, que está en git:
+
+   ```bash
+   git diff results/run_manifest.json
+   ```
+
+   Si solo cambian las fechas, el commit y `git_cambios_sin_confirmar`, los datos son idénticos. Si cambia algún `sha256` pero no las filas, lo más probable es otra versión de pyarrow: hay que instalar el entorno desde `uv.lock`.
+
+Qué deja:
+
+```text
+data/processed/splits/train_AAAA-MM.parquet    12 meses, feb-2024 a ene-2025: claves, etiquetas y las 109 variables de X
+data/processed/splits/test_AAAA-MM.parquet     12 meses, feb-2025 a ene-2026: no se mira hasta la evaluación final (D13)
+results/quality_report.md                      decisión por mes y las ocho dimensiones de calidad
+results/tables/p14_scorecard.csv               cada regla, mes a mes
+results/decision_log.csv                       cuántas filas quita cada paso y por qué
+results/run_manifest.json                      commit, versión de datos, parámetros, entorno y SHA-256 de entradas y salidas
+```
+
+Para entrenar, los cortes salen de `src.preprocessing` (`temporal_folds()`, `split_fold()`, `cv_splits()`) y el preprocesado de `src.pipeline.build_pipeline(modelo)`, que se ajusta solo con el train de cada corte ([D13](docs/DECISIONES.md#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test), [D14](docs/DECISIONES.md#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train)).
 
 ### 3. Pruebas ◐
 
 ```bash
 python -m unittest discover -s tests/data -t .    # las de datos: sin red ni datos reales, menos de un segundo
-python -m unittest discover -s tests -v           # todas, con las seis de tests/test_data_feature_engineering.py
+for f in tests/test_*.py; do python -m unittest "$f"; done    # las de preprocesamiento, archivo por archivo
 ```
 
-Las seis de `tests/test_data_feature_engineering.py` necesitan los datos del paso 2 en el formato anterior. Además, para quedarse con un mes, `src/data_loading.py` concatena los 24 de BTS: pasan de 8 GB de memoria, así que en un equipo con menos conviene correr solo la primera línea. Tres avisos mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
+Ninguna necesita datos reales. Un aviso mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
 
 - `python -m unittest` a secas encuentra cero pruebas, porque falta `tests/__init__.py`.
-- `test_real_data_loaders` necesita los datos del paso 2; sin ellos falla en lugar de saltarse.
-- `test_split_boundaries` comprueba las fechas de 2024; fallará en cuanto `config.py` pase al periodo nuevo.
 
 ### 4 a 7. Cuadernos, en orden
 
 | Paso | Cuaderno | Qué hace | Lee | Deja | Responsable | Estado |
 |---|---|---|---|---|---|---|
-| — | `01_eda_bts` | Exploración de vuelos guiada por preguntas | `data/raw/bts/` | `results/figures/` | Camilo | ○ |
+| — | `01_eda_bts` | Exploración de vuelos guiada por preguntas (feb-2024 a ene-2025) | `data/raw/bts/` | gráficos en el notebook; hallazgos H11–H16 | Camilo | ● ejecutado |
 | — | `02_eda_weather` | Exploración del clima y su cobertura | `data/raw/open_meteo/`, `data/raw/iem/` | `results/figures/` | Emilio | ○ |
 | 4 | `03_preprocessing` | Carga, etiquetas, horas UTC, cruce con el clima, variables y partición | `data/raw/` | `data/processed/splits/`, `models/preprocessor.joblib` | Camilo, con Emilio | ○ |
 | 5 | `04_classification` | Baselines, modelos, calibración y probabilidades fuera de pliegue | `data/processed/splits/` | `models/classification/`, `data/processed/oof_probs.parquet` | Alberto | ◐ en su rama, sin ejecutar |
@@ -229,7 +260,7 @@ Los patrones de `.gitignore` tienen errores que hoy dejan pasar archivos; arregl
 
 ## Estructura del repositorio
 
-Hoy, en `main`:
+Hoy, en `camilo_branch` (llega a `main` con B9):
 
 ```text
 ProyectoAprendizajeSupervisado/
@@ -242,19 +273,23 @@ ProyectoAprendizajeSupervisado/
 ├── data/
 │   ├── data_contract.md      fuentes y hashes
 │   ├── raw/
-│   │   ├── download_data.py  descarga desde las fuentes (formato anterior)
 │   │   ├── bts/  iem/  open_meteo/
 │   └── processed/
 │       └── splits/
+├── auditorias/               informes sobre los datos reales (H6–H9): python -m auditorias.audit_pX
 ├── notebooks/                vacío en main; el 04 está en la rama de Alberto
 ├── src/
 │   ├── data/                 python -m src.data: capturar, montar, comprobar y cargar
 │   │   ├── capture.py        de las fuentes a data/_staging, con manifiesto
 │   │   ├── mount.py          de la publicación datos-vN a data/
 │   │   ├── checks.py         que estén todos y cuadren con el manifiesto
-│   │   ├── load.py           cargadores del formato nuevo
+│   │   ├── load.py           cargadores de las tres fuentes y validate_features
+│   │   ├── reference.py      tabla de aeropuertos (data/reference/airports.csv, B3)
 │   │   └── manifest.py  sources.py  transfer.py
-│   ├── data_loading.py       carga de las tres fuentes (formato anterior)
+│   ├── dataset.py            cadena P4–P10 para un mes
+│   ├── quality.py            P14: scorecard e informe de calidad
+│   ├── freeze.py             P14: python -m src.freeze congela los Parquet
+│   ├── pipeline.py           P13: ColumnTransformer y Pipeline ajustados solo con train
 │   ├── preprocessing.py      UTC, etiquetas, cruce con clima, partición
 │   ├── feature_engineering.py
 │   ├── evaluation.py         plantillas por implementar
@@ -336,19 +371,29 @@ El piso es una regresión lineal de distancia a tiempo en el aire, con correlaci
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
 gantt
-    title Partición cronológica
+    title Partición cronológica (D13)
     dateFormat YYYY-MM-DD
-    axisFormat %b %Y
-
-    section Datos
-    Entrenamiento   :active, train, 2024-02-01, 2025-08-31
-    Validación      :active, val, 2025-09-01, 2025-10-31
-    Test            :crit, test, 2025-11-01, 2025-12-31
+    axisFormat %b %y
+    section Corte 1
+    Entrena :c1t, 2024-02-01, 2024-03-30
+    Valida  :active, c1v, 2024-04-01, 2024-04-30
+    section Corte 2
+    Entrena :c2t, 2024-02-01, 2024-06-29
+    Valida  :active, c2v, 2024-07-01, 2024-07-31
+    section Corte 3
+    Entrena :c3t, 2024-02-01, 2024-09-29
+    Valida  :active, c3v, 2024-10-01, 2024-10-31
+    section Corte 4
+    Entrena :c4t, 2024-02-01, 2024-12-30
+    Valida  :active, c4v, 2025-01-01, 2025-01-31
+    section Final
+    Entrena con los doce meses :ft, 2024-02-01, 2025-01-30
+    Test, una sola vez :crit, te, 2025-02-01, 2026-01-31
 ```
 
-- La partición es estrictamente cronológica: ningún dato futuro predice el pasado.
-- El test se usa **una sola vez**, al final, en `06_hierarchical_pipeline`.
-- `config.py` todavía tiene las fechas de 2024; actualizarlas es [P12](docs/PLAN.md#p12--partición-temporal-con-separación).
+- La partición es estrictamente cronológica: cada corte aprende con el pasado y valida el mes siguiente, tras un día de pausa.
+- Los cuatro meses de validación cubren las cuatro estaciones; el test es un año completo y se usa **una sola vez**, al final, en `06_hierarchical_pipeline`.
+- Fechas en `config.py`; `src.preprocessing.temporal_folds()` las deriva y `cv_splits()` las da a scikit-learn. Filas y prevalencia de cada corte: `python -m auditorias.audit_p12`.
 
 ---
 

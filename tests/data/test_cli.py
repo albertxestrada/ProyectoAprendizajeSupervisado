@@ -91,7 +91,7 @@ class CliTest(unittest.TestCase):
     def test_mount_keeps_gitkeep_and_whatever_is_outside_the_version_folders(self):
         write_manifest(self.manifest, [self.put(iem_job("ATL", self.root), b"ya descargado")])
         quedan = [self.leftover(r) for r in ("raw/iem/.gitkeep",
-                                             "raw/download_data.py",
+                                             "raw/LEEME.md",
                                              "raw/open_meteo/wind_250hPa_2024.csv",
                                              "curated/vuelos.parquet")]
         code, out, _ = self.mount()

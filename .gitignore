@@ -36,6 +36,16 @@ results/figures/*
 !results/figures/.gitkeep
 results/tables/*
 !results/tables/.gitkeep
+# Evidencia de las auditorías y de P14: pequeña y citada en DECISIONES
+!results/tables/p4_*.csv
+!results/tables/p5_*.csv
+!results/tables/p6_*.csv
+!results/tables/p7_*.csv
+!results/tables/p8_*.csv
+!results/tables/p9_*.csv
+!results/tables/p12_*.csv
+!results/tables/p14_*.csv
+!results/decision_log.csv
 
 # Configuracion local y secretos
 .env
