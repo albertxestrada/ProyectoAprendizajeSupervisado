@@ -2,7 +2,7 @@
 Auditoria de P4 (horas UTC) y P5 (etiquetas) sobre los CSV reales de BTS.
 
 Uso:
-    python -m src.audit_p4_p5
+    python -m auditorias.audit_p4_p5
 
 Lee data/raw/bts/on_time_*.csv mes a mes (solo las columnas necesarias) y
 escribe en results/tables/:
@@ -236,7 +236,7 @@ def _write_markdown(s: dict, path: Path) -> None:
     codes = ", ".join(f"{k}={v}" for k, v in s["codes_operated"].items()) or "ninguno"
     text = f"""# Auditoría P4 y P5 sobre los datos reales
 
-Generado por `python -m src.audit_p4_p5` el {datetime.now():%Y-%m-%d}.
+Generado por `python -m auditorias.audit_p4_p5` el {datetime.now():%Y-%m-%d}.
 Datos: {s['meses']} meses de BTS en `data/raw/bts/` ({s['primer_mes']} a {s['ultimo_mes']}), {s['vuelos']:,} vuelos.
 Tablas en `results/tables/p4_*.csv` y `results/tables/p5_*.csv`.
 

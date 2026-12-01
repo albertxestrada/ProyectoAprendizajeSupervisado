@@ -1,9 +1,9 @@
 """
-Auditoria de P8 (pronostico archivado de Open-Meteo) sobre la publicacion.
+Auditoria de P8 (pronostico archivado de Open-Meteo) sobre los datos reales.
 
 Uso:
-    python -m src.audit_p8                       # data/_publicacion
-    python -m src.audit_p8 --raiz data           # otra raiz con raw/open_meteo y raw/bts
+    python -m auditorias.audit_p8                       # data (datos-v2 montado)
+    python -m auditorias.audit_p8 --raiz data/otra      # otra raiz con raw/open_meteo y raw/bts
 
 Comprueba sobre los CSV reales:
 - que el pronostico no tiene horas repetidas ni huecos por hub;
@@ -111,7 +111,7 @@ def _join_checks(fc: pd.DataFrame, bts_dir: Path) -> tuple[dict, pd.DataFrame]:
     }, by_month
 
 
-def run(raiz: Path = DATA_DIR / "_publicacion", tables_dir: Path = TABLES_DIR) -> dict:
+def run(raiz: Path = DATA_DIR, tables_dir: Path = TABLES_DIR) -> dict:
     tables_dir.mkdir(parents=True, exist_ok=True)
     fc = load_open_meteo(raiz)
     summary = {"raiz": raiz, **_forecast_checks(fc)}
@@ -131,7 +131,7 @@ def _write_markdown(s: dict, path: Path) -> None:
         raiz = Path(s["raiz"]).as_posix()
     text = f"""# Auditoría P8 sobre los datos reales
 
-Generado por `python -m src.audit_p8` el {datetime.now():%Y-%m-%d}, con los CSV de `{raiz}`.
+Generado por `python -m auditorias.audit_p8` el {datetime.now():%Y-%m-%d}, con los CSV de `{raiz}`.
 
 ## Pronóstico archivado
 
@@ -170,6 +170,6 @@ Detalle por mes en `results/tables/p8_forecast_join_by_month.csv`.
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
-    parser.add_argument("--raiz", type=Path, default=DATA_DIR / "_publicacion")
+    parser.add_argument("--raiz", type=Path, default=DATA_DIR)
     result = run(parser.parse_args().raiz)
     print(f"Listo: {result['vuelos_hub']:,} vuelos. Resumen en results/p8_audit.md")

@@ -35,8 +35,17 @@ existieran y que su tamaño y SHA-256 coincidieran con los archivos crudos.
 
 P2 sustituyó la estrategia de excluir columnas problemáticas por una lista blanca.
 
-La nueva constante `FEATURES_ALLOWED` está en [config.py](../config.py).
-La validación `validate_features()` está en [src/data/load.py](../src/data/load.py), la única vía de carga desde que se retiró `src/data_loading.py` (D9).
+La lista blanca está en [config.py](../config.py): `FEATURE_AVAILABILITY` da, para
+cada una de las 57 variables de X, su momento de disponibilidad respecto a
+T_corte, y `FEATURES_ALLOWED` es el conjunto de sus nombres. Las columnas crudas de
+BTS que se conocen antes del corte están aparte, en `BTS_PRE_CUTOFF_COLUMNS`: las usa
+`load_bts(drop_leakage=True)`, pero no son X. `validate_features()` y
+`select_features()` están en [src/data/load.py](../src/data/load.py).
+
+Convención de nombres (D10): snake_case sin unidades, con el lado al final
+(`{variable}_{fuente}_{lado}`, lado `origin` o `dest`). Las columnas de BTS que
+entran tal cual conservan su nombre. Claves, horas y etiquetas nunca están en X.
+Con un mes real (mar-2025), `select_features()` da 298.965 vuelos × 57 variables.
 
 Ventajas:
 
@@ -117,7 +126,7 @@ También se resuelven los vuelos que cruzan la línea internacional de fecha.
 
 Las pruebas están en [tests/test_p4_timezone.py](../tests/test_p4_timezone.py).
 
-La auditoría sobre los datos reales se corre con `python -m src.audit_p4_p5`
+La auditoría sobre los datos reales se corre con `python -m auditorias.audit_p4_p5`
 y deja el resumen en [results/p4_p5_audit.md](../results/p4_p5_audit.md).
 Sobre los 23 meses locales (13,5 M de vuelos) no hay aeropuertos sin zona, y
 `CRSArr_utc − CRSDep_utc` coincide con `CRSElapsedTime` de BTS en el 99,993 %
@@ -196,7 +205,7 @@ La función recibe por separado los vuelos objetivo y las llegadas
 La versión anterior tenía dos errores: miraba las llegadas al **destino** del
 vuelo y usaba el `ArrDelay` final de vuelos que aterrizaban después del corte.
 
-Sobre los datos reales (`python -m src.audit_p6`, H7): el 25,8 % de los vuelos
+Sobre los datos reales (`python -m auditorias.audit_p6`, H7): el 25,8 % de los vuelos
 de hubs tiene la ventana vacía, sobre todo las primeras salidas del día. Con
 mediana ≥ 15 min se retrasa el 41,0 % de los vuelos, frente al 24,6 %.
 
@@ -208,15 +217,15 @@ P7 creó `add_scheduled_congestion()` en [src/feature_engineering.py](../src/fea
 
 Cuenta vuelos programados por aeropuerto y hora UTC:
 
-- en el origen, en la hora de salida programada del vuelo: salidas, llegadas y su suma (`origin_hour_congestion`);
-- en el destino, en la hora de llegada programada del vuelo: llegadas, salidas y su suma (`dest_hour_congestion`).
+- en el origen, en la hora de salida programada del vuelo: salidas, llegadas y su suma (`hour_congestion_origin`);
+- en el destino, en la hora de llegada programada del vuelo: llegadas, salidas y su suma (`hour_congestion_dest`).
 
 El conteo se hace con `schedule=`, el dataset sin filtrar: cancelados
 incluidos, todos los orígenes (`hubs=None`) y los bordes de los meses vecinos.
 Quitar los cancelados antes de contar introduciría fuga. La función lanza
 `ValueError` si algún vuelo objetivo no se cuenta a sí mismo, que es la señal
 de que el horario se filtró de más. El proxy diario `add_hub_congestion()` se
-retiró. `python -m src.audit_p7` lo mide sobre los datos reales
+retiró. `python -m auditorias.audit_p7` lo mide sobre los datos reales
 (`results/p7_audit.md`).
 
 Las pruebas están en [tests/test_p7_scheduled_congestion.py](../tests/test_p7_scheduled_congestion.py).

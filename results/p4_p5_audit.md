@@ -1,6 +1,6 @@
 # Auditoría P4 y P5 sobre los datos reales
 
-Generado por `python -m src.audit_p4_p5` el 2026-12-01.
+Generado por `python -m auditorias.audit_p4_p5` el 2026-12-01.
 Datos: 23 meses de BTS en `data/raw/bts/` (2024-02 a 2025-12), 13,533,409 vuelos.
 Tablas en `results/tables/p4_*.csv` y `results/tables/p5_*.csv`.
 

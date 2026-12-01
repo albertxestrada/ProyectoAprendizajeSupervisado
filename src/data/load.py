@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from config import CORE_HUBS, DATA_DIR, FEATURES_ALLOWED
+from config import BTS_PRE_CUTOFF_COLUMNS, CORE_HUBS, DATA_DIR, FEATURE_AVAILABILITY, FEATURES_ALLOWED
 
 log = logging.getLogger(__name__)
 
@@ -65,14 +65,28 @@ def validate_features(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def select_features(df: pd.DataFrame, require_all: bool = True) -> pd.DataFrame:
+    """X a partir del frame enriquecido: las columnas de la lista blanca, en su orden.
+
+    Con require_all=True falla si falta alguna, para que un paso olvidado del
+    flujo (P6, P7, P8...) no deje X con menos variables sin avisar.
+    """
+    wanted = list(FEATURE_AVAILABILITY)
+    missing = [c for c in wanted if c not in df.columns]
+    if missing and require_all:
+        raise ValueError("Faltan variables de FEATURES_ALLOWED: " + ", ".join(missing))
+    return validate_features(df[[c for c in wanted if c in df.columns]])
+
+
 def load_bts(months=None, drop_leakage: bool = False, raiz: Path = DATA_DIR,
              hubs=CORE_HUBS) -> pd.DataFrame:
     """Vuelos de BTS que salen de hubs (hubs=None: todos); months filtra por mes del año (1-12)
     sin leer los demás archivos.
 
     drop_leakage=False (por defecto) conserva todo para construir etiquetas, ventana
-    de retrasos (P6) y congestión (P7). drop_leakage=True deja solo la lista blanca
-    y lo comprueba con validate_features().
+    de retrasos (P6) y congestión (P7). drop_leakage=True deja solo las columnas
+    crudas del horario publicado (config.BTS_PRE_CUTOFF_COLUMNS). No es X: la
+    lista blanca de X es FEATURES_ALLOWED y se aplica con select_features().
 
     df.attrs["hubs"] guarda, por mes, cuántas filas se leyeron, cuántas quedan y cuántas salen.
     """
@@ -95,7 +109,7 @@ def load_bts(months=None, drop_leakage: bool = False, raiz: Path = DATA_DIR,
     df = pd.concat(parts, ignore_index=True)
     df["FlightDate"] = pd.to_datetime(df["FlightDate"], format="%Y-%m-%d")
     if drop_leakage:
-        df = validate_features(df[[c for c in df.columns if c in FEATURES_ALLOWED]])
+        df = df[[c for c in df.columns if c in BTS_PRE_CUTOFF_COLUMNS]]
     df = df.reset_index(drop=True)
     df.attrs["hubs"] = counts
     leidos = sum(c["leidos"] for c in counts.values())

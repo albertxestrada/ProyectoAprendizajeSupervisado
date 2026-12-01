@@ -21,7 +21,7 @@ from pathlib import Path
 import requests
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from config import CORE_HUBS, DATA_END, DATA_START, PRESSURE_LEVEL_HPA
+from config import CORE_HUBS, DATA_END, DATA_START, OPEN_METEO_DAY1, PRESSURE_LEVEL_HPA
 from src.data.manifest import ManifestRow, asset_name, describe_file, params_text
 from src.data.transfer import CHUNK_SIZE, Job
 
@@ -64,17 +64,12 @@ IEM_VARIABLES = [
     "wxcodes", "ice_accretion_1hr", "ice_accretion_3hr", "ice_accretion_6hr",
     "peak_wind_gust", "peak_wind_drct", "peak_wind_time", "feel", "metar", "snowdepth",
 ]
-# Superficie del pronóstico emitido la víspera (_previous_day1): lo que se sabía
-# antes del vuelo. Fuera quedan siete variables que con previous_day1 vienen
-# vacías en todo el periodo con cualquier modelo (sondeo del 2026-11-28):
-# snow_depth, cloud_cover_low/mid/high, visibility, convective_inhibition y
-# freezing_level_height. rain solo trae datos desde 2025.
-OPEN_METEO_DAY1 = [
-    "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
-    "precipitation", "rain", "showers", "snowfall", "weather_code", "pressure_msl",
-    "surface_pressure", "cloud_cover", "wind_speed_10m", "wind_direction_10m",
-    "wind_gusts_10m", "cape", "lifted_index",
-]
+# Superficie del pronóstico predicho 24 h antes (_previous_day1): OPEN_METEO_DAY1
+# vive en config.py, junto a la lista blanca que la usa. Fuera quedan siete
+# variables que con previous_day1 vienen vacías en todo el periodo con cualquier
+# modelo (sondeo del 2026-11-28): snow_depth, cloud_cover_low/mid/high,
+# visibility, convective_inhibition y freezing_level_height. rain trae datos
+# desde el 6-dic-2024 (H1).
 # Los niveles de presión no existen con previous_day1 (H9): el viento a 250 hPa es
 # el del mismo día. Puede ser fuga; D4 sigue abierta y join_forecast() no lo cruza.
 OPEN_METEO_HOURLY = [f"{v}_previous_day1" for v in OPEN_METEO_DAY1] + [

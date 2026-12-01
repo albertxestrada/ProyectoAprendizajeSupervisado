@@ -85,7 +85,7 @@ la hora de salida programada y el destino a la hora de llegada programada,
 redondeadas a la hora más cercana. Las dos son posteriores a T_corte = salida − 4 h,
 así que la corrida usada se emitió al menos 24 − 4 − 0,5 = 19,5 h antes del corte
 (la función falla si `FORECAST_LEAD_H` no supera al horizonte). La auditoría
-`python -m src.audit_p8` lo comprueba vuelo a vuelo (`results/p8_audit.md`).
+`python -m auditorias.audit_p8` lo comprueba vuelo a vuelo (`results/p8_audit.md`).
 
 - Variables instantáneas a la hora indicada; `precipitation`, `rain`, `showers` y
   `snowfall` son la suma de la hora anterior; `wind_gusts_10m`, el máximo de la hora anterior.
@@ -139,8 +139,9 @@ así que la corrida usada se emitió al menos 24 − 4 − 0,5 = 19,5 h antes de
   - tamaño y SHA-256;
   - fecha UTC de ejecución;
   - outputs generados.
-- Las variables modelables deben validarse frente a una futura lista blanca
-  `FEATURES_ALLOWED` en `config.py`.
+- Las variables modelables se validan frente a la lista blanca `FEATURES_ALLOWED`
+  de `config.py`. `FEATURE_AVAILABILITY` da el momento de disponibilidad de cada
+  una, y los nombres siguen la convención de D10 (`docs/DECISIONES.md`).
 - `FEATURES_ALLOWED` sustituye la exclusión por listas negras de fuga. Un DataFrame
   de características pasa la comprobación `validate_features()` (`src/data/load.py`)
   antes de modelar.

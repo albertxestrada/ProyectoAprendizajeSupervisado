@@ -1,6 +1,6 @@
 # Auditoría P6 sobre los datos reales
 
-Generado por `python -m src.audit_p6` el 2026-12-01.
+Generado por `python -m auditorias.audit_p6` el 2026-12-01.
 Datos: 23 meses de BTS (2024-02 a 2025-12). Objetivo: los
 6,822,786 vuelos que salen de los 20 hubs. Ventana: llegadas de la misma
 aerolínea al origen en [T_corte − 2 h, T_corte), con todas las llegadas

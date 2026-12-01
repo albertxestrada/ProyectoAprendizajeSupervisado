@@ -1,6 +1,6 @@
 # Auditoría P8 sobre los datos reales
 
-Generado por `python -m src.audit_p8` el 2026-12-01, con los CSV de `data/_publicacion`.
+Generado por `python -m auditorias.audit_p8` el 2026-12-01, con los CSV de `data/_publicacion`.
 
 ## Pronóstico archivado
 

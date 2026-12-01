@@ -36,10 +36,12 @@ results/figures/*
 !results/figures/.gitkeep
 results/tables/*
 !results/tables/.gitkeep
-# Evidencia de P4-P6 (python -m src.audit_p4_p5, src.audit_p6): pequeña y citada en DECISIONES H6-H7
+# Evidencia de P4-P8 (python -m auditorias.audit_pX): pequeña y citada en DECISIONES H6-H9
 !results/tables/p4_*.csv
 !results/tables/p5_*.csv
 !results/tables/p6_*.csv
+!results/tables/p7_*.csv
+!results/tables/p8_*.csv
 
 # Configuracion local y secretos
 .env

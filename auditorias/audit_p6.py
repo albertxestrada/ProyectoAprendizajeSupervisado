@@ -2,7 +2,7 @@
 Auditoria de P6 (ventana de retrasos recientes) sobre los CSV reales de BTS.
 
 Uso:
-    python -m src.audit_p6
+    python -m auditorias.audit_p6
 
 Mes a mes calcula recent_delays() como lo pide el plan: llegadas de todos los
 origenes (hubs=None), cancelados incluidos y la cola del mes anterior. Despues
@@ -119,7 +119,7 @@ def _write_markdown(s: dict, path: Path) -> None:
     )
     text = f"""# Auditoría P6 sobre los datos reales
 
-Generado por `python -m src.audit_p6` el {datetime.now():%Y-%m-%d}.
+Generado por `python -m auditorias.audit_p6` el {datetime.now():%Y-%m-%d}.
 Datos: {s['meses']} meses de BTS ({s['primer_mes']} a {s['ultimo_mes']}). Objetivo: los
 {s['vuelos_hub']:,} vuelos que salen de los 20 hubs. Ventana: llegadas de la misma
 aerolínea al origen en [T_corte − {RECENT_DELAY_WINDOW_H} h, T_corte), con todas las llegadas

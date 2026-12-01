@@ -168,12 +168,12 @@ def add_holiday_flag(df: pd.DataFrame, date_col: str = "FlightDate") -> pd.DataF
 
 
 CONGESTION_FEATURES = [
-    "origin_scheduled_departures_hour",
-    "origin_scheduled_arrivals_hour",
-    "origin_hour_congestion",
-    "dest_scheduled_departures_hour",
-    "dest_scheduled_arrivals_hour",
-    "dest_hour_congestion",
+    "scheduled_departures_hour_origin",
+    "scheduled_arrivals_hour_origin",
+    "hour_congestion_origin",
+    "scheduled_departures_hour_dest",
+    "scheduled_arrivals_hour_dest",
+    "hour_congestion_dest",
 ]
 
 
@@ -238,23 +238,23 @@ def add_scheduled_congestion(
     arr_hour = _utc_hour(df, arrival_col)
 
     out = df.copy()
-    out["origin_scheduled_departures_hour"] = _lookup(departures, df["Origin"], dep_hour)
-    out["origin_scheduled_arrivals_hour"] = _lookup(arrivals, df["Origin"], dep_hour)
-    out["dest_scheduled_arrivals_hour"] = _lookup(arrivals, df["Dest"], arr_hour)
-    out["dest_scheduled_departures_hour"] = _lookup(departures, df["Dest"], arr_hour)
-    out["origin_hour_congestion"] = (
-        out["origin_scheduled_departures_hour"] + out["origin_scheduled_arrivals_hour"]
+    out["scheduled_departures_hour_origin"] = _lookup(departures, df["Origin"], dep_hour)
+    out["scheduled_arrivals_hour_origin"] = _lookup(arrivals, df["Origin"], dep_hour)
+    out["scheduled_arrivals_hour_dest"] = _lookup(arrivals, df["Dest"], arr_hour)
+    out["scheduled_departures_hour_dest"] = _lookup(departures, df["Dest"], arr_hour)
+    out["hour_congestion_origin"] = (
+        out["scheduled_departures_hour_origin"] + out["scheduled_arrivals_hour_origin"]
     )
-    out["dest_hour_congestion"] = (
-        out["dest_scheduled_arrivals_hour"] + out["dest_scheduled_departures_hour"]
+    out["hour_congestion_dest"] = (
+        out["scheduled_arrivals_hour_dest"] + out["scheduled_departures_hour_dest"]
     )
 
     # Aserción del «hecho cuando»: cada vuelo objetivo debe contarse a si mismo.
     # Si no, schedule perdio filas que df conserva (cancelados, no hubs...).
     timed = dep_hour.notna().to_numpy() & arr_hour.notna().to_numpy()
     absent = timed & (
-        (out["origin_scheduled_departures_hour"].to_numpy() < 1)
-        | (out["dest_scheduled_arrivals_hour"].to_numpy() < 1)
+        (out["scheduled_departures_hour_origin"].to_numpy() < 1)
+        | (out["scheduled_arrivals_hour_dest"].to_numpy() < 1)
     )
     if absent.any():
         raise ValueError(
@@ -263,6 +263,8 @@ def add_scheduled_congestion(
         )
     return out
 
+
+RECENT_DELAY_FEATURES = ["recent_delay_median", "recent_delay_rate", "recent_flight_count"]
 
 _NS_PER_MIN = 60_000_000_000
 _NOT_ARRIVED = np.iinfo("int64").max
@@ -430,7 +432,7 @@ def apply_all_features(
     out = add_day_of_week(out)
     out = add_month_cyclical(out)
     out = add_holiday_flag(out)
-    if "origin_hour_congestion" not in out.columns and {
+    if "hour_congestion_origin" not in out.columns and {
         "Origin", "Dest", "CRSDep_utc", "CRSArr_utc"
     } <= set(out.columns):
         if schedule is None:

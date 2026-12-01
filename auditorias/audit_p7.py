@@ -2,7 +2,7 @@
 Auditoria de P7 (congestion programada) sobre los CSV reales de BTS.
 
 Uso:
-    python -m src.audit_p7
+    python -m auditorias.audit_p7
 
 Mes a mes calcula add_scheduled_congestion() como lo pide el plan: el horario
 es el dataset sin filtrar (todos los origenes con hubs=None, cancelados
@@ -91,12 +91,12 @@ def run(bts_dir: Path = RAW_DIR / "bts", tables_dir: Path = TABLES_DIR) -> dict:
             "vuelos_hub": len(full),
             "horario": len(schedule),
             "cancelados_en_horario": int(cancelled.sum()),
-            "origen_media": round(full["origin_hour_congestion"].mean(), 3),
-            "destino_media": round(full["dest_hour_congestion"].mean(), 3),
+            "origen_media": round(full["hour_congestion_origin"].mean(), 3),
+            "destino_media": round(full["hour_congestion_dest"].mean(), 3),
             "difieren_sin_cancelados": int(
                 (f_op[CONGESTION_FEATURES] != no_cancel[CONGESTION_FEATURES]).any(axis=1).sum()
             ),
-            "destino_media_solo_hubs": round(hub_only["dest_hour_congestion"].mean(), 3),
+            "destino_media_solo_hubs": round(hub_only["hour_congestion_dest"].mean(), 3),
             "difieren_sin_meses_vecinos": int(
                 (full[CONGESTION_FEATURES] != month_only[CONGESTION_FEATURES]).any(axis=1).sum()
             ),
@@ -136,7 +136,7 @@ def _write_markdown(s: dict, path: Path) -> None:
     )
     text = f"""# Auditoría P7 sobre los datos reales
 
-Generado por `python -m src.audit_p7` el {datetime.now():%Y-%m-%d}.
+Generado por `python -m auditorias.audit_p7` el {datetime.now():%Y-%m-%d}.
 Datos: {s['meses']} meses de BTS ({s['primer_mes']} a {s['ultimo_mes']}). Objetivo: los
 {s['vuelos_hub']:,} vuelos que salen de los 20 hubs. Horario con el que se cuenta, sumado
 mes a mes (los bordes se repiten en dos meses): {s['horario']:,} vuelos programados

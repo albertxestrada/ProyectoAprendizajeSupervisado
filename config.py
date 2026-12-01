@@ -206,79 +206,74 @@ LEAKAGE_COLUMNS = [
 
 ]
 
-# Lista blanca de variables disponibles antes de T-4 h.
-# Solo estas columnas pueden formar X. Los nombres crudos se mantienen durante
-# carga y cruce; la lista de abajo excluye explicitamente resultados operativos,
-# etiquetas y columnas posteriores al corte.
-FEATURES_ALLOWED = {
-    # BTS
-    "FlightDate",  # Fecha local programada del vuelo; NO FUGA | REDUNDANCIA: BASE TEMPORAL: mantener esta fecha y derivar Year/Quarter/Month/Day/DayOfWeek.
-    "Reporting_Airline",  # Codigo de la aerolinea informante; NO FUGA | REDUNDANCIA: IDENTIDAD SOLAPADA: conservar como categoria de aerolinea; no duplicar con los codigos alternativos.
-    "Origin",  # Codigo IATA del aeropuerto de origen; NO FUGA | REDUNDANCIA: UBICACION CANONICA: conservar Origin como categoria; evitar duplicarlo con IDs, ciudad y estado.
-    "OriginCityName",  # Ciudad de origen; NO FUGA | REDUNDANCIA: UBICACION SOLAPADA: conservar Origin como categoria; los demas codigos/nombres solo para joins o grupos.
-    "OriginStateName",  # Nombre del estado de origen; NO FUGA | REDUNDANCIA: UBICACION SOLAPADA: conservar Origin como categoria; los demas codigos/nombres solo para joins o grupos.
-    "Dest",  # Codigo IATA del aeropuerto de destino; NO FUGA | REDUNDANCIA: UBICACION CANONICA: conservar Dest como categoria; evitar duplicarlo con IDs, ciudad y estado.
-    "DestCityName",  # Ciudad de destino; NO FUGA | REDUNDANCIA: UBICACION SOLAPADA: conservar Dest como categoria; los demas codigos/nombres solo para joins o grupos.
-    "DestStateName",  # Nombre del estado de destino; NO FUGA | REDUNDANCIA: UBICACION SOLAPADA: conservar Dest como categoria; los demas codigos/nombres solo para joins o grupos.
-    "CRSDepTime",  # Hora local de salida programada (HHMM); NO FUGA | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "CRSArrTime",  # Hora local de llegada programada (HHMM); NO FUGA | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "CRSElapsedTime",  # Duracion programada entre salida y llegada, en minutos; NO FUGA | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "Flights",  # Numero de vuelos representados por el registro; NO FUGA | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "Distance",  # Distancia del vuelo, en millas; NO FUGA | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    
-    # IEM
-    "station",  # Identificador de estacion; NO FUGA | REDUNDANCIA: CLAVE DE UBICACION: puede repetir Origin/Dest tras el cruce; mantener para el join, excluir como predictor.
-    "valid",  # Fecha y hora UTC de observacion; CONDICIONAL (valid <= T_corte) | REDUNDANCIA: MARCA TEMPORAL: no es igual a time de Open-Meteo; mantener para el join IEM y no como predictor.
-    "tmpf",  # Temperatura del aire, grados Fahrenheit; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "dwpf",  # Punto de rocio, grados Fahrenheit; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "relh",  # Humedad relativa, porcentaje; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "drct",  # Direccion del viento, grados; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "sknt",  # Velocidad sostenida del viento, nudos; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "p01i",  # Precipitacion de la ultima hora, pulgadas; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "alti",  # Ajuste altimetrico, pulgadas de mercurio; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "mslp",  # Presion al nivel del mar, milibares; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "vsby",  # Visibilidad horizontal, millas; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "gust",  # Racha maxima de viento, nudos; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "skyc1",  # Cobertura de nubes de la primera capa; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "skyc2",  # Cobertura de nubes de la segunda capa; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "skyc3",  # Cobertura de nubes de la tercera capa; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "skyc4",  # Cobertura de nubes de la cuarta capa; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "skyl1",  # Altura de base de la primera capa, pies; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "skyl2",  # Altura de base de la segunda capa, pies; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "skyl3",  # Altura de base de la tercera capa, pies; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "skyl4",  # Altura de base de la cuarta capa, pies; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "wxcodes",  # Codigos de fenomenos meteorologicos; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "ice_accretion_1hr",  # Acumulacion de hielo en una hora, pulgadas; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "ice_accretion_3hr",  # Acumulacion de hielo en tres horas, pulgadas; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "ice_accretion_6hr",  # Acumulacion de hielo en seis horas, pulgadas; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "peak_wind_gust",  # Velocidad de la racha maxima, nudos; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "peak_wind_drct",  # Direccion de la racha maxima, grados; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "peak_wind_time",  # Hora de la racha maxima; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "feel",  # Sensacion termica, grados Fahrenheit; CONDICIONAL | REDUNDANCIA: DERIVADA/RELACIONADA: sensacion termica usa temperatura y otras condiciones; preferir tmpf y variables meteorologicas base.
-    "metar",  # Informe meteorologico METAR original; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "snowdepth",  # Profundidad de nieve, pulgadas; CONDICIONAL | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    # Open-Meteo (se conservan los nombres crudos, con unidades)
-    "time",  # Hora UTC valida del pronostico; NO FUGA | REDUNDANCIA: MARCA TEMPORAL: corresponde al pronostico; no es igual a valid de IEM. Mantener para el join, no como predictor.
-    "temperature_2m_previous_day1 (°C)",  # Temperatura a 2 m prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: BASE; conservar temperatura y variables meteorologicas de origen.
-    "relative_humidity_2m_previous_day1 (%)",  # Humedad relativa prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: HUMEDAD SOLAPADA: relacionada con dew_point; elegir una si se necesita reducir colinealidad.
-    "dew_point_2m_previous_day1 (°C)",  # Punto de rocio previsto; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: HUMEDAD SOLAPADA: relacionada con relative_humidity; elegir una si se reduce colinealidad.
-    "apparent_temperature_previous_day1 (°C)",  # Temperatura aparente prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: DERIVADA/RELACIONADA: se solapa con temperatura, humedad y viento; preferir variables base o esta, no todas.
-    "precipitation_previous_day1 (mm)",  # Precipitacion prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: AGREGADO: representa precipitacion total; mantenerlo o los componentes rain/showers/snowfall.
-    "rain_previous_day1 (mm)",  # Lluvia prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: COMPONENTE: se solapa con precipitation total; mantener componentes para tipo de precipitacion o solo el total.
-    "showers_previous_day1 (mm)",  # Chubascos previstos; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: COMPONENTE: se solapa con precipitation total; mantener componentes para tipo de precipitacion o solo el total.
-    "snowfall_previous_day1 (cm)",  # Nieve prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: COMPONENTE: se solapa con precipitation total; mantener componentes para tipo de precipitacion o solo el total.
-    "weather_code_previous_day1 (wmo code)",  # Codigo WMO previsto; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: RESUMEN CATEGORICO: condensa condiciones meteorologicas; evitar duplicarlo con todos los campos de clima si se reduce redundancia.
-    "pressure_msl_previous_day1 (hPa)",  # Presion a nivel del mar prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: PRESION RELACIONADA: no es identica a surface_pressure; conservar esta para presion a nivel del mar.
-    "surface_pressure_previous_day1 (hPa)",  # Presion de superficie prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: PRESION RELACIONADA: no es identica a pressure_msl; conservar solo si interesa presion en superficie.
-    "cloud_cover_previous_day1 (%)",  # Nubosidad prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "wind_speed_10m_previous_day1 (km/h)",  # Viento a 10 m previsto; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: SOLAPADA CON COMPONENTES: si se usan headwind/crosswind derivados, conservar componentes o velocidad/direccion, no ambos.
-    "wind_direction_10m_previous_day1 (°)",  # Direccion del viento prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: SOLAPADA CON COMPONENTES: si se usan headwind/crosswind derivados, conservar componentes o velocidad/direccion, no ambos.
-    "wind_gusts_10m_previous_day1 (km/h)",  # Rachas previstas; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "cape_previous_day1 (J/kg)",  # Energia convectiva prevista; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "lifted_index_previous_day1 ()",  # Indice de estabilidad previsto; NO FUGA si la corrida es previa a T_corte | REDUNDANCIA: SIN DUPLICADO DIRECTO: mantener si es pertinente para el analisis.
-    "wind_speed_250hPa (km/h)",  # Viento a 250 hPa; CONDICIONAL (verificar corrida previa a T_corte) | REDUNDANCIA: SOLAPADA CON COMPONENTES: si se usan headwind/crosswind derivados, conservar componentes o velocidad/direccion, no ambos.
-    "wind_direction_250hPa (°)",  # Direccion del viento a 250 hPa; CONDICIONAL (verificar corrida previa a T_corte) | REDUNDANCIA: SOLAPADA CON COMPONENTES: si se usan headwind/crosswind derivados, conservar componentes o velocidad/direccion, no ambos.
+# =============================================================================
+# Columnas crudas de BTS conocidas antes de T-4 h (horario publicado).
+# load_bts(drop_leakage=True) se queda solo con estas. No son X: incluyen
+# claves y horas locales de las que se derivan las variables.
+# =============================================================================
+BTS_PRE_CUTOFF_COLUMNS = {
+    "FlightDate", "Reporting_Airline", "Origin", "OriginCityName", "OriginStateName",
+    "Dest", "DestCityName", "DestStateName", "CRSDepTime", "CRSArrTime",
+    "CRSElapsedTime", "Flights", "Distance",
 }
+
+# =============================================================================
+# Lista blanca de X (P2). Convencion de nombres (D10):
+#   - snake_case sin unidades; el lado va al final: {variable}_{fuente}_{lado},
+#     con lado en FEATURE_SIDES. Fuente: previous_day1 (Open-Meteo, P8),
+#     metar (IEM, P9). Indicadores de ausencia: {columna}_was_missing.
+#   - Las columnas de BTS que entran tal cual conservan su nombre crudo.
+#   - Claves y horas (FlightDate, CRSDep_utc, T_corte_utc, timestamp_utc,
+#     station...) y etiquetas nunca estan en X.
+# Cada variable lleva su momento de disponibilidad respecto a T_corte.
+# =============================================================================
+FEATURE_SIDES = ("origin", "dest")
+
+# Variables de superficie de Open-Meteo que se piden con _previous_day1 (D4).
+# Fuera quedan siete que vienen vacias en todo el periodo (sondeo del 2026-11-28).
+OPEN_METEO_DAY1 = [
+    "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
+    "precipitation", "rain", "showers", "snowfall", "weather_code", "pressure_msl",
+    "surface_pressure", "cloud_cover", "wind_speed_10m", "wind_direction_10m",
+    "wind_gusts_10m", "cape", "lifted_index",
+]
+
+_SCHEDULE = "horario publicado; se conoce al programar el vuelo"
+_CALENDAR = "derivada de la fecha y hora programadas; se conoce al programar"
+_P6 = "P6: llegadas de la aerolinea al origen en [T_corte - 2 h, T_corte); nada posterior al corte"
+_P7 = "P7: conteo del horario programado completo, cancelados incluidos"
+_P8 = "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+
+FEATURE_AVAILABILITY = {
+    # BTS, tal cual (P10: nominales y numericas)
+    "Reporting_Airline": _SCHEDULE,
+    "Origin": _SCHEDULE,
+    "Dest": _SCHEDULE,
+    "CRSElapsedTime": _SCHEDULE,
+    "Distance": _SCHEDULE,
+    # Calendario y ruta (P10)
+    "hour_sin": _CALENDAR,
+    "hour_cos": _CALENDAR,
+    "dow_sin": _CALENDAR,
+    "dow_cos": _CALENDAR,
+    "is_weekend": _CALENDAR,
+    "month_sin": _CALENDAR,
+    "month_cos": _CALENDAR,
+    "is_holiday_window": _CALENDAR,
+    "flight_bearing": "coordenadas fijas de origen y destino",
+    # Retrasos recientes (P6). Solo en origen: no llevan lado.
+    "recent_delay_median": _P6,
+    "recent_delay_rate": _P6,
+    "recent_flight_count": _P6,
+    # Congestion programada (P7)
+    **{f"{name}_{side}": _P7
+       for name in ("scheduled_departures_hour", "scheduled_arrivals_hour", "hour_congestion")
+       for side in FEATURE_SIDES},
+    # Pronostico archivado (P8). El viento a 250 hPa no entra mientras D4 siga abierta.
+    **{f"{name}_previous_day1_{side}": _P8 for name in OPEN_METEO_DAY1 for side in FEATURE_SIDES},
+}
+
+FEATURES_ALLOWED = frozenset(FEATURE_AVAILABILITY)
 
 # =============================================================================
 # Target de regresion

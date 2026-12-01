@@ -31,13 +31,13 @@ class P7ScheduledCongestionTests(unittest.TestCase):
         row = add_scheduled_congestion(SCHEDULE).loc[0]
 
         # Origen ATL a las 12 h: salidas 0 y 1; llegadas solo la 4 (3 y 7 llegan a las 14).
-        self.assertEqual(row["origin_scheduled_departures_hour"], 2)
-        self.assertEqual(row["origin_scheduled_arrivals_hour"], 1)
-        self.assertEqual(row["origin_hour_congestion"], 3)
+        self.assertEqual(row["scheduled_departures_hour_origin"], 2)
+        self.assertEqual(row["scheduled_arrivals_hour_origin"], 1)
+        self.assertEqual(row["hour_congestion_origin"], 3)
         # Destino DFW a las 14 h: llegadas 0 y 6; salidas 5 y 8 (la 3 sale a las 12).
-        self.assertEqual(row["dest_scheduled_arrivals_hour"], 2)
-        self.assertEqual(row["dest_scheduled_departures_hour"], 2)
-        self.assertEqual(row["dest_hour_congestion"], 4)
+        self.assertEqual(row["scheduled_arrivals_hour_dest"], 2)
+        self.assertEqual(row["scheduled_departures_hour_dest"], 2)
+        self.assertEqual(row["hour_congestion_dest"], 4)
 
     def test_cancelled_flights_count_and_filtering_afterwards_changes_nothing(self):
         full = add_scheduled_congestion(SCHEDULE)
@@ -51,8 +51,8 @@ class P7ScheduledCongestionTests(unittest.TestCase):
 
         # Contar despues de filtrar usa la cancelacion: el vuelo 0 ve una salida menos.
         leaky = add_scheduled_congestion(operated)
-        self.assertEqual(leaky.loc[0, "origin_scheduled_departures_hour"], 1)
-        self.assertEqual(full.loc[0, "origin_scheduled_departures_hour"], 2)
+        self.assertEqual(leaky.loc[0, "scheduled_departures_hour_origin"], 1)
+        self.assertEqual(full.loc[0, "scheduled_departures_hour_origin"], 2)
 
     def test_schedule_filtered_after_targets_fails(self):
         operated = SCHEDULE[SCHEDULE["Cancelled"] == 0]
@@ -64,8 +64,8 @@ class P7ScheduledCongestionTests(unittest.TestCase):
         # tiene todos los origenes (hubs=None): la llegada desde LAX cuenta.
         targets = SCHEDULE[SCHEDULE["Origin"] != "LAX"]
         row = add_scheduled_congestion(targets, schedule=SCHEDULE).loc[0]
-        self.assertEqual(row["dest_scheduled_arrivals_hour"], 2)
-        self.assertEqual(add_scheduled_congestion(targets).loc[0, "dest_scheduled_arrivals_hour"], 1)
+        self.assertEqual(row["scheduled_arrivals_hour_dest"], 2)
+        self.assertEqual(add_scheduled_congestion(targets).loc[0, "scheduled_arrivals_hour_dest"], 1)
 
     def test_neighbouring_month_shares_the_utc_hour(self):
         # 31-ene 23:30 hora del Pacifico = 1-feb 07:30 UTC: va en el archivo de
@@ -75,18 +75,18 @@ class P7ScheduledCongestionTests(unittest.TestCase):
         schedule = pd.concat([january, february], ignore_index=True)
 
         row = add_scheduled_congestion(february, schedule=schedule).loc[0]
-        self.assertEqual(row["origin_scheduled_departures_hour"], 2)
+        self.assertEqual(row["scheduled_departures_hour_origin"], 2)
 
     def test_missing_times_give_zero_without_failing(self):
         frame = SCHEDULE.copy()
         frame.loc[2, "CRSDep_utc"] = pd.NaT
         result = add_scheduled_congestion(frame)
-        self.assertEqual(result.loc[2, "origin_scheduled_departures_hour"], 0)
-        self.assertEqual(result.loc[0, "origin_scheduled_departures_hour"], 2)
+        self.assertEqual(result.loc[2, "scheduled_departures_hour_origin"], 0)
+        self.assertEqual(result.loc[0, "scheduled_departures_hour_origin"], 2)
 
     def test_cancelled_column_is_not_required(self):
         result = add_scheduled_congestion(SCHEDULE.drop(columns="Cancelled"))
-        self.assertEqual(result.loc[0, "origin_hour_congestion"], 3)
+        self.assertEqual(result.loc[0, "hour_congestion_origin"], 3)
 
     def test_apply_all_features_uses_the_unfiltered_schedule(self):
         operated = SCHEDULE[SCHEDULE["Cancelled"] == 0].assign(
@@ -94,8 +94,8 @@ class P7ScheduledCongestionTests(unittest.TestCase):
         with self.assertLogs("src.feature_engineering", level="WARNING"):
             leaky = apply_all_features(operated)
         right = apply_all_features(operated, schedule=SCHEDULE)
-        self.assertEqual(leaky.loc[0, "origin_scheduled_departures_hour"], 1)
-        self.assertEqual(right.loc[0, "origin_scheduled_departures_hour"], 2)
+        self.assertEqual(leaky.loc[0, "scheduled_departures_hour_origin"], 1)
+        self.assertEqual(right.loc[0, "scheduled_departures_hour_origin"], 2)
 
     def test_missing_utc_columns_fail_explicitly(self):
         frame = pd.DataFrame({"Origin": ["ATL"], "Dest": ["DFW"]})

@@ -8,7 +8,7 @@ Este documento recoge dos cosas: lo que ya se decidió y lo que se descubrió so
 | [ESTADO.md · Hallazgos abiertos](ESTADO.md#hallazgos-abiertos) | Problemas por arreglar | Al arreglarse |
 | Este documento | Lo decidido y cómo son los datos | Nunca: se reemplaza con otra entrada |
 
-Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-2026. H6 a H9 se reproducen con `python -m src.audit_p4_p5`, `audit_p6`, `audit_p7` y `audit_p8`; los hallazgos anteriores, todavía no.
+Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-2026. H6 a H9 se reproducen con `python -m auditorias.audit_p4_p5`, `audit_p6`, `audit_p7` y `audit_p8`; los hallazgos anteriores, todavía no.
 
 ---
 
@@ -113,6 +113,17 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
   - Con un solo cargador, `ca4814b` deja de bloquear la fusión de `camilo_branch` (B9).
 - **Coste si es un error:** quien tenga en `data/raw` el formato anterior (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`) ya no puede leerlo; tiene que montar `datos-v2`.
 
+### D10 · Convención de nombres y lista blanca de X
+
+**2026-12-01 · decide Camilo, en [P2](PLAN.md#p2--lista-blanca-de-variables); cambia en parte D6 y D9**
+
+- **Qué:** `FEATURES_ALLOWED` lista las variables de X tal como salen del flujo, no las columnas crudas. `FEATURE_AVAILABILITY` (`config.py`) da, para cada una, su momento de disponibilidad respecto a T_corte. Son 57: 5 de BTS tal cual (`Reporting_Airline`, `Origin`, `Dest`, `CRSElapsedTime`, `Distance`), 9 de calendario y ruta, 3 de P6, 6 de P7 y 34 de P8.
+- **Nombres:** snake_case sin unidades, con el lado al final: `{variable}_{fuente}_{lado}`, con lado `origin` o `dest` y fuente `previous_day1` (P8) o `metar` (P9). Los indicadores de ausencia son `{columna}_was_missing`. Las columnas de BTS que entran tal cual conservan su nombre crudo. P7 se renombró para seguirla (`hour_congestion_origin`, antes `origin_hour_congestion`).
+- **Fuera de X:** claves y horas (`FlightDate`, `CRSDepTime`, `CRSDep_utc`, `T_corte_utc`, `timestamp_utc`, `station`…), etiquetas, nombres de ciudad y estado (redundantes con `Origin`/`Dest`) y `Flights` (siempre 1). El viento a 250 hPa y el viento de cara quedan fuera mientras D4 siga abierta.
+- **Carga:** `load_bts(drop_leakage=True)` deja las columnas crudas del horario publicado (`BTS_PRE_CUTOFF_COLUMNS`), que no son X. Sustituye lo dicho en D6 («conservan las columnas de `FEATURES_ALLOWED`») y en D9 («`load_bts(drop_leakage=True)` la aplica»).
+- **Cómo se comprueba:** `select_features()` saca X en el orden de la lista y falla si falta una variable. `tests/test_features.py` comprueba que la lista cubre lo que produce el código, que ninguna clave ni etiqueta está en ella, que cada variable declara su disponibilidad y que los nombres siguen la convención. Con mar-2025 real: 298.965 vuelos × 57 variables.
+- **Coste si es un error:** una variable nueva no entra en X hasta que se añade a `FEATURE_AVAILABILITY` con su momento de disponibilidad. Es a propósito, pero hay que recordarlo en P9 y P10.
+
 ---
 
 ## Hallazgos
@@ -167,7 +178,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### H6 · Horas UTC y etiquetas sobre los 23 meses locales
 
-**2026-12-01 · `python -m src.audit_p4_p5`; detalle en [results/p4_p5_audit.md](../results/p4_p5_audit.md)**
+**2026-12-01 · `python -m auditorias.audit_p4_p5`; detalle en [results/p4_p5_audit.md](../results/p4_p5_audit.md)**
 
 - **Datos:** los 23 CSV de BTS en `data/raw/bts/`, de feb-2024 a dic-2025: 13.533.409 vuelos. Enero de 2026 no estaba en la copia local.
 - **Zonas:** ningún vuelo tiene origen o destino sin zona, y ninguno entra en la cuarentena temporal.
@@ -180,7 +191,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### H7 · La ventana de retrasos sobre los vuelos de hubs
 
-**2026-12-01 · `python -m src.audit_p6`; detalle en [results/p6_audit.md](../results/p6_audit.md)**
+**2026-12-01 · `python -m auditorias.audit_p6`; detalle en [results/p6_audit.md](../results/p6_audit.md)**
 
 - **Datos:** los 6.822.786 vuelos que salen de los 20 hubs en los 23 meses locales. Las llegadas vienen de todos los orígenes, con cancelados y la cola del mes anterior. El cálculo tarda 104 s.
 - **Ventanas vacías:** el 25,8 % de los vuelos no tiene ninguna llegada de su aerolínea en la ventana. En julio de 2024, el 78 % de esos vuelos sale antes de las 10:00 locales, frente al 27 % del total: son las primeras salidas, con el corte de madrugada.
@@ -190,7 +201,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### H8 · La congestión programada sobre los vuelos de hubs
 
-**2026-12-01 · `python -m src.audit_p7`; detalle en [results/p7_audit.md](../results/p7_audit.md)**
+**2026-12-01 · `python -m auditorias.audit_p7`; detalle en [results/p7_audit.md](../results/p7_audit.md)**
 
 - **Datos:** los 6.822.786 vuelos que salen de los 20 hubs en los 23 meses locales. El horario de cada mes tiene todos los orígenes, los cancelados y los bordes de los meses vecinos. La aserción de `add_scheduled_congestion()` pasó en todos los meses. El cálculo tarda 5 s.
 - **Fuga por cancelados:** contar después de quitar los cancelados cambia algún conteo en el 33,1 % de los vuelos.
@@ -200,7 +211,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### H9 · El pronóstico archivado sobre los vuelos de hubs
 
-**2026-12-01 · `python -m src.audit_p8` sobre `data/_publicacion` (datos-v2); detalle en [results/p8_audit.md](../results/p8_audit.md)**
+**2026-12-01 · `python -m auditorias.audit_p8` sobre `data/_publicacion` (datos-v2); detalle en [results/p8_audit.md](../results/p8_audit.md)**
 
 - **Pronóstico:** 20 hubs × 17.544 horas (feb-2024 a ene-2026), sin horas repetidas ni huecos. Las 17 variables `_previous_day1` no tienen nulos, salvo `rain`.
 - **Qué corrida es:** según la documentación de Open-Meteo, `_previous_day1` es «el valor predicho 24 horas antes de la hora válida». Cruzado a la hora de salida en origen y a la de llegada en destino, la corrida es anterior a T_corte en todos los pronósticos usados.

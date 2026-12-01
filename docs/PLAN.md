@@ -455,6 +455,7 @@ ProyectoAprendizajeSupervisado/
 │   ├── quality_report.md              P14 · Emilio
 │   ├── figures/
 │   └── tables/
+├── auditorias/                        informes sobre los datos reales: python -m auditorias.audit_pX (H6–H9)
 ├── tests/
 │   ├── __init__.py                    B2
 │   ├── test_preprocessing.py          B7 · unitarias, sin datos reales
@@ -755,6 +756,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
   - `skyl1` ya se captura: 28 campos, reportes 3 y 4, trazas como 0,0001 (D3).
   - `_was_missing` respeta que una «M» en ráfagas, `wxcodes` o `skyl1` puede significar «no ocurrió» (H2).
   - La presión de referencia es `alti`, no `mslp` (H3).
+  - Nombres según D10: `{campo}_metar_{lado}` (por ejemplo `vsby_metar_origin`), `{campo}_metar_{lado}_was_missing` y `metar_age_min_{lado}`. Cada variable nueva entra en `FEATURE_AVAILABILITY` con su momento de disponibilidad, o no llega a X.
 - **Hecho cuando:** ninguna observación usada tiene marca de tiempo posterior a T_corte (aserción).
 
 #### P10 · Variables de calendario y ruta

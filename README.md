@@ -246,6 +246,7 @@ ProyectoAprendizajeSupervisado/
 │   │   ├── bts/  iem/  open_meteo/
 │   └── processed/
 │       └── splits/
+├── auditorias/               informes sobre los datos reales (H6–H9): python -m auditorias.audit_pX
 ├── notebooks/                vacío en main; el 04 está en la rama de Alberto
 ├── src/
 │   ├── data/                 python -m src.data: capturar, montar, comprobar y cargar
