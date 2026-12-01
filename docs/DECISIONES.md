@@ -8,7 +8,7 @@ Este documento recoge dos cosas: lo que ya se decidió y lo que se descubrió so
 | [ESTADO.md · Hallazgos abiertos](ESTADO.md#hallazgos-abiertos) | Problemas por arreglar | Al arreglarse |
 | Este documento | Lo decidido y cómo son los datos | Nunca: se reemplaza con otra entrada |
 
-Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-2026. H6 a H9 se reproducen con `python -m auditorias.audit_p4_p5`, `audit_p6`, `audit_p7` y `audit_p8`; los hallazgos anteriores, todavía no.
+Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-2026. H6 a H10 se reproducen con `python -m auditorias.audit_p4_p5`, `audit_p6`, `audit_p7`, `audit_p8` y `audit_p9`; los hallazgos anteriores, todavía no.
 
 ---
 
@@ -124,6 +124,22 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** `select_features()` saca X en el orden de la lista y falla si falta una variable. `tests/test_features.py` comprueba que la lista cubre lo que produce el código, que ninguna clave ni etiqueta está en ella, que cada variable declara su disponibilidad y que los nombres siguen la convención. Con mar-2025 real: 298.965 vuelos × 57 variables.
 - **Coste si es un error:** una variable nueva no entra en X hasta que se añade a `FEATURE_AVAILABILITY` con su momento de disponibilidad. Es a propósito, pero hay que recordarlo en P9 y P10.
 
+### D11 · Clima observado: qué reporte y qué variables
+
+**2026-12-01 · decide Camilo, en [P9](PLAN.md#p9--clima-observado-iem-asosmetar) (responsable Emilio: puede revisarlo)**
+
+- **Qué reporte:** en origen y en destino, el último METAR **estrictamente anterior** a T_corte, como mucho 4 h antes (`METAR_TOLERANCE_H`). En destino también se usa el del corte, no el de la hora de llegada, porque a las T−4 h ese reporte aún no existe. Un reporte justo a la hora del corte no se usa: tarda unos minutos en difundirse.
+- **Variables por lado** (25, nombres según D10):
+  - `tmpf`, `dwpf`, `relh`, `sknt`, `drct`, `alti`, `vsby` y `p01i`, cada una con su `_was_missing`. Va `alti` y no `mslp` (H3). `vsby` se recorta a 10 millas, el máximo que informa un METAR.
+  - `gust`: si no se informa, el viento sostenido. En el METAR la racha solo aparece cuando la hay (H2).
+  - `ceiling_ft`: la capa más baja BKN, OVC o VV; sin ninguna, 30.000 ft (techo ilimitado), que es también el tope. Sustituye a `skyc1` como techo, que era un error del contrato.
+  - `sky_cover`: ordinal CLR/FEW/SCT/BKN/OVC/VV = 0…5, el máximo de las cuatro capas.
+  - `wx_thunder`, `wx_rain`, `wx_snow`, `wx_freezing` y `wx_obscuration`, sacados de `wxcodes`. Si está vacío, es 0: no hubo fenómeno (H2).
+  - `metar_age_min`: minutos entre el reporte y el corte.
+- **Fuera:** `mslp` (H3), `feel` (derivada de otras), el texto `metar`, los campos de hielo y `snowdepth` (vacíos en más del 99 %), y `peak_wind_*` (redundantes con `gust`). `skyc2`–`skyc4` y `skyl*` quedan resumidos en `ceiling_ft` y `sky_cover`.
+- **Sin reporte en la tolerancia, o aeropuerto sin IEM:** las variables quedan vacías y los `_was_missing` en 1. La fila no se borra; P13 imputa con train.
+- **Coste si es un error:** el tope de 30.000 ft y el «sin racha = viento sostenido» son convenciones. Un modelo lineal puede leer el tope como una altura real.
+
 ---
 
 ## Hallazgos
@@ -219,3 +235,13 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **250 hPa:** solo existen las columnas del mismo día; ninguna con `_previous_day1`. Confirma D4, que sigue abierta: `join_forecast()` no las cruza.
 - **Cobertura:** el 99,97 % de los 7.098.968 vuelos de hubs tiene pronóstico en origen. Los 2.235 que faltan salen después de las 23:30 UTC del 31-ene-2026, fuera del periodo descargado. En destino, el 40,95 %: solo hay pronóstico para los hubs (H5).
 - **Horarios imposibles en BTS:** 23 vuelos de hubs tienen más de 19,5 h entre salida y llegada programadas, casi todos de WN en julio de 2024, con `CRSArrTime` igual o anterior a `CRSDepTime` (o `CRSElapsedTime` negativo). En 5 de ellos, la corrida del destino caería después del corte; `join_forecast()` anula ese lado.
+
+### H10 · El clima observado sobre los vuelos de hubs
+
+**2026-12-01 · `python -m auditorias.audit_p9` sobre `data/raw` (datos-v2, 24 meses); detalle en [results/p9_audit.md](../results/p9_audit.md)**
+
+- **IEM:** 406.792 reportes de los 20 hubs, de feb-2024 a ene-2026, uno por hora (mediana y P99 de 60 min entre reportes). 1 visibilidad mayor de 10 millas y 596 capas por encima de 30.000 ft (hasta 235.000), recortadas al tope. 51 reportes sin informe de cielo. El 44,6 % no tiene capa BKN, OVC ni VV.
+- **Cruce:** de 7.098.968 vuelos de hubs, el 100,00 % tiene METAR en origen (faltan 124) y el 40,97 % en destino, prácticamente todos los que van a un hub. Ningún reporte usado es posterior a T_corte.
+- **Antigüedad en origen:** mediana de 27 min, P90 de 53 y P99 de 59. El máximo, 240 min, es el tope de la tolerancia: son los huecos de H4.
+- **Ausencias en origen:** `drct` falta en el 3,72 % de los vuelos (viento de dirección variable, `VRB`); los demás campos, en menos del 0,05 %.
+- **Señal, en vuelos operados:** con tormenta en origen se retrasa el 58,5 %, frente al 22,8 % sin ella. Con visibilidad por debajo de 3 millas, el 36,5 % frente al 22,7 %, y con techo por debajo de 1.000 ft, el 28,2 % frente al 22,8 %.

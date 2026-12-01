@@ -104,13 +104,21 @@ así que la corrida usada se emitió al menos 24 − 4 − 0,5 = 19,5 h antes de
 | **Proveedor** | Iowa Environmental Mesonet (IEM) |
 | **Endpoint** | `https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py` |
 | **Estaciones** | 20 aeropuertos Core Hub FAA |
-| **Variables** | `skyc1` (techo), `vsby` (visibilidad) |
-| **Granularidad** | Observaciones METAR/SPECI, aproximadamente cada 20-60 minutos |
+| **Variables** | Los 28 campos de `asos.py` (`IEM_VARIABLES`, `src/data/sources.py`); `report_type` 3 y 4 (METAR rutinario y SPECI, D3) |
+| **Granularidad** | Un METAR por hora (mediana y P99 de 60 min entre reportes), más los SPECI |
 | **Zona horaria** | UTC |
-| **Formato** | CSV |
-| **Centinelas** | `M` indica ausente y debe convertirse a valor nulo |
-| **Archivo** | `raw/iem/asos_metar_2024.csv` |
+| **Formato** | CSV, un archivo por hub: `raw/iem/iem_{IATA}_2024-02_2026-01.csv` |
+| **Centinelas** | `M` es ausente (NA); la traza `T` vale 0,0001 (D3). En `gust`, `wxcodes` y `skyl*`, `M` suele significar «no ocurrió» (H2) |
 | **Fecha/hora de extracción** | Incluida en `data/manifest.csv` |
+
+**Qué observación se usa (P9).** `join_metar()` toma, en origen y en destino, el último
+reporte **estrictamente anterior** a T_corte (no el de la hora de llegada), como mucho
+4 h antes (`METAR_TOLERANCE_H`), y falla si alguno usado no lo es. Variables (D11):
+`tmpf`, `dwpf`, `relh`, `sknt`, `drct`, `alti` (no `mslp`, H3), `vsby` (recortada a 10
+millas) y `p01i`, cada una con su indicador `_was_missing`; además `gust` (sin racha
+informada, el viento sostenido), `ceiling_ft` (capa más baja BKN/OVC/VV; sin ella,
+30.000 ft), `sky_cover` (ordinal CLR…VV), cinco indicadores de fenómenos sacados de
+`wxcodes` y `metar_age_min`.
 
 ## 4. Calidad
 

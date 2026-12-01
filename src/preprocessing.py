@@ -16,7 +16,15 @@ from zoneinfo import ZoneInfo
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import (
     AIRPORTS_REF_PATH,
+    CEILING_COVERS,
+    CEILING_UNLIMITED_FT,
     CLASSIFICATION_LABELS,
+    METAR_CONTINUOUS,
+    METAR_DERIVED,
+    METAR_TOLERANCE_H,
+    METAR_WX_GROUPS,
+    SKY_COVER_ORDINAL,
+    VSBY_MAX_SM,
     FORECAST_LEAD_H,
     FORECAST_SUFFIX,
     PREDICTION_HORIZON_H,
@@ -468,51 +476,132 @@ def separate_cancelled_operated(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Data
     return operated, cancelled
 
 
-def temporal_join_weather(
-    flights: pd.DataFrame,
-    weather: pd.DataFrame,
-    weather_time_col: str = "time",
-    weather_station_col: str = "station",
-    window_hours: int = 4,
-    direction: str = "backward",
-    flight_time_col: str = "T_corte_utc",
-    suffix: str = "",
-) -> pd.DataFrame:
+def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     """
-    Join temporal entre vuelos y datos meteorologicos usando pd.merge_asof.
-    Para cada vuelo, busca la observacion meteorologica mas cercana
-    dentro de la ventana temporal especificada.
+    De los METAR de IEM (src.data.load.load_iem) a las variables de P9, por reporte.
 
-    Args:
-        flights: DataFrame con 'T_corte_utc' (o flight_time_col) y 'Origin'.
-        weather: DataFrame con timestamp UTC y codigo de estacion.
-        window_hours: tamano de la ventana de busqueda (default 4h = antes del vuelo).
-        direction: 'backward' (solo datos previos al vuelo).
+    - Continuas (METAR_CONTINUOUS): tal cual, con vsby recortada a 10 millas.
+      «M» ya es NA; la traza de p01i vale 0,0001 (D3).
+    - gust: si no se informa, el viento sostenido sknt. En el METAR la racha
+      solo aparece cuando la hay (H2); imputarla con la media inventaria rachas.
+    - ceiling_ft: altura de la capa mas baja BKN, OVC o VV. Sin ninguna,
+      CEILING_UNLIMITED_FT (techo ilimitado), y nunca mas que eso.
+    - sky_cover: ordinal CLR/FEW/SCT/BKN/OVC/VV = 0..5, el maximo de las 4 capas.
+    - wx_*: 1 si wxcodes contiene algun codigo del grupo (METAR_WX_GROUPS). Un
+      wxcodes vacio significa que no hubo fenomeno (H2): 0, no NA.
+    Sin informe de cielo (skyc1 vacio), ceiling_ft y sky_cover quedan en NA.
 
     Returns:
-        DataFrame de vuelos enriquecido con columnas meteorologicas.
+        station, metar_time y las columnas de METAR_CONTINUOUS + METAR_DERIVED.
     """
-    left = flights.dropna(subset=[flight_time_col]).copy()
-    right = weather.copy()
+    layers = range(1, 5)
+    required = {"station", "time", "gust", "wxcodes", *METAR_CONTINUOUS,
+                *[f"skyc{i}" for i in layers], *[f"skyl{i}" for i in layers]}
+    missing = sorted(required - set(iem.columns))
+    if missing:
+        raise ValueError("Faltan columnas requeridas: " + ", ".join(missing))
 
-    left[flight_time_col] = left[flight_time_col].astype("datetime64[ns, UTC]")
-    right[weather_time_col] = right[weather_time_col].astype("datetime64[ns, UTC]")
-    left = left.sort_values(flight_time_col)
-    right = right.sort_values(weather_time_col)
-    if suffix:
-        right = right.rename(columns={c: f"{c}{suffix}" for c in right.columns
-                                      if c not in (weather_time_col, weather_station_col)})
+    out = pd.DataFrame({
+        "station": iem["station"].to_numpy(),
+        "metar_time": pd.to_datetime(iem["time"], utc=True).to_numpy(),
+    })
+    out["metar_time"] = pd.to_datetime(out["metar_time"], utc=True)
+    for col in METAR_CONTINUOUS:
+        out[col] = pd.to_numeric(iem[col], errors="coerce").to_numpy(dtype="float64")
+    out["vsby"] = out["vsby"].clip(upper=VSBY_MAX_SM)
 
-    merged = pd.merge_asof(
-        left, right,
-        left_on=flight_time_col,
-        right_on=weather_time_col,
-        left_by="Origin",
-        right_by=weather_station_col,
-        direction=direction,
-        tolerance=pd.Timedelta(hours=window_hours)
-    )
-    return merged.drop(columns=[weather_time_col], errors="ignore")
+    gust = pd.to_numeric(iem["gust"], errors="coerce").to_numpy(dtype="float64")
+    out["gust"] = np.where(np.isnan(gust), out["sknt"], gust)
+
+    covers = [iem[f"skyc{i}"].astype("string").str.strip() for i in layers]
+    heights = [pd.to_numeric(iem[f"skyl{i}"], errors="coerce").to_numpy(dtype="float64") for i in layers]
+    ordinal = np.column_stack([c.map(SKY_COVER_ORDINAL).astype("float64").to_numpy() for c in covers])
+    reported = ~np.isnan(ordinal).all(axis=1)
+    out["sky_cover"] = np.where(reported, np.nanmax(np.where(np.isnan(ordinal), -1, ordinal), axis=1), np.nan)
+    ceiling_layers = np.column_stack([
+        np.where(c.isin(CEILING_COVERS).fillna(False).to_numpy(), h, np.nan) for c, h in zip(covers, heights)
+    ])
+    has_ceiling = ~np.isnan(ceiling_layers).all(axis=1)
+    lowest = np.nanmin(np.where(has_ceiling[:, None], ceiling_layers, np.inf), axis=1)
+    ceiling = np.where(has_ceiling, np.minimum(lowest, CEILING_UNLIMITED_FT), CEILING_UNLIMITED_FT)
+    out["ceiling_ft"] = np.where(reported, ceiling, np.nan)
+
+    wx = iem["wxcodes"].astype("string").fillna("")
+    for group, codes in METAR_WX_GROUPS.items():
+        out[f"wx_{group}"] = wx.str.contains("|".join(codes), regex=True).astype("int64").to_numpy()
+    return out.sort_values(["metar_time", "station"], kind="stable").reset_index(drop=True)
+
+
+def join_metar(
+    flights: pd.DataFrame,
+    metar: pd.DataFrame,
+    tolerance_hours: float = METAR_TOLERANCE_H,
+    cutoff_col: str = "T_corte_utc",
+) -> pd.DataFrame:
+    """
+    Cruza el clima observado (P9) con cada vuelo, en origen y en destino.
+
+    Para cada lado toma el ultimo METAR de su aeropuerto estrictamente anterior
+    a T_corte (no el de la hora de llegada: a las T-4 h todavia no existe),
+    como mucho tolerance_hours antes. Columnas {variable}_metar_{lado} (D10):
+    - continuas, cada una con {variable}_metar_{lado}_was_missing (1 si no hay
+      valor, tambien cuando no hay reporte en la tolerancia);
+    - gust, ceiling_ft, sky_cover y wx_* (NA si no hay reporte);
+    - metar_age_min_{lado}: minutos entre el reporte y T_corte.
+
+    Hecho cuando de P9: falla si algun reporte usado no es anterior a T_corte.
+    No borra filas: un vuelo sin T_corte, o de un aeropuerto sin IEM (fuera de
+    los 20 hubs, H5), queda sin clima observado. out.attrs["metar_coverage"]
+    cuenta cuantos vuelos tienen reporte en cada lado.
+    """
+    required = {"Origin", "Dest", cutoff_col}
+    missing = sorted(required - set(flights.columns))
+    missing += sorted({"station", "metar_time", *METAR_CONTINUOUS, *METAR_DERIVED} - set(metar.columns))
+    if missing:
+        raise ValueError("Faltan columnas requeridas: " + ", ".join(missing))
+
+    values = [*METAR_CONTINUOUS, *METAR_DERIVED]
+    right = metar[["station", "metar_time", *values]].copy()
+    right["metar_time"] = pd.to_datetime(right["metar_time"], utc=True).astype("datetime64[ns, UTC]")
+    right["station"] = right["station"].astype(str)
+    right = right.sort_values("metar_time", kind="stable")
+
+    cutoff = pd.to_datetime(flights[cutoff_col], utc=True, errors="coerce").astype("datetime64[ns, UTC]")
+    has_cutoff = cutoff.notna().to_numpy()
+    out = flights.copy()
+    coverage = {}
+    for side, airport_col in (("origin", "Origin"), ("dest", "Dest")):
+        left = pd.DataFrame({
+            "_pos": np.arange(len(flights))[has_cutoff],
+            "station": flights[airport_col].astype(str).to_numpy()[has_cutoff],
+            "_cut": cutoff.to_numpy()[has_cutoff],
+        })
+        left["_cut"] = pd.to_datetime(left["_cut"], utc=True).astype("datetime64[ns, UTC]")
+        left = left.sort_values("_cut", kind="stable")
+        merged = pd.merge_asof(
+            left, right, left_on="_cut", right_on="metar_time", by="station",
+            direction="backward", allow_exact_matches=False,
+            tolerance=pd.Timedelta(hours=tolerance_hours),
+        )
+        late = merged["metar_time"].notna() & (merged["metar_time"] >= merged["_cut"])
+        if late.any():
+            raise AssertionError(f"P9: {int(late.sum())} reportes usados no son anteriores a T_corte")
+        merged = merged.set_index("_pos").reindex(np.arange(len(flights)))
+
+        block = {}
+        for col in METAR_CONTINUOUS:
+            block[f"{col}_metar_{side}"] = merged[col].to_numpy()
+            block[f"{col}_metar_{side}_was_missing"] = merged[col].isna().astype("int64").to_numpy()
+        for col in METAR_DERIVED:
+            block[f"{col}_metar_{side}"] = merged[col].to_numpy()
+        block[f"metar_age_min_{side}"] = (
+            (merged["_cut"] - merged["metar_time"]) / pd.Timedelta(minutes=1)
+        ).to_numpy()
+        out = pd.concat([out, pd.DataFrame(block, index=out.index)], axis=1)
+        coverage[side] = int(merged["metar_time"].notna().sum())
+        log.info("P9: METAR en %s para %d de %d vuelos", side, coverage[side], len(out))
+    out.attrs["metar_coverage"] = coverage
+    return out
 
 
 SNOW_CM_TO_MM = 10 / 7  # Open-Meteo: 7 cm de nieve equivalen a 10 mm de agua

@@ -36,7 +36,7 @@ existieran y que su tamaño y SHA-256 coincidieran con los archivos crudos.
 P2 sustituyó la estrategia de excluir columnas problemáticas por una lista blanca.
 
 La lista blanca está en [config.py](../config.py): `FEATURE_AVAILABILITY` da, para
-cada una de las 57 variables de X, su momento de disponibilidad respecto a
+cada una de las 107 variables de X (57 hasta P8 y 50 de P9), su momento de disponibilidad respecto a
 T_corte, y `FEATURES_ALLOWED` es el conjunto de sus nombres. Las columnas crudas de
 BTS que se conocen antes del corte están aparte, en `BTS_PRE_CUTOFF_COLUMNS`: las usa
 `load_bts(drop_leakage=True)`, pero no son X. `validate_features()` y
@@ -45,7 +45,7 @@ BTS que se conocen antes del corte están aparte, en `BTS_PRE_CUTOFF_COLUMNS`: l
 Convención de nombres (D10): snake_case sin unidades, con el lado al final
 (`{variable}_{fuente}_{lado}`, lado `origin` o `dest`). Las columnas de BTS que
 entran tal cual conservan su nombre. Claves, horas y etiquetas nunca están en X.
-Con un mes real (mar-2025), `select_features()` da 298.965 vuelos × 57 variables.
+Con un mes real (mar-2025), `select_features()` dio 298.965 vuelos × 57 variables, antes de añadir P9.
 
 Ventajas:
 

@@ -238,11 +238,28 @@ OPEN_METEO_DAY1 = [
     "wind_gusts_10m", "cape", "lifted_index",
 ]
 
+# Clima observado (P9, D11). Ultimo METAR estrictamente anterior a T_corte.
+METAR_TOLERANCE_H = 4          # tolerancia del cruce (B4): sin reporte en 4 h, queda vacio
+METAR_CONTINUOUS = ["tmpf", "dwpf", "relh", "sknt", "drct", "alti", "vsby", "p01i"]
+VSBY_MAX_SM = 10               # un METAR no informa mas de 10 millas
+CEILING_UNLIMITED_FT = 30000   # sin capa BKN/OVC/VV: techo ilimitado
+SKY_COVER_ORDINAL = {"CLR": 0, "SKC": 0, "NSC": 0, "FEW": 1, "SCT": 2, "BKN": 3, "OVC": 4, "VV": 5}
+CEILING_COVERS = ("BKN", "OVC", "VV")
+METAR_WX_GROUPS = {            # codigos de wxcodes que activan cada indicador
+    "thunder": ("TS",),
+    "rain": ("RA", "DZ"),
+    "snow": ("SN", "PL", "GS", "GR", "SG"),
+    "freezing": ("FZ",),
+    "obscuration": ("BR", "FG", "HZ", "FU", "DU", "SA"),
+}
+METAR_DERIVED = ["gust", "ceiling_ft", "sky_cover", *[f"wx_{g}" for g in METAR_WX_GROUPS]]
+
 _SCHEDULE = "horario publicado; se conoce al programar el vuelo"
 _CALENDAR = "derivada de la fecha y hora programadas; se conoce al programar"
 _P6 = "P6: llegadas de la aerolinea al origen en [T_corte - 2 h, T_corte); nada posterior al corte"
 _P7 = "P7: conteo del horario programado completo, cancelados incluidos"
 _P8 = "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+_P9 = "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
 
 FEATURE_AVAILABILITY = {
     # BTS, tal cual (P10: nominales y numericas)
@@ -271,6 +288,11 @@ FEATURE_AVAILABILITY = {
        for side in FEATURE_SIDES},
     # Pronostico archivado (P8). El viento a 250 hPa no entra mientras D4 siga abierta.
     **{f"{name}_previous_day1_{side}": _P8 for name in OPEN_METEO_DAY1 for side in FEATURE_SIDES},
+    # Clima observado (P9): continuas con su indicador de ausencia, derivadas y antiguedad
+    **{f"{name}_metar_{side}{flag}": _P9
+       for side in FEATURE_SIDES for name in METAR_CONTINUOUS for flag in ("", "_was_missing")},
+    **{f"{name}_metar_{side}": _P9 for side in FEATURE_SIDES for name in METAR_DERIVED},
+    **{f"metar_age_min_{side}": _P9 for side in FEATURE_SIDES},
 }
 
 FEATURES_ALLOWED = frozenset(FEATURE_AVAILABILITY)
