@@ -28,11 +28,13 @@ from config import (
     FORECAST_LEAD_H,
     FORECAST_SUFFIX,
     PREDICTION_HORIZON_H,
-    TRAIN_END,
-    VAL_START,
-    VAL_END,
-    TEST_START,
+    FINAL_TRAIN_END,
+    SPLIT_GAP_DAYS,
     SPLITS_DIR,
+    TEST_END,
+    TEST_START,
+    TRAIN_START,
+    VALIDATION_MONTHS,
 )
 
 log = logging.getLogger(__name__)
@@ -717,27 +719,80 @@ def join_forecast(
     return out
 
 
-def split_temporal(
-    df: pd.DataFrame,
-    date_col: str = "FlightDate",
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def temporal_folds() -> pd.DataFrame:
     """
-    Separacion cronologica train/val/test.
-    Fechas definidas en config.py:
-        Train: ene-ago 2024, Val: sep-oct 2024, Test: nov-dic 2024
+    Fechas de la particion de P12 (PLAN §6.2, D13), derivadas de config.py.
+
+    Cuatro cortes que crecen: todos entrenan desde TRAIN_START hasta el dia
+    anterior a la pausa, y validan un mes completo (VALIDATION_MONTHS). Despues,
+    el modelo final entrena de TRAIN_START a FINAL_TRAIN_END y el test va de
+    TEST_START a TEST_END, tras otra pausa. Comprueba que nada se solape.
 
     Returns:
-        (train, val, test)
+        Una fila por conjunto: corte, train_start, train_end, eval_start,
+        eval_end y uso ("validacion" o "test"). Fechas inclusivas, en dia local
+        de salida (FlightDate).
     """
-    d = pd.to_datetime(df[date_col])
-    train = df[d <= pd.Timestamp(TRAIN_END)]
-    val = df[(d >= pd.Timestamp(VAL_START)) & (d <= pd.Timestamp(VAL_END))]
-    test = df[d >= pd.Timestamp(TEST_START)]
-    return train.copy(), val.copy(), test.copy()
+    gap = pd.Timedelta(days=SPLIT_GAP_DAYS)
+    start = pd.Timestamp(TRAIN_START)
+    rows = []
+    for i, month in enumerate(VALIDATION_MONTHS, start=1):
+        period = pd.Period(month, freq="M")
+        val_start, val_end = period.start_time.normalize(), period.end_time.normalize()
+        rows.append({"corte": f"corte_{i}", "train_start": start, "train_end": val_start - gap - pd.Timedelta(days=1),
+                     "eval_start": val_start, "eval_end": val_end, "uso": "validacion"})
+    rows.append({"corte": "final", "train_start": start, "train_end": pd.Timestamp(FINAL_TRAIN_END),
+                 "eval_start": pd.Timestamp(TEST_START), "eval_end": pd.Timestamp(TEST_END), "uso": "test"})
+    folds = pd.DataFrame(rows)
+
+    last_val = folds.loc[folds["uso"] == "validacion", "eval_end"].max()
+    problems = []
+    if (folds["train_end"] >= folds["eval_start"] - gap).any():
+        problems.append("algun entrenamiento no deja la pausa antes de su evaluacion")
+    if not folds.loc[folds["uso"] == "validacion", "eval_start"].is_monotonic_increasing:
+        problems.append("los meses de validacion no estan en orden")
+    if pd.Timestamp(TEST_START) <= last_val:
+        problems.append("el test empieza antes de que termine la ultima validacion")
+    if pd.Timestamp(FINAL_TRAIN_END) >= pd.Timestamp(TEST_START) - gap:
+        problems.append("el modelo final no deja la pausa antes del test")
+    if problems:
+        raise ValueError("Particion P12 invalida: " + "; ".join(problems))
+    return folds
 
 
-def save_splits(train: pd.DataFrame, val: pd.DataFrame, test: pd.DataFrame) -> None:
-    """Guarda los splits en parquet dentro de data/processed/splits/."""
+def split_fold(df: pd.DataFrame, corte: str, date_col: str = "FlightDate") -> tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    (entrenamiento, evaluacion) de un corte de temporal_folds(): "corte_1" a
+    "corte_4" evaluan en validacion; "final" evalua en test. Los dias de pausa
+    no estan en ninguno de los dos.
+    """
+    folds = temporal_folds().set_index("corte")
+    if corte not in folds.index:
+        raise ValueError(f"Corte desconocido: {corte}; existen {list(folds.index)}")
+    f = folds.loc[corte]
+    d = pd.to_datetime(df[date_col]).dt.normalize()
+    train = df[d.between(f["train_start"], f["train_end"])]
+    evaluation = df[d.between(f["eval_start"], f["eval_end"])]
+    return train.copy(), evaluation.copy()
+
+
+def cv_splits(dates: pd.Series) -> list[tuple[np.ndarray, np.ndarray]]:
+    """
+    Los cuatro cortes de validacion como indices posicionales, para el cv= de
+    GridSearchCV / cross_validate. dates es FlightDate de las filas de X en el
+    mismo orden. El test no aparece: queda fuera de toda busqueda.
+    """
+    d = pd.to_datetime(pd.Series(dates).reset_index(drop=True)).dt.normalize()
+    out = []
+    for _, f in temporal_folds().query("uso == 'validacion'").iterrows():
+        train = np.flatnonzero(d.between(f["train_start"], f["train_end"]).to_numpy())
+        val = np.flatnonzero(d.between(f["eval_start"], f["eval_end"]).to_numpy())
+        out.append((train, val))
+    return out
+
+
+def save_splits(splits: dict[str, pd.DataFrame]) -> None:
+    """Guarda cada conjunto en data/processed/splits/{nombre}.parquet (P14)."""
     SPLITS_DIR.mkdir(parents=True, exist_ok=True)
-    for name, part in [("train", train), ("val", val), ("test", test)]:
+    for name, part in splits.items():
         part.to_parquet(SPLITS_DIR / f"{name}.parquet", index=False)

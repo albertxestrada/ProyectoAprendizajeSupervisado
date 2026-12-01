@@ -43,6 +43,7 @@ results/tables/*
 !results/tables/p7_*.csv
 !results/tables/p8_*.csv
 !results/tables/p9_*.csv
+!results/tables/p12_*.csv
 
 # Configuracion local y secretos
 .env

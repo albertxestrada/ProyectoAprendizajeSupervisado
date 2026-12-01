@@ -153,6 +153,19 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **En X:** `faa_size_origin` y `faa_size_dest`, ordinal nonhub 0, small 1, medium 2, large 3.
 - **Coste si es un error:** salidas y embarques no son lo mismo (aviones de distinto tamaño, vuelos internacionales), así que algún aeropuerto puede caer en la categoría vecina. Si el equipo baja la tabla oficial a mano, basta con sustituir `faa_size` en la tabla.
 
+### D13 · Partición: cuatro cortes que crecen y un año de test
+
+**2026-12-01 · decide Camilo, en [P12](PLAN.md#p12--partición-temporal-con-separación)**
+
+- **Qué:** la partición del PLAN (§6.2). Cuatro cortes que entrenan desde el 1-feb-2024 y validan abril, julio y octubre de 2024 y enero de 2025. El modelo final entrena del 1-feb-2024 al 30-ene-2025, y el test va del 1-feb-2025 al 31-ene-2026. Hay un día de pausa antes de cada validación y antes del test.
+- **Descartada:** un solo corte, con entrenamiento de feb-2024 a ago-2025, validación sep–oct 2025 y test nov–dic 2025. Figuraba en el ESTADO como «las fechas del plan», pero no lo eran.
+- **Por qué:**
+  - La prevalencia cambia del 14 % al 32 % según el mes (H12). Validar en las cuatro estaciones elige modelos y umbrales que sirven todo el año. La opción descartada validaba en sep–oct, los meses más tranquilos, y medía solo nov–dic.
+  - El test de un año completo incluye verano e invierno, lo que importa en un proyecto centrado en el clima.
+  - El EDA y el tamaño FAA ya usan justo el año de entrenamiento.
+- **Código:** las fechas están en `config.py`. `temporal_folds()` deriva las de cada corte y falla si algo se solapa; `split_fold()` parte un corte y `cv_splits()` da los índices para el `cv=` de scikit-learn.
+- **Coste si es un error:** el modelo final solo ve 12 de los 24 meses, y el test llega hasta 12 meses después del último dato de entrenamiento, más que en la operación real, donde se reentrenaría cada mes (I6).
+
 ---
 
 ## Hallazgos
@@ -300,3 +313,20 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 - Spearman con `ArrDelay`: hora de salida 0,17, hora de llegada 0,15; distancia y duración, menos de 0,06 en valor absoluto. `Distance` y `CRSElapsedTime` tienen ρ = 0,98 entre sí.
 - Por horas, el retraso sube del 8,3 % (salidas de las 5 h) al 31,4 % (20 h) y baja después: es el retraso que se acumula durante el día, coherente con LateAircraft como primera causa. Respalda la hora cíclica (P10) y la ventana de retrasos recientes (P6).
+
+### H17 · Filas y prevalencia de cada corte, y el día de pausa
+
+**2026-12-01 · `python -m auditorias.audit_p12` sobre `data/raw`; detalle en [results/p12_audit.md](../results/p12_audit.md)**
+
+- **Cortes** (salidas desde hubs; prevalencia entre operados):
+
+  | Corte | Entrena | Vuelos | Prevalencia | Valida | Vuelos | Prevalencia |
+  |---|---|---|---|---|---|---|
+  | 1 | feb → 30-mar-2024 | 549.083 | 20,4 % | abr-2024 | 293.901 | 20,9 % |
+  | 2 | feb → 29-jun-2024 | 1.457.588 | 23,7 % | jul-2024 | 316.967 | 32,4 % |
+  | 3 | feb → 29-sep-2024 | 2.382.240 | 24,4 % | oct-2024 | 311.703 | 14,0 % |
+  | 4 | feb → 30-dic-2024 | 3.285.867 | 22,4 % | ene-2025 | 274.999 | 19,6 % |
+  | Final | feb-2024 → 30-ene-2025 | 3.560.107 | 22,2 % | test feb-2025 → ene-2026 | 3.529.657 | se mide al final |
+
+- **Lectura:** la prevalencia de validación va del 14,0 % al 32,4 %, mientras la de entrenamiento se queda entre el 20 % y el 24 %. Los resultados de cada corte se leen por separado, con su propia prevalencia. Del test solo se cuentan los vuelos programados: cuántos se operaron y cuántos se retrasaron son resultados del test.
+- **El día de pausa basta:** en el año de entrenamiento, la etiqueta (salida programada + duración + retraso de llegada) se conoce antes de 48 h desde el inicio del día de salida en todos los vuelos salvo 32 de 3.505.735, con un máximo de 67 h. Solo importarían si cayeran el último día de entrenamiento de un corte.

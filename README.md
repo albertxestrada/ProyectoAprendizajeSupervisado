@@ -181,10 +181,9 @@ python -m unittest discover -s tests/data -t .    # las de datos: sin red ni dat
 for f in tests/test_*.py; do python -m unittest "$f"; done    # las de preprocesamiento, archivo por archivo
 ```
 
-Ninguna necesita datos reales. Dos avisos mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
+Ninguna necesita datos reales. Un aviso mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
 
 - `python -m unittest` a secas encuentra cero pruebas, porque falta `tests/__init__.py`.
-- `test_split_boundaries` comprueba las fechas de 2024; fallará en cuanto `config.py` pase al periodo nuevo.
 
 ### 4 a 7. Cuadernos, en orden
 
@@ -337,19 +336,29 @@ El piso es una regresión lineal de distancia a tiempo en el aire, con correlaci
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
 gantt
-    title Partición cronológica
+    title Partición cronológica (D13)
     dateFormat YYYY-MM-DD
-    axisFormat %b %Y
-
-    section Datos
-    Entrenamiento   :active, train, 2024-02-01, 2025-08-31
-    Validación      :active, val, 2025-09-01, 2025-10-31
-    Test            :crit, test, 2025-11-01, 2025-12-31
+    axisFormat %b %y
+    section Corte 1
+    Entrena :c1t, 2024-02-01, 2024-03-30
+    Valida  :active, c1v, 2024-04-01, 2024-04-30
+    section Corte 2
+    Entrena :c2t, 2024-02-01, 2024-06-29
+    Valida  :active, c2v, 2024-07-01, 2024-07-31
+    section Corte 3
+    Entrena :c3t, 2024-02-01, 2024-09-29
+    Valida  :active, c3v, 2024-10-01, 2024-10-31
+    section Corte 4
+    Entrena :c4t, 2024-02-01, 2024-12-30
+    Valida  :active, c4v, 2025-01-01, 2025-01-31
+    section Final
+    Entrena con los doce meses :ft, 2024-02-01, 2025-01-30
+    Test, una sola vez :crit, te, 2025-02-01, 2026-01-31
 ```
 
-- La partición es estrictamente cronológica: ningún dato futuro predice el pasado.
-- El test se usa **una sola vez**, al final, en `06_hierarchical_pipeline`.
-- `config.py` todavía tiene las fechas de 2024; actualizarlas es [P12](docs/PLAN.md#p12--partición-temporal-con-separación).
+- La partición es estrictamente cronológica: cada corte aprende con el pasado y valida el mes siguiente, tras un día de pausa.
+- Los cuatro meses de validación cubren las cuatro estaciones; el test es un año completo y se usa **una sola vez**, al final, en `06_hierarchical_pipeline`.
+- Fechas en `config.py`; `src.preprocessing.temporal_folds()` las deriva y `cv_splits()` las da a scikit-learn. Filas y prevalencia de cada corte: `python -m auditorias.audit_p12`.
 
 ---
 

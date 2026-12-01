@@ -30,13 +30,17 @@ RANDOM_STATE = 42
 # Separacion temporal (cronologica, sin fugas)
 # Basado en vuelos domesticos EE.UU. 2024
 # =============================================================================
-TRAIN_END = "2024-08-31"      # Train: Ene-Ago 2024
-VAL_START = "2024-09-01"
-VAL_END = "2024-10-31"        # Validation: Sep-Oct 2024
-TEST_START = "2024-11-01"     # Test: Nov-Dic 2024
+# P12 (PLAN §6.2, D13): cuatro cortes que crecen desde TRAIN_START y validan el
+# mes central de cada estacion; un dia de pausa antes de cada validacion y antes
+# del test. Las fechas de cada corte se derivan en preprocessing.temporal_folds().
+TRAIN_START = "2024-02-01"
+VALIDATION_MONTHS = ["2024-04", "2024-07", "2024-10", "2025-01"]
+SPLIT_GAP_DAYS = 1
+FINAL_TRAIN_END = "2025-01-30"   # modelo final: los doce meses, menos el dia de pausa
+TEST_START = "2025-02-01"        # test: una sola vez, al final
+TEST_END = "2026-01-31"
 
-# Ventana del EDA (P11): solo datos de entrenamiento. feb-2024 a ene-2025 es train
-# en las dos propuestas de P12, asi que vale decida lo que decida el equipo.
+# Ventana del EDA (P11): el año de entrenamiento, sin ver el test.
 EDA_START = "2024-02-01"
 EDA_END = "2025-01-31"
 

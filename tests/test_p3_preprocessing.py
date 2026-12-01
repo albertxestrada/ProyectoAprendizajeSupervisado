@@ -7,7 +7,6 @@ from src.preprocessing import (
     build_classification_label,
     convert_crs_to_utc,
     separate_cancelled_operated,
-    split_temporal,
 )
 
 
@@ -210,21 +209,6 @@ class P3PreprocessingTests(unittest.TestCase):
             operated.attrs["separation_audit"],
             {"total_rows": 4, "operated_rows": 2, "cancelled_rows": 1, "diverted_rows": 1},
         )
-
-    def test_split_boundaries_are_included_in_their_blocks(self):
-        frame = pd.DataFrame({
-            "FlightDate": [
-                "2024-08-31",
-                "2024-09-01",
-                "2024-10-31",
-                "2024-11-01",
-                "2024-12-31",
-            ]
-        })
-        train, val, test = split_temporal(frame)
-        self.assertEqual(len(train), 1)
-        self.assertEqual(len(val), 2)
-        self.assertEqual(len(test), 2)
 
     def test_bearing_uses_correct_atan2_arguments(self):
         north = compute_bearing(0.0, 0.0, 1.0, 0.0)

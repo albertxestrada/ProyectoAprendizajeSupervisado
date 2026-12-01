@@ -797,7 +797,7 @@ Son arreglos de ingeniería: no cambian el modelo, pero sin ellos nadie más pue
 | Modelo final | 1-feb-2024 → 30-ene-2025 | Reentrenamiento con los doce meses. |
 | Test | 1-feb-2025 → 31-ene-2026 | Una sola vez, al final [S04]. |
 
-- Llevar los cortes a `config.py`: hoy siguen en 2024 (train de feb a ago de 2024 y test desde nov-2024). Con un día de pausa antes de cada mes de validación y antes del test [D Partición cronológica].
+- Los cortes están en `config.py` (`TRAIN_START`, `VALIDATION_MONTHS`, `SPLIT_GAP_DAYS`, `FINAL_TRAIN_END`, `TEST_START`, `TEST_END`), con un día de pausa antes de cada mes de validación y antes del test [D Partición cronológica]. `temporal_folds()` deriva las fechas y comprueba que nada se solape (D13).
 - Los cuatro cortes crecen desde el 1-feb-2024 y validan un mes posterior [S04 «Ventanas que avanzan»]. Fechas en la §6.2. El test queda fuera de todas las iteraciones.
 - **Separación entre conjuntos** [S04 «Separación según disponibilidad»]: un día de pausa antes de cada mes de validación y antes del test, para que ninguna ventana de retrasos recientes cruce de un conjunto a otro.
   - El hueco real de operación es mayor: BTS publica cada mes con retraso (a comprobar cuánto). Se discute en ciclo de vida (I6).
