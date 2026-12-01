@@ -77,6 +77,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Redundancia:** las notas identifican solapamientos por definición, no duplicados demostrados ni correlaciones medidas. Las correlaciones se comprueban solo con train antes de eliminar variables.
 - **Uso en el modelo:** esta lista es un inventario para auditar el esquema. La selección de predictores sigue la lista blanca `FEATURES_ALLOWED` de P2; estar en `LEAKAGE_COLUMNS` no basta para decidir inclusión o exclusión.
 - **Consecuencia para la carga:** `load_bts(drop_leakage=True)` elimina las columnas de BTS que coinciden con esta lista. Como el inventario ahora incluye todo el encabezado BTS, usar `drop_leakage=False` para conservar los datos al construir etiquetas y preparar el conjunto de variables.
+- **Abierto:** con el inventario completo en `LEAKAGE_COLUMNS`, `drop_leakage=True` de `src/data/load.py` borraría todas las columnas de BTS. Falta decidir si `drop_leakage`, en los dos cargadores, filtra solo las entradas marcadas `FUGA` o desaparece, y ajustar `tests/data/test_load.py`. El código de `b49ec17` aún no cumple esta entrada: el seguimiento está en P2 de [ESTADO.md](ESTADO.md).
 
 ---
 
