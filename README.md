@@ -174,7 +174,13 @@ vuelos = load_bts(months=[2], raiz=Path("data/_publicacion"))    # los dos febre
 
 **La descarga y la carga anteriores se retiraron.** `data/raw/download_data.py` y `src/data_loading.py` leían y escribían el formato de antes (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`) y pedían el viento del mismo día. Ahora todo pasa por `python -m src.data`. `mount` deja en las carpetas de `data/raw` solo los archivos de la versión: reemplaza los meses de BTS que no cuadren con el manifiesto y borra los CSV del formato anterior.
 
-**Los datos preparados (congelación, [P14](docs/PLAN.md#p14--calidad-y-congelación-de-datos)).** De los crudos a las tablas con las que se entrenan los modelos. Tampoco van en git: cada uno los regenera con un comando, y el manifiesto de ejecución comprueba que salieron iguales.
+**Los datos preparados (congelación, [P14](docs/PLAN.md#p14--calidad-y-congelación-de-datos)).** De los crudos a las tablas con las que se entrenan los modelos. Tampoco van en git: están publicados como capa `curated` de `datos-v2`, y se bajan y verifican contra el manifiesto igual que los crudos:
+
+```bash
+python -m src.data mount curated    # los 24 Parquet, a data/processed/splits/ (397 MB)
+```
+
+Para regenerarlos desde los crudos, en vez de bajarlos:
 
 1. Entorno con las versiones de `uv.lock` (arriba) y los crudos de `datos-v2` montados en `data/`: `python -m src.data mount` y `python -m src.data check`. Si están en otra carpeta, se añade `--raiz <carpeta>` en el paso 2.
 2. Congelar, unos 15 minutos; va mes a mes para caber en 8 GB:
@@ -191,6 +197,8 @@ vuelos = load_bts(months=[2], raiz=Path("data/_publicacion"))    # los dos febre
    ```
 
    Si solo cambian las fechas, el commit y `git_cambios_sin_confirmar`, los datos son idénticos. Si cambia algún `sha256` pero no las filas, lo más probable es otra versión de pyarrow: hay que instalar el entorno desde `uv.lock`.
+
+**Publicar una congelación nueva** (por ejemplo, con `datos-v3`): con todo confirmado en git, `python -m src.freeze`; después `python -m src.data curate`, que añade los Parquet a `data/manifest.csv` como capa `curated` y lista los nombres de asset, y se suben a la publicación con `gh release upload`. `curate` se niega si la congelación se hizo con cambios sin confirmar.
 
 Qué deja:
 

@@ -1,7 +1,7 @@
 # Informe de calidad (P14)
 
-Generado por `python -m src.freeze` el 2026-12-01T18:05:49Z, sobre `data` (datos-v2),
-meses 2024-02 a 2026-01. Commit `c0103389fcfb0f5cb0e94a63e858ab14aa01215c`.
+Generado por `python -m src.freeze` el 2026-12-01T20:30:32Z, sobre `data` (datos-v2),
+meses 2024-02 a 2026-01. Commit `51031ffc38ba485d7ed1f9a15f5bc506c2ad9584`.
 Reglas y decisión por lote en `results/tables/p14_scorecard.csv`; manifiesto de ejecución en `results/run_manifest.json`.
 
 > Las ocho dimensiones son las habituales en calidad de datos; falta cotejarlas con el Playbook §1.4 (D15).

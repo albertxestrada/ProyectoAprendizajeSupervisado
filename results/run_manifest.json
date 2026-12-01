@@ -1,7 +1,8 @@
 {
-  "created_utc": "2026-12-01T18:05:49Z",
-  "finished_utc": "2026-12-01T18:11:08Z",
-  "git_commit": "c0103389fcfb0f5cb0e94a63e858ab14aa01215c",
+  "created_utc": "2026-12-01T20:30:32Z",
+  "finished_utc": "2026-12-01T20:41:45Z",
+  "git_commit": "51031ffc38ba485d7ed1f9a15f5bc506c2ad9584",
+  "git_cambios_sin_confirmar": false,
   "raiz": "data",
   "data_version": "datos-v2",
   "entradas": [
