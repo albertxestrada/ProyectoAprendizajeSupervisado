@@ -166,6 +166,20 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Código:** las fechas están en `config.py`. `temporal_folds()` deriva las de cada corte y falla si algo se solapa; `split_fold()` parte un corte y `cv_splits()` da los índices para el `cv=` de scikit-learn.
 - **Coste si es un error:** el modelo final solo ve 12 de los 24 meses, y el test llega hasta 12 meses después del último dato de entrenamiento, más que en la operación real, donde se reentrenaría cada mes (I6).
 
+### D14 · Preprocesado: cinco ramas ajustadas solo con train
+
+**2026-12-01 · decide Camilo, en [P13](PLAN.md#p13--transformaciones-dentro-de-un-pipeline); revisan Alberto y Dylan, que lo usan en C y R**
+
+- **Qué:** `src/pipeline.py`. `build_preprocessor()` es un `ColumnTransformer` con una rama por tipo de variable (`feature_groups()`), y `build_pipeline(modelo)` lo encadena con el modelo, así que con `cv=cv_splits(...)` todo se reajusta en cada corte.
+  - **Categórica** (aerolínea, origen, destino y `weather_code`): `OneHotEncoder`. Los niveles con menos del 0,1 % de las filas de train (`RARE_CATEGORY_MIN_FREQ`) y los que train no vio van a «otros» (P10). `weather_code` es un código WMO: se trata como categoría, y su vacío es la categoría `sin_dato`.
+  - **Numérica** (72): mediana de train y `StandardScaler`; `scale=False` lo omite para los árboles.
+  - **Binaria** (28): un vacío vale 0. En `wx_*` significa que no hubo reporte, y su `_was_missing` ya lo marca.
+  - **Circular** (4 direcciones de viento): seno y coseno, para que 359° y 1° queden juntos; un vacío vale 0.
+  - **Indicadores** (2): falta el pronóstico de origen o de destino. Sin ellos, el 58 % de destinos sin clima quedaría con la mediana como si fuera un dato.
+- **Salida:** 309 columnas en `float32`, sin nulos. Con `float64`, el año de entrenamiento no cabría en 8 GB.
+- **Guardado:** `save_preprocessor()` / `load_preprocessor()` con joblib, en `models/preprocessor.joblib`; la carga comprueba que ya está ajustado.
+- **Coste si es un error:** el umbral de niveles raros es una elección. Con 0,1 %, en mar-2024 quedan 137 de 298 destinos. Si C o R ven que «otros» se lleva demasiada señal, se baja.
+
 ---
 
 ## Hallazgos

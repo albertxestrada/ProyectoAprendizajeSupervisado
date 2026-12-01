@@ -40,6 +40,11 @@ FINAL_TRAIN_END = "2025-01-30"   # modelo final: los doce meses, menos el dia de
 TEST_START = "2025-02-01"        # test: una sola vez, al final
 TEST_END = "2026-01-31"
 
+# P13: los niveles de una categoria con menos de esta fraccion de las filas de
+# entrenamiento se agrupan en «otros» (OneHotEncoder(min_frequency=...), D14).
+RARE_CATEGORY_MIN_FREQ = 0.001
+PREPROCESSOR_PATH = MODELS_DIR / "preprocessor.joblib"
+
 # Ventana del EDA (P11): el año de entrenamiento, sin ver el test.
 EDA_START = "2024-02-01"
 EDA_END = "2025-01-31"
