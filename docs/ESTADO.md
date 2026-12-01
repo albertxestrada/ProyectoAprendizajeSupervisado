@@ -84,10 +84,10 @@ Cada ID enlaza con su ficha en el plan.
 |---|---|---|---|---|
 | [R1](PLAN.md#r1--baselines) | Baselines | Dylan | ○ | Sin empezar; contrato y ventanas temporales listos en `src/regression/` |
 | [R2](PLAN.md#r2--modelos) | Modelos | Dylan | ○ | Sin empezar; divisor creciente con `gap` listo en `src/regression/splits.py` |
-| [R3](PLAN.md#r3--métricas-y-cola-larga) | Métricas y cola larga | Dylan | ○ | Funciones de regresión vacías en `src/evaluation.py` |
-| [R4](PLAN.md#r4--residuos-y-capacidad) | Residuos y capacidad | Dylan | ○ | Sin empezar |
+| [R3](PLAN.md#r3--métricas-y-cola-larga) | Métricas y cola larga | Dylan | ◐ | `src/evaluation.py` (regresión) y `src/regression/metrics.py` listos y probados; falta ejecutar la tabla por tramos sobre splits congelados en `05_regression` |
+| [R4](PLAN.md#r4--residuos-y-capacidad) | Residuos y capacidad | Dylan | ○ | Gráficas base de residuos en `src/evaluation.py`; faltan cortes por grupo y curvas de capacidad |
 
-**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md)): Tareas 1 y 2 completadas (`schema.py`, `io.py`, `splits.py`; 15 pruebas en `tests/regression/`). Valida el contrato del Parquet limpio, bloquea fugas post-corte y genera ventanas temporales crecientes compatibles con `scikit-learn` dejando al menos un día calendario completo de separación (`gap_days >= 1`) y bloqueando contaminación con `test`.
+**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md)): Tareas 1, 2 y 3 completadas (`schema.py`, `io.py`, `splits.py`, `metrics.py` y sección de regresión de `src/evaluation.py`; 23 pruebas en `tests/regression/`). Cubre contrato anti-fuga, ventanas crecientes con `gap_days >= 1`, jerarquía `RMSE` (principal, atípicos) + `MedAE` (secundaria, centro) sin `MAPE` sobre `ArrDelay`, desglose en los 5 tramos de cola larga, comparación pareada $\Delta_k$ e intervalos *bootstrap*.
 
 ### Integración
 
@@ -139,5 +139,5 @@ Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por
 | P9 | IEM pide `skyc1`, no `skyl1`. `datos-v1` ya trae `skyl1` a `skyl4`. | `skyc1` dice la cobertura, no la altura: no da el techo de nubes. |
 | P11, P13, R, I | No existen los notebooks 01, 02, 03, 05, 06 ni 07. | Solo hay un 04, en la rama de Alberto. |
 | P12 | La partición de `config.py` sigue en 2024. | Con datos hasta ene-2026, train queda en feb–ago 2024 (sin diciembre ni enero) y test, sin fecha de fin, en 15 meses. |
-| C1, R3 | `src/evaluation.py` son plantillas vacías en `main`. | Las métricas de clasificación están solo en la rama de Alberto, y las de regresión no existen. |
+| C1 | Las funciones de clasificación y tablas de `src/evaluation.py` siguen vacías en `main`. | Las métricas de regresión ya están en `src/evaluation.py`; las de clasificación siguen solo en la rama de Alberto. |
 | C1–C3 | El notebook 04 no está ejecutado, usa SMOTE y `is_unbalance`. | SMOTE distorsiona las probabilidades que recibe el regresor, e `is_unbalance` no hace nada en multiclase. |

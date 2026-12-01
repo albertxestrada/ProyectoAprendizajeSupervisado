@@ -90,6 +90,30 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 6 pruebas en `tests/regression/test_splits.py` sobre `OFFICIAL_BLOCKS`, rangos cortos desordenados, marcas `UTC` en borde de medianoche y bloqueo de fechas de `test`.
 - **Coste si es un error:** en cada bloque el entrenamiento prescinde de las filas del día colchón previo a `val_start` (~0,2 % de un año y medio), pérdida despreciable frente a la garantía anti-fuga.
 
+### D8 · RMSE como métrica principal (casos atípicos), MedAE como secundaria (centro) y exclusión de MAPE
+
+**2026-12-01 · decide Dylan; ajusta el criterio de selección respecto a [PLAN.md · R3](PLAN.md#r3--métricas-y-cola-larga) e [I1](PLAN.md#i1--regresor-con-y-sin-probabilidades)**
+
+- **Qué:** en `src/regression/metrics.py` y `src/evaluation.py` se establece `PRIMARY_METRIC = "rmse"` y `SECONDARY_METRIC = "median_ae"` (MedAE), seguidas de `mae`, `r2` y `mean_error` como reporte complementario, dejando `mape = NaN` siempre que exista algún valor real $\le 0$. `metrics_by_delay_bin` desglosa esas mismas métricas en cinco tramos semiabiertos disjuntos $(-\infty, 0)$, $[0, 15)$, $[15, 60)$, $[60, 180)$ y $[180, +\infty)$, `paired_block_comparison` mide $\Delta_k$ bloque a bloque y `bootstrap_metric_ci` calcula intervalos para `rmse`, `median_ae` o `mae`.
+- **Por qué:**
+  - En un problema dominado en un ~75–80 % por vuelos puntuales, optimizar solo `MAE` incentiva predicciones conservadoras pegadas a `0` que ignoran las grandes disrupciones. **RMSE** castiga cuadráticamente los casos atípicos de la cola —el caos aéreo que más perjudica al pasajero y donde más pueden aportar las probabilidades de causa de `I1`—, mientras que **MedAE** vigila de forma robusta el error típico en el centro sin contaminarse por valores extremos.
+  - `ArrDelay` vale cero o es negativo en vuelos puntuales o adelantados: dividir por $|y|$ en `MAPE` explota ([S04]). Se conserva la clave con `NaN` y solo se calcula si todos los valores son estrictamente positivos.
+  - Con intervalos semiabiertos $[a, b)$, el corte en `15.0` coincide con `ArrDel15` de BTS y la suma de los cinco tramos cuadra con el total; submuestrear los gráficos a `20.000` puntos e iterar el *bootstrap* vector a vector protege el límite de `8 GiB` de RAM.
+- **Cómo se comprueba:** 8 pruebas en `tests/regression/test_metrics.py`, incluyendo un caso sintético con 9 vuelos centrales y 1 atípico severo que verifica cómo `MedAE` retiene el centro (`2 min`) mientras `RMSE` captura la cola (`> 63 min`).
+- **Coste si es un error:** `RMSE` es más sensible a retrasos extremos aislados (p. ej. averías de muchas horas impredecibles a $T - 4\text{ h}$); leerlo siempre en pareja con `MedAE` y con la tabla de 5 tramos evita elegir un modelo inestable por un único valor extremo.
+
+### D8 · RMSE como métrica principal (casos atípicos), MedAE como secundaria (centro) y exclusión de MAPE
+
+**2026-12-01 · decide Dylan; ajusta el criterio de selección respecto a [PLAN.md · R3](PLAN.md#r3--métricas-y-cola-larga) e [I1](PLAN.md#i1--regresor-con-y-sin-probabilidades)**
+
+- **Qué:** en `src/regression/metrics.py` y `src/evaluation.py` se establece `PRIMARY_METRIC = "rmse"` y `SECONDARY_METRIC = "median_ae"` (MedAE), seguidas de `mae`, `r2` y `mean_error` como reporte complementario, dejando `mape = NaN` siempre que exista algún valor real $\le 0$. `metrics_by_delay_bin` desglosa esas mismas métricas en cinco tramos semiabiertos disjuntos $(-\infty, 0)$, $[0, 15)$, $[15, 60)$, $[60, 180)$ y $[180, +\infty)$, `paired_block_comparison` mide $\Delta_k$ bloque a bloque y `bootstrap_metric_ci` calcula intervalos para `rmse`, `median_ae` o `mae`.
+- **Por qué:**
+  - En un problema dominado en un ~75–80 % por vuelos puntuales, optimizar solo `MAE` incentiva predicciones conservadoras pegadas a `0` que ignoran las grandes disrupciones. **RMSE** castiga cuadráticamente los casos atípicos de la cola —el caos aéreo que más perjudica al pasajero y donde más pueden aportar las probabilidades de causa de `I1`—, mientras que **MedAE** vigila de forma robusta el error típico en el centro sin contaminarse por valores extremos.
+  - `ArrDelay` vale cero o es negativo en vuelos puntuales o adelantados: dividir por $|y|$ en `MAPE` explota ([S04]). Se conserva la clave con `NaN` y solo se calcula si todos los valores son estrictamente positivos.
+  - Con intervalos semiabiertos $[a, b)$, el corte en `15.0` coincide con `ArrDel15` de BTS y la suma de los cinco tramos cuadra con el total; submuestrear los gráficos a `20.000` puntos e iterar el *bootstrap* vector a vector protege el límite de `8 GiB` de RAM.
+- **Cómo se comprueba:** 8 pruebas en `tests/regression/test_metrics.py`, incluyendo un caso sintético con 9 vuelos centrales y 1 atípico severo que verifica cómo `MedAE` retiene el centro (`2 min`) mientras `RMSE` captura la cola (`> 63 min`).
+- **Coste si es un error:** `RMSE` es más sensible a retrasos extremos aislados (p. ej. averías de muchas horas impredecibles a $T - 4\text{ h}$); leerlo siempre en pareja con `MedAE` y con la tabla de 5 tramos evita elegir un modelo inestable por un único valor extremo.
+
 ---
 
 ## Hallazgos

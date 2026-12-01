@@ -160,7 +160,7 @@ notebooks/
 - [x] **Paso 5 (Documentación):**
   - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) fijando el protocolo de ventanas crecientes con separación mínima de 1 día para todos los experimentos de regresión e integración (`R1`, `R2`, `I1`).
   - Actualizar [`docs/ESTADO.md`](ESTADO.md) anotando el divisor temporal listo para `R1–R2`.
-- [ ] **Paso 6 (Commit sugerido):** `feat: ventanas temporales crecientes con separacion para regresion`.
+- [x] **Paso 6 (Commit sugerido):** `feat: ventanas temporales crecientes con separacion para regresion`.
 
 ---
 
@@ -172,23 +172,24 @@ notebooks/
 - Consume: `config.TARGET_MAE`.
 - Produce:
   - En `src/evaluation.py`:
-    - `regression_metrics(y_true, y_pred) -> dict` con `mae`, `rmse`, `r2`, `median_ae`, `mean_error` (sesgo $\text{pred} - \text{real}$), `mape` (`np.nan` si $(y_{\text{true}} \le 0).\text{any}()$, acorde a [PLAN.md · R3](PLAN.md#r3--métricas-y-cola-larga)) y `meets_target`.
+    - `regression_metrics(y_true, y_pred) -> dict` encabezado por **`rmse` (métrica principal: detección y penalización de casos atípicos)** y **`median_ae` / MedAE (métrica secundaria: centro robusto)**, seguidos de `mae`, `r2`, `mean_error` (sesgo $\text{pred} - \text{real}$), `mape` (`np.nan` si $(y_{\text{true}} \le 0).\text{any}()$, acorde a [PLAN.md · R3](PLAN.md#r3--métricas-y-cola-larga)) y `meets_target`.
     - `plot_predicted_vs_actual(y_true, y_pred, title=..., save_path=None)` (título neutro respecto al target, submuestreo/alpha seguro para millones de filas y línea $y = x$).
-    - `plot_residuals(y_true, y_pred, title=..., save_path=None)` (histograma de residuos + dispersión frente al valor real/predicho con referencia en 0).
+    - `plot_residuals(y_true, y_pred, title=..., save_path=None)` (histograma de residuos + dispersión frente al valor real con referencia en 0).
   - En `src/regression/metrics.py`:
+    - `PRIMARY_METRIC = "rmse"`, `SECONDARY_METRIC = "median_ae"`.
     - `DELAY_BINS`: `("<0_early", -inf, 0)`, `("0_15_ontime", 0, 15)`, `("15_60_moderate", 15, 60)`, `("60_180_severe", 60, 180)`, `("180_plus_extreme", 180, inf)`.
-    - `metrics_by_delay_bin(y_true, y_pred) -> pd.DataFrame` (soporte, proporción, MAE, RMSE y sesgo medio por tramo).
+    - `metrics_by_delay_bin(y_true, y_pred) -> pd.DataFrame` (soporte, proporción, RMSE, MedAE, MAE y sesgo medio por tramo).
     - `paired_block_comparison(scores_ref: Mapping[str, float], scores_new: Mapping[str, float]) -> dict` ($\Delta_k = \text{score}_{\text{new}, k} - \text{score}_{\text{ref}, k}$ por bloque, media, desviación estándar y número de bloques donde mejora).
-    - `bootstrap_mae_ci(y_true, y_pred, n_boot: int = 500, seed: int = 42) -> tuple[float, float]`.
+    - `bootstrap_metric_ci(y_true, y_pred, *, metric="rmse", n_boot: int = 500, seed: int = 42) -> tuple[float, float]` (soporta `"rmse"`, `"median_ae"` y `"mae"`).
 
-- [ ] **Paso 1:** escribir `test_metrics.py` comprobando valores exactos de MAE/RMSE/$R^2$, `mape = nan` cuando hay ceros o adelantos negativos, conteos y errores por cada uno de los 5 tramos de `R3`, cálculo de $\Delta_k$ por bloque y guardado de las dos figuras en `tempfile` (con backend `Agg`).
-- [ ] **Paso 2:** correr `uv run python -m unittest tests.regression.test_metrics -v` (FAIL con `NotImplementedError`).
-- [ ] **Paso 3:** implementar las funciones en `src/evaluation.py` y `src/regression/metrics.py`.
-- [ ] **Paso 4:** pasar las pruebas unitarias.
-- [ ] **Paso 5 (Documentación):**
-  - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R3` pasa a `◐` («Métricas, tramos y gráficas implementadas y probadas; falta ejecutarlas sobre los splits congelados en `05_regression`») y actualizar el hallazgo abierto `C1, R3` de `src/evaluation.py` indicando que la mitad de regresión ya está implementada.
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) documentando la exclusión de MAPE sobre `ArrDelay` por presencia de ceros/negativos y la definición cerrada de los 5 tramos de evaluación de cola larga.
-- [ ] **Paso 6 (Commit sugerido):** `feat: metricas de regresion, tramos de cola larga y comparacion por bloques`.
+- [x] **Paso 1:** escribir `test_metrics.py` comprobando jerarquía `rmse` (atípicos) + `median_ae` (centro), `mape = nan` cuando hay ceros o adelantos negativos, conteos y errores por cada uno de los 5 tramos de `R3`, cálculo de $\Delta_k$ por bloque y guardado de las dos figuras en `tempfile` (con backend `Agg`).
+- [x] **Paso 2:** correr `uv run python -m unittest tests.regression.test_metrics -v` (FAIL).
+- [x] **Paso 3:** implementar las funciones en `src/evaluation.py` y `src/regression/metrics.py`.
+- [x] **Paso 4:** pasar las pruebas unitarias.
+- [x] **Paso 5 (Documentación):**
+  - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R3` pasa a `◐` y actualizar el hallazgo abierto `C1, R3` de `src/evaluation.py` indicando que la mitad de regresión ya está implementada.
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) (`D8`) documentando la elección de **RMSE** como métrica principal (casos atípicos), **MedAE** como secundaria (centro), la exclusión de MAPE sobre `ArrDelay` y los 5 tramos de cola larga.
+- [ ] **Paso 6 (Commit sugerido):** `feat: metricas de regresion (RMSE principal, MedAE secundaria), tramos y comparacion por bloques`.
 
 ---
 
@@ -224,9 +225,9 @@ notebooks/
   - `class ConstantDelayRegressor(BaseEstimator, RegressorMixin)` (`value: float = 0.0` para «llega a su hora»).
   - `class ColumnRuleRegressor(BaseEstimator, RegressorMixin)` (`column: str = "recent_delay_median"`, `fallback_strategy: str = "zero"` — predice directamente el valor de la columna de `P6`, imputando eventuales nulos con la mediana aprendida en `train`).
   - `build_baselines(split_info: LoadedSplit, *, recent_delay_col: str = "recent_delay_median") -> tuple[dict[str, BaseEstimator], list[str]]` — devuelve los baselines ejecutables sobre las columnas presentes (`zero`, `train_median`, `train_mean`, `distance_linear` si existe `Distance`, y `recent_delay_rule` si existe `recent_delay_col`) más la lista de avisos de baselines omitidos por columnas aún pendientes de FE (`P6`).
-  - `evaluate_models_cv(models: Mapping[str, BaseEstimator], split_info: LoadedSplit, splitter: ExpandingTemporalSplitter) -> tuple[pd.DataFrame, pd.DataFrame]` — devuelve `(summary_df, per_block_df)` con MAE, RMSE, $R^2$, brecha `train_mae - val_mae` y segundos por bloque.
+  - `evaluate_models_cv(models: Mapping[str, BaseEstimator], split_info: LoadedSplit, splitter: ExpandingTemporalSplitter) -> tuple[pd.DataFrame, pd.DataFrame]` — devuelve `(summary_df, per_block_df)` ordenados por **RMSE** (principal) y reportando **MedAE** (`median_ae`, secundaria), MAE, $R^2$, brecha `train_rmse - val_rmse` y segundos por bloque.
 
-- [ ] **Paso 1:** escribir `test_baselines.py` verificando: (1) los 4 baselines corren y producen métricas por bloque cuando `recent_delay_median` está en el Parquet; (2) si `recent_delay_median` aún no existe (Parquet limpio sin FE), corren los demás y se devuelve el aviso explícito de dependencia con `P6` sin lanzar excepción; (3) `train_median` alcanza MAE menor o igual en `train` que cualquier otra constante.
+- [ ] **Paso 1:** escribir `test_baselines.py` verificando: (1) los 4 baselines corren y producen métricas por bloque cuando `recent_delay_median` está en el Parquet; (2) si `recent_delay_median` aún no existe (Parquet limpio sin FE), corren los demás y se devuelve el aviso explícito de dependencia con `P6` sin lanzar excepción; (3) `train_mean` alcanza el menor **RMSE** in-sample entre constantes y `train_median` alcanza el menor error absoluto central (**MAE / MedAE**).
 - [ ] **Paso 2:** correr `uv run python -m unittest tests.regression.test_baselines -v` (FAIL).
 - [ ] **Paso 3:** implementar `baselines.py` y `evaluate.py`.
 - [ ] **Paso 4:** pasar las pruebas.
@@ -249,9 +250,9 @@ notebooks/
     - `ridge`, `lasso`, `elastic_net` (con escalado),
     - `decision_tree` (`DecisionTreeRegressor`),
     - `random_forest` (`RandomForestRegressor`, `n_jobs` acotado para respetar los `8 GiB` de RAM),
-    - `lightgbm` (`LGBMRegressor`, `objective="regression_l1"` por alineación con MAE y variante L2).
+    - `lightgbm` (`LGBMRegressor`, `objective="regression"` L2 alineado con **RMSE** como métrica principal y variante `regression_l1` para contrastar el centro / **MedAE**).
   - `fit_boosting_with_chronological_early_stopping(...)` — dentro de cada bloque de entrenamiento separa el último tramo cronológico interno (p. ej. 10–15 % final de ese `train_idx`, con `gap_days >= 1`) para parada temprana sin tocar `val_idx` ([PLAN.md · R2 / S06](PLAN.md#r2--modelos)).
-  - `tune_candidate_cv(name, pipeline_factory, param_distributions, split_info, splitter, n_iter=10, seed=42) -> TuningResult` — búsqueda aleatoria reproducible sobre exactamente los mismos bloques temporales, eligiendo por MAE medio y reportando estabilidad entre bloques ($\sigma_{\text{MAE}}$), diferencias $\Delta_k$ entre los dos mejores candidatos y tiempo total.
+  - `tune_candidate_cv(name, pipeline_factory, param_distributions, split_info, splitter, n_iter=10, seed=42) -> TuningResult` — búsqueda aleatoria reproducible sobre exactamente los mismos bloques temporales, eligiendo por **RMSE** medio (con **MedAE** como criterio secundario de control del centro) y reportando estabilidad entre bloques ($\sigma_{\text{RMSE}}$), diferencias $\Delta_k$ entre los dos mejores candidatos y tiempo total.
 
 - [ ] **Paso 1:** escribir `test_models.py` verificando sobre un Parquet sintético pequeño que todas las familias de `R2` entrenan, predicen sin fuga, que la parada temprana interna de LightGBM nunca consulta índices de `val_idx`, y que `tune_candidate_cv` es determinista con `RANDOM_STATE = 42`.
 - [ ] **Paso 2:** correr `uv run python -m unittest tests.regression.test_models -v` (FAIL).
@@ -259,7 +260,7 @@ notebooks/
 - [ ] **Paso 4:** pasar las pruebas en `< 4 s`.
 - [ ] **Paso 5 (Documentación):**
   - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R2` pasa a `◐` («Catálogo de modelos y búsqueda temporal con parada temprana sin fuga implementados; falta ejecutar sobre splits congelados»).
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) registrando la elección de pérdida L1 (`regression_l1`) frente a L2 en LightGBM para optimizar MAE en presencia de cola larga, el descarte por defecto de `SVR` si no escala y el protocolo de parada temprana interna cronológica.
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) registrando el contraste L2 vs. L1 en LightGBM bajo el par `RMSE` (atípicos) + `MedAE` (centro), el descarte por defecto de `SVR` si no escala y el protocolo de parada temprana interna cronológica.
 - [ ] **Paso 6 (Commit sugerido):** `model: catalogo de modelos R2 y busqueda temporal con parada temprana`.
 
 ---
@@ -271,9 +272,9 @@ notebooks/
 **Interfaces:**
 - Consume: Tasks 1–6.
 - Produce:
-  - `residuals_by_group(y_true, y_pred, group_series: pd.Series) -> pd.DataFrame` (MAE, RMSE, mediana del residuo, sesgo medio y soporte por categoría: hora del día, aeropuerto o tamaño FAA cuando exista la columna de `B3`/`P10`).
+  - `residuals_by_group(y_true, y_pred, group_series: pd.Series) -> pd.DataFrame` (RMSE, MedAE, MAE, mediana del residuo, sesgo medio y soporte por categoría: hora del día, aeropuerto o tamaño FAA cuando exista la columna de `B3`/`P10`).
   - `plot_residuals_by_slice(df_meta: pd.DataFrame, y_true, y_pred, *, hour_col="CRSDepTime", size_col="faa_hub_size", fallback_airport_col="Origin", save_path=None)` — si `size_col` aún no está en el Parquet, grafica automáticamente los principales aeropuertos de `fallback_airport_col` anotando el fallback en el subtítulo.
-  - `chronological_learning_curve(pipeline_factory, split_info: LoadedSplit, val_split: LoadedSplit, fractions=(0.2, 0.4, 0.6, 0.8, 1.0)) -> pd.DataFrame` — entrena con fracciones cronológicas crecientes (las más recientes hasta el corte de `train`, o prefijos crecientes) y mide brecha `train_mae` vs. `val_mae` (`R4`).
+  - `chronological_learning_curve(pipeline_factory, split_info: LoadedSplit, val_split: LoadedSplit, fractions=(0.2, 0.4, 0.6, 0.8, 1.0)) -> pd.DataFrame` — entrena con fracciones cronológicas crecientes y mide brecha `train` vs. `val` en **RMSE** y **MedAE** (`R4`).
   - `extract_linear_coefficients(fitted_pipeline, top_n: int = 25) -> pd.DataFrame` (coeficientes de `Ridge`/`Lasso` y conteo de variables anuladas exactamente a `0` por `Lasso`, `I4`).
   - `extract_tree_importances(fitted_pipeline, top_n: int = 25) -> pd.DataFrame` (importancia por reducción de impureza en bosque/boosting, `I4`).
 
@@ -298,7 +299,7 @@ notebooks/
   - `ProbabilityMode = Literal["none", "binary_only", "all_causes"]`.
   - `load_and_validate_oof(oof_path: Path, key_cols: Sequence[str], *, ontime_col: str = "prob_OnTime", sum_tol: float = 1e-3) -> pd.DataFrame` — verifica clave sin duplicados, valores en $[0, 1]$, suma de probabilidades $\approx 1$ en filas con cobertura OOF y calcula `prob_delay_binary = 1.0 - df[ontime_col]`. Funciona igual con 6 o con 8 clases.
   - `attach_oof_probabilities(split_info: LoadedSplit, oof_df: pd.DataFrame, mode: ProbabilityMode) -> tuple[LoadedSplit, dict]` — une por `key_cols` (`validate="one_to_one"`), recorta de forma trazable las filas del periodo inicial sin cobertura OOF y devuelve cuántas filas quedaron dentro y cuántas corresponden al calentamiento inicial.
-  - `compare_with_and_without_oof(model_builder, split_info: LoadedSplit, oof_df: pd.DataFrame, splitter: ExpandingTemporalSplitter) -> pd.DataFrame` — evalúa sobre **exactamente las mismas filas y bloques con cobertura OOF** las tres variantes de [PLAN.md · I1](PLAN.md#i1--regresor-con-y-sin-probabilidades) (`none`, `binary_only`, `all_causes`) devolviendo $\Delta_k$ bloque a bloque, media, dispersión y bloques ganados; opcionalmente añade `none_full_train` para medir si perder el bloque inicial compensa o penaliza.
+  - `compare_with_and_without_oof(model_builder, split_info: LoadedSplit, oof_df: pd.DataFrame, splitter: ExpandingTemporalSplitter) -> pd.DataFrame` — evalúa sobre **exactamente las mismas filas y bloques con cobertura OOF** las tres variantes de [PLAN.md · I1](PLAN.md#i1--regresor-con-y-sin-probabilidades) (`none`, `binary_only`, `all_causes`) devolviendo $\Delta_k$ bloque a bloque en **RMSE** (atípicos) y **MedAE** (centro), media, dispersión y bloques ganados; opcionalmente añade `none_full_train` para medir si perder el bloque inicial compensa o penaliza.
 
 - [ ] **Paso 1:** escribir en `fakes.py` un generador de `oof_probs.parquet` sintético (de 6 y de 8 clases, con bloque inicial en `NaN`/ausente) y en `test_hierarchical.py` pruebas para: unión exacta por clave aunque el orden de filas esté barajado, fallo ante claves duplicadas o probabilidades que no sumen 1, alineación idéntica de muestras entre las 3 variantes y tabla $\Delta_k$ completa.
 - [ ] **Paso 2:** correr `uv run python -m unittest tests.regression.test_hierarchical -v` (FAIL).
@@ -318,7 +319,7 @@ notebooks/
 **Estructura narrativa obligatoria del cuaderno** (cada celda de código seguida de su celda Markdown con *expectativa $\rightarrow$ diagnóstico $\rightarrow$ decisión*):
 1. **Inspección del contrato recibido:** verificación de `splits/train.parquet` y `val.parquet` (`test.parquet` ni siquiera se carga en `05_regression.ipynb`), columnas presentes vs. pendientes de FE, resumen de bloques temporales y distribución/cola de `ArrDelay`.
 2. **`R1` · Baselines:** fijación escrita del criterio de éxito antes de medir y tabla por bloques (`0`, mediana, media y ventana reciente cuando esté `P6`).
-3. **`R2` · Modelos candidatos y optimización:** comparación de familias en los mismos bloques, selección razonada por MAE y estabilidad $\Delta_k$, y contraste de la variante opcional `sign(y)·log1p(|y|)`.
+3. **`R2` · Modelos candidatos y optimización:** comparación de familias en los mismos bloques, selección razonada por **RMSE** (controlando **MedAE** en el centro y estabilidad $\Delta_k$), y contraste de la variante opcional `sign(y)·log1p(|y|)`.
 4. **`R3` · Cola larga y métricas por tramos:** análisis detallado en los 5 tramos de retraso real.
 5. **`R4` · Residuos y capacidad:** gráficos de residuos (predicción, hora, tamaño FAA / aeropuerto) y curva de aprendizaje cronológica.
 6. **`I4` · Interpretación:** coeficientes regularizados (`Ridge`/`Lasso`) e importancias en árboles, explicando qué variables aportan y cuáles descarta `Lasso`.
