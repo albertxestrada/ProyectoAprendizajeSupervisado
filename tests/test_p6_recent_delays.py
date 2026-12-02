@@ -64,6 +64,22 @@ class P6RecentDelaysTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "recent_flight_count"], 0)
         self.assertTrue(math.isnan(result.loc[0, "recent_delay_median"]))
         self.assertTrue(math.isnan(result.loc[0, "recent_delay_rate"]))
+        self.assertEqual(result.loc[0, "recent_delay_was_missing"], 1)   # D20
+
+    def test_missing_flag_follows_the_window(self):
+        """D20: el indicador vale 1 exactamente cuando la mediana queda vacia."""
+        frame = flights([
+            ("AA", "ATL", "DFW", "2024-07-01T16:00Z", 5, 0),     # objetivo con ventana
+            ("AA", "ORD", "ATL", "2024-07-01T10:30Z", 20, 0),
+        ])
+        result = recent_delays(frame)
+        self.assertEqual(result.loc[0, "recent_delay_was_missing"], 0)
+        self.assertEqual(result.loc[1, "recent_delay_was_missing"], 1)   # ORD sin llegadas
+        pd.testing.assert_series_equal(
+            result["recent_delay_was_missing"].astype(bool),
+            result["recent_delay_median"].isna(),
+            check_names=False,
+        )
 
     def test_nothing_after_cutoff_changes_the_feature(self):
         """«Hecho cuando» de P6: alterar lo que ocurre tras el corte no cambia nada."""
@@ -79,7 +95,7 @@ class P6RecentDelaysTests(unittest.TestCase):
         altered.loc[2, "ArrDelay"] = 500                           # sigue sin llegar en T
         altered.loc[3, ["ArrDelay", "Cancelled"]] = [300, 0]       # el cancelado llega tarde
         altered.loc[4, ["ArrDelay", "Cancelled"]] = [-30, 1]       # vuelo futuro
-        cols = ["recent_flight_count", "recent_delay_median", "recent_delay_rate"]
+        cols = ["recent_flight_count", "recent_delay_median", "recent_delay_rate", "recent_delay_was_missing"]
         expected = recent_delays(base).loc[0, cols]
         got = recent_delays(altered).loc[0, cols]
         pd.testing.assert_series_equal(expected, got)
@@ -104,7 +120,7 @@ class P6RecentDelaysTests(unittest.TestCase):
         frame["FlightDate"] = "2024-07-01"
         frame["CRSDepTime"] = 1200
         result = apply_all_features(frame)
-        for col in ("recent_delay_median", "recent_delay_rate", "recent_flight_count"):
+        for col in ("recent_delay_median", "recent_delay_rate", "recent_flight_count", "recent_delay_was_missing"):
             self.assertIn(col, result.columns)
 
 
