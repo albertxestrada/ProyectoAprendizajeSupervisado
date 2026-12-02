@@ -203,15 +203,28 @@ Para regenerarlos desde los crudos, en vez de bajarlos:
 Qué deja:
 
 ```text
-data/processed/splits/train_AAAA-MM.parquet    12 meses, feb-2024 a ene-2025: claves, etiquetas y las 109 variables de X
-data/processed/splits/test_AAAA-MM.parquet     12 meses, feb-2025 a ene-2026: no se mira hasta la evaluación final (D13)
+data/processed/splits/desarrollo_AAAA-MM.parquet  12 meses, feb-2024 a ene-2025: los cuatro cortes y el entrenamiento final
+data/processed/splits/test_AAAA-MM.parquet        12 meses, feb-2025 a ene-2026: no se mira hasta la evaluación final (D13)
 results/quality_report.md                      decisión por mes y las ocho dimensiones de calidad
 results/tables/p14_scorecard.csv               cada regla, mes a mes
 results/decision_log.csv                       cuántas filas quita cada paso y por qué
 results/run_manifest.json                      commit, versión de datos, parámetros, entorno y SHA-256 de entradas y salidas
 ```
 
-Para entrenar, los cortes salen de `src.preprocessing` (`temporal_folds()`, `split_fold()`, `cv_splits()`) y el preprocesado de `src.pipeline.build_pipeline(modelo)`, que se ajusta solo con el train de cada corte ([D13](docs/DECISIONES.md#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test), [D14](docs/DECISIONES.md#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train)).
+Cada archivo lleva claves, etiquetas y las 109 variables de X. **El año de desarrollo no es un entrenamiento:** contiene los meses de validación y los días de pausa de los cuatro cortes ([D13](docs/DECISIONES.md#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test)). Se lee así:
+
+```python
+from src.dataset import load_fold, load_frozen
+from src.preprocessing import cv_splits
+from src.pipeline import build_pipeline
+
+train, val = load_fold("corte_2")                  # entrena feb → 29-jun-2024, valida julio; sin el día de pausa
+dev = load_frozen("desarrollo")                    # el año entero, para búsquedas con cv=
+cv = cv_splits(dev["FlightDate"])                  # los cuatro cortes como índices
+train, test = load_fold("final", abrir_test=True)  # solo para la evaluación final, una vez
+```
+
+`load_fold` lee solo los meses que necesita el corte (el 1, feb–abr), y `columns=[...]` limita las columnas. Si falta un mes, las dos funciones fallan en vez de cambiar los cortes en silencio. El preprocesado es `build_pipeline(modelo)`, que se ajusta solo con el entrenamiento de cada corte ([D14](docs/DECISIONES.md#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train)).
 
 ### 3. Pruebas ◐
 
