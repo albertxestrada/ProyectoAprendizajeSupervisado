@@ -67,8 +67,8 @@ class RouteFeatureTests(unittest.TestCase):
         flights = pd.DataFrame({"Origin": ["ATL", "LGA"], "Dest": ["BNA", "ACY"]})
         out = add_airport_size(add_flight_bearing(flights))
         self.assertFalse(out["flight_bearing"].isna().any())
-        self.assertEqual(out["faa_size_origin"].tolist(), [3.0, 3.0])
-        self.assertEqual(out.loc[1, "faa_size_dest"], 0.0)
+        self.assertEqual(out["faa_size_dest"].tolist(), [3.0, 0.0])   # BNA large, ACY nonhub
+        self.assertNotIn("faa_size_origin", out.columns)              # D17
 
     def test_unknown_airport_is_nan(self):
         out = add_airport_size(add_flight_bearing(pd.DataFrame({"Origin": ["ATL"], "Dest": ["???"]})))

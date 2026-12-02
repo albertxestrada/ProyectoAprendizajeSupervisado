@@ -2,6 +2,7 @@ import unittest
 
 import pandas as pd
 
+from config import CLASSIFICATION_LABELS
 from src.feature_engineering import compute_bearing
 from src.preprocessing import (
     build_classification_label,
@@ -136,6 +137,43 @@ class P3PreprocessingTests(unittest.TestCase):
         })
         result = build_classification_label(frame)
         self.assertEqual(result.loc[0, "delay_label"], "Delay_Carrier")
+        self.assertEqual(result.loc[0, "cause_label_original"], "Delay_Carrier")
+
+    def test_security_is_merged_into_carrier(self):
+        """D18: cinco clases; la causa original queda para auditar."""
+        self.assertNotIn("Delay_Security", CLASSIFICATION_LABELS)
+        self.assertEqual(len(CLASSIFICATION_LABELS), 5)
+        frame = pd.DataFrame({
+            "ArrDelay": [40, 40, 5],
+            "CarrierDelay": [0, 0, 0],
+            "WeatherDelay": [0, 0, 0],
+            "NASDelay": [10, 30, 0],
+            "SecurityDelay": [30, 10, 0],
+            "LateAircraftDelay": [0, 0, 0],
+        })
+        result = build_classification_label(frame)
+        self.assertEqual(result["delay_label"].tolist(), ["Delay_Carrier", "Delay_NAS", "OnTime"])
+        self.assertEqual(result.loc[0, "cause_label"], "Delay_Carrier")
+        self.assertEqual(result.loc[0, "cause_label_original"], "Delay_Security")
+        self.assertTrue(pd.isna(result.loc[2, "cause_label_original"]))
+        audit = result.attrs["label_audit"]
+        self.assertEqual(audit["merged_rows"], {"Delay_Security->Delay_Carrier": 1})
+        self.assertEqual(audit["class_frequencies"], {"Delay_Carrier": 1, "Delay_NAS": 1, "OnTime": 1})
+
+    def test_cause_ties_ignore_merged_classes(self):
+        """A09: un empate Carrier = Security no cuenta como empate de clase."""
+        from auditorias.audit_p4_p5 import cause_ties
+
+        frame = pd.DataFrame({
+            "ArrDelay": [40, 40, 40, 40, 5],
+            "CarrierDelay": [20, 20, 0, 40, 0],
+            "WeatherDelay": [20, 0, 40, 0, 0],
+            "NASDelay": [0, 0, 0, 0, 0],
+            "SecurityDelay": [0, 20, 0, 0, 0],
+            "LateAircraftDelay": [0, 0, 0, 0, 0],
+        })
+        ties = cause_ties(build_classification_label(frame))
+        self.assertEqual(ties, {"causa_valida_rows": 4, "empate_causa_rows": 2, "empate_clase_rows": 1})
 
     def test_binary_delay_is_na_without_arrival(self):
         frame = pd.DataFrame({

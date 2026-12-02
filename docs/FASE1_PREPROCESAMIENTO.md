@@ -134,9 +134,10 @@ Las pruebas están en [tests/test_p4_timezone.py](../tests/test_p4_timezone.py).
 
 La auditoría sobre los datos reales se corre con `python -m auditorias.audit_p4_p5`
 y deja el resumen en [results/p4_p5_audit.md](../results/p4_p5_audit.md).
-Sobre los 23 meses locales (13,5 M de vuelos) no hay aeropuertos sin zona, y
-`CRSArr_utc − CRSDep_utc` coincide con `CRSElapsedTime` de BTS en el 99,993 %
-de los vuelos (H6 en [DECISIONES.md](DECISIONES.md)). La muestra de 20 vuelos
+Sobre los 24 meses (14,1 M de vuelos) no hay aeropuertos sin zona,
+`CRSArr_utc − CRSDep_utc` coincide con `CRSElapsedTime` de BTS en el 99,994 %
+de los vuelos y 86 tienen una duración imposible (D24) (H6 en
+[DECISIONES.md](DECISIONES.md)). La muestra de 20 vuelos
 está en `results/tables/p4_utc_sample_20.csv`, pendiente de firma.
 
 ## P5 - Etiquetas
@@ -160,7 +161,9 @@ La causa dominante es la columna BTS con más minutos entre:
 4. `SecurityDelay`
 5. `LateAircraftDelay`
 
-El orden anterior también fija el empate. Los vuelos cancelados se ponen en
+El orden anterior también fija el empate. Hay empate en el 0,67 % de los
+retrasos con causa, y en casi todos las causas empatadas son de clases
+distintas (H6). Los vuelos cancelados se ponen en
 cuarentena. Los vuelos retrasados sin causa positiva también se ponen en
 cuarentena en vez de inventar una causa.
 
@@ -330,14 +333,15 @@ La partición del PLAN (D13):
 
 | Corte | Entrena | Valida |
 |---|---|---|
-| 1 | 1-feb → 30-mar-2024 | abr-2024 |
-| 2 | 1-feb → 29-jun-2024 | jul-2024 |
-| 3 | 1-feb → 29-sep-2024 | oct-2024 |
-| 4 | 1-feb → 30-dic-2024 | ene-2025 |
-| Final | 1-feb-2024 → 30-ene-2025 | test: 1-feb-2025 → 31-ene-2026 |
+| 1 | 1-feb → 29-mar-2024 | abr-2024 |
+| 2 | 1-feb → 28-jun-2024 | jul-2024 |
+| 3 | 1-feb → 28-sep-2024 | oct-2024 |
+| 4 | 1-feb → 29-dic-2024 | ene-2025 |
+| Final | 1-feb-2024 → 29-ene-2025 | test: 1-feb-2025 → 31-ene-2026 |
 
-Hay un día de pausa antes de cada evaluación, para que ninguna etiqueta de
-entrenamiento dependa de lo que pasa en el periodo evaluado. Las fechas están en
+Hay dos días de pausa antes de cada evaluación (D26), para que ninguna etiqueta de
+entrenamiento se conozca después del primer momento de predicción del periodo evaluado.
+Con uno, un vuelo del corte 2 lo incumplía; `audit_p12` lo comprueba en UTC (H27). Las fechas están en
 [config.py](../config.py). `temporal_folds()` deriva los cortes y falla si algo
 se solapa; `split_fold()` parte un corte y `cv_splits()` da los índices para el
 `cv=` de scikit-learn. Filas y prevalencia de cada corte en H17

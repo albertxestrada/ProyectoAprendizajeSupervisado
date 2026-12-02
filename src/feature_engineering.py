@@ -52,17 +52,18 @@ def add_flight_bearing(df: pd.DataFrame) -> pd.DataFrame:
 
 def add_airport_size(df: pd.DataFrame) -> pd.DataFrame:
     """
-    Tamaño FAA de origen y destino (P10), ordinal: nonhub 0, small 1, medium 2, large 3.
+    Tamaño FAA del destino (P10), ordinal: nonhub 0, small 1, medium 2, large 3.
 
     Sale de airports.csv (faa_size, D12): categoria fija, calculada con el
     primer año de datos, dentro de train. NaN si el aeropuerto no esta en la tabla.
+    El del origen no se calcula (D17): con los 20 hubs de datos-v2 es siempre
+    large. Si la poblacion se amplia (datos-v3), vuelve aqui y a FEATURE_AVAILABILITY.
 
     Returns:
-        DataFrame con 'faa_size_origin' y 'faa_size_dest'.
+        DataFrame con 'faa_size_dest'.
     """
     size = load_airports()["faa_size"].map(FAA_SIZE_ORDINAL)
     out = df.copy()
-    out["faa_size_origin"] = out["Origin"].map(size).astype("float64")
     out["faa_size_dest"] = out["Dest"].map(size).astype("float64")
     return out
 
@@ -260,7 +261,8 @@ def add_scheduled_congestion(
     return out
 
 
-RECENT_DELAY_FEATURES = ["recent_delay_median", "recent_delay_rate", "recent_flight_count"]
+RECENT_DELAY_FEATURES = ["recent_delay_median", "recent_delay_rate", "recent_flight_count",
+                         "recent_delay_was_missing"]
 
 _NS_PER_MIN = 60_000_000_000
 _NOT_ARRIVED = np.iinfo("int64").max
@@ -339,7 +341,9 @@ def recent_delays(
     Returns:
         df con recent_delay_median, recent_delay_rate (proporcion >= 15 min) y
         recent_flight_count. Sin vuelos en la ventana: count 0 y mediana y
-        proporcion NaN (no 0, que significaria «todos a tiempo»).
+        proporcion NaN (no 0, que significaria «todos a tiempo»), y
+        recent_delay_was_missing = 1 (D20). P13 imputa la mediana con train; el
+        indicador evita que un modelo lea ese valor imputado como un dato real.
     """
     arrivals = df if arrivals is None else arrivals
     missing = sorted({"Reporting_Airline", "Origin", cutoff_col} - set(df.columns))
@@ -385,6 +389,7 @@ def recent_delays(
     out["recent_delay_median"] = medians
     out["recent_delay_rate"] = rates
     out["recent_flight_count"] = counts
+    out["recent_delay_was_missing"] = (counts == 0).astype("int64")
     return out
 
 
