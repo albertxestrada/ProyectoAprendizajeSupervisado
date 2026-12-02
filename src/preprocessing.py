@@ -30,7 +30,6 @@ from config import (
     PREDICTION_HORIZON_H,
     FINAL_TRAIN_END,
     SPLIT_GAP_DAYS,
-    SPLITS_DIR,
     TEST_END,
     TEST_START,
     TRAIN_START,
@@ -789,10 +788,3 @@ def cv_splits(dates: pd.Series) -> list[tuple[np.ndarray, np.ndarray]]:
         val = np.flatnonzero(d.between(f["eval_start"], f["eval_end"]).to_numpy())
         out.append((train, val))
     return out
-
-
-def save_splits(splits: dict[str, pd.DataFrame]) -> None:
-    """Guarda cada conjunto en data/processed/splits/{nombre}.parquet (P14)."""
-    SPLITS_DIR.mkdir(parents=True, exist_ok=True)
-    for name, part in splits.items():
-        part.to_parquet(SPLITS_DIR / f"{name}.parquet", index=False)

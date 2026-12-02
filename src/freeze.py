@@ -7,8 +7,10 @@ Uso, desde la raíz:
 
 Mes a mes: construye la tabla con src.dataset (P4–P10, con los meses vecinos),
 la evalúa con src.quality, y si el lote no está en CUARENTENA la escribe en
-{dest}/{train|test}_{AAAA-MM}.parquet. Los meses del año de entrenamiento
-(TRAIN_START a EDA_END) son train; los de TEST_START a TEST_END, test.
+{dest}/{desarrollo|test}_{AAAA-MM}.parquet. Los meses del año de desarrollo
+(TRAIN_START a EDA_END: los cuatro cortes y el entrenamiento final) son
+desarrollo; los de TEST_START a TEST_END, test. Se leen con src.dataset.load_frozen()
+y load_fold().
 Escribe además:
     results/quality_report.md      decisión por lote y las ocho dimensiones
     results/tables/p14_scorecard.csv
@@ -48,12 +50,12 @@ def months_between(start: str, end: str) -> list[str]:
 
 
 def split_of(month: str) -> str | None:
-    """train si el mes cae en el año de entrenamiento, test si en el test; None si en ninguno."""
+    """desarrollo si el mes cae en el año de desarrollo, test si en el test; None si en ninguno."""
     first = pd.Period(month, freq="M").start_time
     if pd.Timestamp(config.TRAIN_START) <= first <= pd.Timestamp(config.EDA_END):
-        return "train"
+        return config.DEV_SPLIT
     if pd.Timestamp(config.TEST_START) <= first <= pd.Timestamp(config.TEST_END):
-        return "test"
+        return config.TEST_SPLIT
     return None
 
 

@@ -39,6 +39,11 @@ SPLIT_GAP_DAYS = 1
 FINAL_TRAIN_END = "2025-01-30"   # modelo final: los doce meses, menos el dia de pausa
 TEST_START = "2025-02-01"        # test: una sola vez, al final
 TEST_END = "2026-01-31"
+# Nombres de los Parquet congelados (P14), {conjunto}_{AAAA-MM}.parquet. El año de
+# desarrollo (TRAIN_START a EDA_END) contiene los cuatro cortes, sus meses de
+# validacion y los dias de pausa: se parte con split_fold(), nunca se usa entero.
+DEV_SPLIT = "desarrollo"
+TEST_SPLIT = "test"
 
 # P13: los niveles de una categoria con menos de esta fraccion de las filas de
 # entrenamiento se agrupan en «otros» (OneHotEncoder(min_frequency=...), D14).
