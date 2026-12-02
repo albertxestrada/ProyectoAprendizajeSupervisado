@@ -103,6 +103,29 @@ def summarize_cuts(per_cut: dict, columns=("auc_pr", "roc_auc", "log_loss", "bri
     return pd.concat([table, table.agg(["mean", "std"]).rename(index={"mean": "media", "std": "desv"})])
 
 
+def paired_cut_difference(per_cut_a: dict, per_cut_b: dict, metric: str = "auc_pr") -> pd.DataFrame:
+    """
+    Delta_k = metrica(A) - metrica(B) en cada corte (C3: comparar finalistas corte a corte, no solo en promedio).
+
+    Args:
+        per_cut_a, per_cut_b: {"corte_1": classification_metrics(...), ...} con los mismos cortes.
+        metric: columna a comparar; en log_loss y brier menor es mejor, asi que Delta < 0 favorece a A.
+
+    Returns:
+        Una fila por corte con a, b y delta, y debajo la media, la desviacion y cuantos cortes gana A
+        (delta > 0 para metricas donde mayor es mejor).
+    """
+    if list(per_cut_a) != list(per_cut_b):
+        raise ValueError(f"Los cortes no coinciden: {list(per_cut_a)} frente a {list(per_cut_b)}")
+    table = pd.DataFrame({"a": {k: v[metric] for k, v in per_cut_a.items()},
+                          "b": {k: v[metric] for k, v in per_cut_b.items()}}).astype(float)
+    table["delta"] = table["a"] - table["b"]
+    summary = pd.DataFrame({"a": table["a"].mean(), "b": table["b"].mean(), "delta": table["delta"].mean()}, index=["media"])
+    spread = pd.DataFrame({"a": table["a"].std(), "b": table["b"].std(), "delta": table["delta"].std()}, index=["desv"])
+    wins = pd.DataFrame({"a": np.nan, "b": np.nan, "delta": float((table["delta"] > 0).sum())}, index=["cortes_gana_A"])
+    return pd.concat([table, summary, spread, wins])
+
+
 def delay_average_precision_scorer(estimator, X, y) -> float:
     """
     Scorer para cv= / RandomizedSearchCV con un clasificador multiclase: AUC-PR de
@@ -158,7 +181,8 @@ def cause_metrics(y_true, proba, classes, on_time: str = ON_TIME) -> pd.DataFram
 
     Cada causa se mide contra todos los demas vuelos (puntuales y de otras causas). La
     media macro no deja que las clases grandes tapen a las pequeñas; una causa sin
-    soporte queda en NaN y no entra en la media.
+    soporte queda en NaN y no entra en la media. Precision y recall usan como causa predicha la
+    clase de mayor probabilidad (a un umbral implicito): son informativos, no criterio de eleccion.
 
     Args:
         y_true: etiquetas multiclase (OnTime y causas).
@@ -167,6 +191,7 @@ def cause_metrics(y_true, proba, classes, on_time: str = ON_TIME) -> pd.DataFram
     y = np.asarray(y_true)
     proba = np.asarray(proba, dtype=float)
     classes = list(classes)
+    predicted = np.array(classes)[np.argmax(proba, axis=1)]   # clase de mayor probabilidad, OnTime incluida
     rows = []
     for j, cause in enumerate(classes):
         if cause == on_time:
@@ -175,10 +200,14 @@ def cause_metrics(y_true, proba, classes, on_time: str = ON_TIME) -> pd.DataFram
         support = int(positive.sum())
         prevalence = support / len(y)
         ap = float(average_precision_score(positive, proba[:, j])) if 0 < support < len(y) else np.nan
+        marked = predicted == cause
         rows.append({"clase": cause, "soporte": support, "prevalencia": prevalence, "auc_pr": ap,
-                     "lift": ap / prevalence if support else np.nan})
+                     "lift": ap / prevalence if support else np.nan,
+                     "precision": float((marked & positive).sum() / marked.sum()) if marked.any() else np.nan,
+                     "recall": float((marked & positive).sum() / support) if support else np.nan})
     table = pd.DataFrame(rows).set_index("clase")
-    table.loc["media macro"] = [table["soporte"].sum(), np.nan, table["auc_pr"].mean(), table["lift"].mean()]
+    macro = table[["auc_pr", "lift", "precision", "recall"]].mean()
+    table.loc["media macro"] = [table["soporte"].sum(), np.nan, macro["auc_pr"], macro["lift"], macro["precision"], macro["recall"]]
     return table
 
 
