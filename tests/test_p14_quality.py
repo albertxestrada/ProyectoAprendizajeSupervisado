@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from config import DEV_SPLIT, FEATURE_AVAILABILITY
-from src.dataset import load_fold, load_frozen
+from config import DEV_SPLIT, FEATURE_AVAILABILITY, FLIGHT_KEY
+from src.dataset import QUARANTINE_COLUMNS, _quarantine_rows, key_conflicts, load_fold, load_frozen
 from src.freeze import _compact, _decision_rows, months_between, split_of
 from src.quality import evaluate_batch, scorecard, write_report
 
@@ -19,15 +19,18 @@ def _frame(n=200):
     frame["Reporting_Airline"], frame["Origin"], frame["Dest"] = "DL", "ATL", "BOS"
     frame["FlightDate"] = pd.Timestamp("2024-03-01")
     frame["Flight_Number_Reporting_Airline"] = np.arange(n)
+    frame["OriginAirportID"] = 10397
     frame["CRSDep_utc"] = pd.Timestamp("2024-03-01T12:00Z") + pd.to_timedelta(np.arange(n), unit="min")
     frame["CRSArr_utc"] = frame["CRSDep_utc"] + pd.Timedelta(hours=2)
     frame["binary_delay"] = pd.array(rng.random(n) < 0.2, dtype="Int8")
+    frame["ArrDelay"] = np.where(frame["binary_delay"] == 1, 30.0, -5.0)
+    frame["delay_label"] = np.where(frame["binary_delay"] == 1, "carrier", "on_time")
     return frame
 
 
 def _counts(n=200, **over):
     c = {"bts_leidos": 400, "cuarentena_hora": 0, "vuelos_hub": n + 5, "cancelados": 4, "desviados": 1,
-         "operados": n, "sin_etiqueta_multiclase": 0, "pronostico_anulado_tras_corte": 0,
+         "operados": n, "cuarentena_etiqueta": 0, "conflictos_clave_hubs": 0, "pronostico_anulado_tras_corte": 0,
          "con_metar_origen": n, "con_pronostico_origen": n, "vecino_anterior": True, "vecino_siguiente": True}
     c.update(over)
     return c
@@ -43,6 +46,31 @@ class ScorecardTests(unittest.TestCase):
         self.assertEqual(evaluate_batch(dup, _counts(), "2024-03", DEV_SPLIT, X_COLS).decision, "CUARENTENA")
         self.assertEqual(evaluate_batch(_frame(), _counts(cuarentena_hora=3), "2024-03", DEV_SPLIT, X_COLS).decision,
                          "CUARENTENA")
+
+    def test_key_conflict_is_caught_even_if_rows_differ(self):
+        """A04: misma clave de negocio, otro destino. Con la clave ampliada de antes pasaba."""
+        frame = _frame()
+        clash = frame.head(1).assign(Dest="LAS")
+        b = evaluate_batch(pd.concat([frame, clash], ignore_index=True), _counts(), "2024-03", DEV_SPLIT, X_COLS)
+        failed = {r["id"]: r["valor"] for r in b.rules if not r["ok"]}
+        self.assertEqual(failed, {"C6": 2})   # no es duplicado exacto (C3), sí conflicto de clave (C6)
+        self.assertEqual(b.decision, "CUARENTENA")
+
+    def test_missing_labels_quarantine_the_batch(self):
+        """A01: ninguna fila sin etiqueta puede quedar en splits/."""
+        frame = _frame()
+        frame.loc[3, "delay_label"] = None
+        b = evaluate_batch(frame, _counts(), "2024-03", DEV_SPLIT, X_COLS)
+        self.assertEqual(b.decision, "CUARENTENA")
+        self.assertEqual([r["valor"] for r in b.rules if r["id"] == "C7"], ["delay_label 1"])
+
+    def test_label_quarantine_count_is_absolute_and_applies_to_test(self):
+        """A01: 1 entre 300.000 no se redondea a 0, y el conteo vale también en test."""
+        b = evaluate_batch(_frame(), _counts(cuarentena_etiqueta=1, operados=300_000), "2025-11", "test", X_COLS)
+        (w7,) = [r for r in b.rules if r["id"] == "W7"]
+        self.assertEqual((w7["valor"], w7["ok"]), ("1 de 300,000", True))
+        b = evaluate_batch(_frame(), _counts(cuarentena_etiqueta=11), "2025-11", "test", X_COLS)
+        self.assertEqual(b.decision, "NOTIFICAR")   # 11 de 200 supera el 0,1 %
 
     def test_low_coverage_notifies_or_quarantines(self):
         self.assertEqual(evaluate_batch(_frame(), _counts(con_metar_origen=198), "2024-03", DEV_SPLIT, X_COLS).decision,
@@ -75,6 +103,7 @@ class ScorecardTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertIn("**CUARENTENA**", text)
             self.assertIn("8. **Representatividad.**", text)
+            self.assertIn("OriginAirportID", text)
 
 
 class FreezeHelpersTests(unittest.TestCase):
@@ -87,11 +116,23 @@ class FreezeHelpersTests(unittest.TestCase):
         self.assertEqual(len(months_between("2024-02-01", "2026-01-31")), 24)
 
     def test_decision_log_accounts_for_every_row(self):
-        c = _counts()
+        c = _counts(cuarentena_etiqueta=2)
         rows = _decision_rows("2024-03", c, "ACEPTAR")
         removed = sum(r["filas_quitadas"] for r in rows)
-        self.assertEqual(c["bts_leidos"] - removed, c["operados"])
-        self.assertIn("lote", {r["paso"] for r in _decision_rows("2024-03", c, "CUARENTENA")})
+        self.assertEqual(c["bts_leidos"] - removed, c["operados"] - 2)   # lo que queda es lo congelado
+        self.assertIn("cuarentena de etiqueta", {r["paso"] for r in rows})
+        rows = _decision_rows("2024-03", c, "CUARENTENA")
+        self.assertEqual(sum(r["filas_quitadas"] for r in rows), c["bts_leidos"])   # el lote entero sale
+
+    def test_quarantine_rows_keep_key_and_reason(self):
+        flights = pd.DataFrame({"Reporting_Airline": ["F9", "F9", "DL"], "Flight_Number_Reporting_Airline": [3237] * 3,
+                                "FlightDate": pd.Timestamp("2026-01-04"), "OriginAirportID": 12478,
+                                "Origin": "JFK", "Dest": ["CVG", "LAS", "ATL"], "CRSDepTime": 659, "otra": 1})
+        self.assertEqual(key_conflicts(flights), 2)   # F9 3237 a CVG y a LAS: H20
+        q = _quarantine_rows(flights.head(1), "P5 etiqueta", "missing_delay_cause")
+        self.assertEqual(list(q.columns), QUARANTINE_COLUMNS)
+        self.assertEqual(q.loc[0, ["paso", "motivo"]].tolist(), ["P5 etiqueta", "missing_delay_cause"])
+        self.assertTrue(set(FLIGHT_KEY) <= set(q.columns))
 
     def test_compact_keeps_target_precision(self):
         frame = pd.DataFrame({"ArrDelay": [1.5], "tmpf_metar_origin": [70.25]})

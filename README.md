@@ -205,13 +205,14 @@ Qué deja:
 ```text
 data/processed/splits/desarrollo_AAAA-MM.parquet  12 meses, feb-2024 a ene-2025: los cuatro cortes y el entrenamiento final
 data/processed/splits/test_AAAA-MM.parquet        12 meses, feb-2025 a ene-2026: no se mira hasta la evaluación final (D13)
+data/processed/quarantine.parquet               vuelos retirados (sin hora UTC, sin etiqueta válida), con clave y motivo (D22)
 results/quality_report.md                      decisión por mes y las ocho dimensiones de calidad
 results/tables/p14_scorecard.csv               cada regla, mes a mes
 results/decision_log.csv                       cuántas filas quita cada paso y por qué
 results/run_manifest.json                      commit, versión de datos, parámetros, entorno y SHA-256 de entradas y salidas
 ```
 
-Cada archivo lleva claves, etiquetas y las 109 variables de X. **El año de desarrollo no es un entrenamiento:** contiene los meses de validación y los días de pausa de los cuatro cortes ([D13](docs/DECISIONES.md#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test)). Se lee así:
+Cada archivo lleva la clave de negocio (`config.FLIGHT_KEY`, con `OriginAirportID`), las etiquetas y las variables de X. Las etiquetas no tienen vacíos: los vuelos sin etiqueta válida están en la cuarentena, así que los datos se pueden pasar a `fit()` sin filtrar. **El año de desarrollo no es un entrenamiento:** contiene los meses de validación y los días de pausa de los cuatro cortes ([D13](docs/DECISIONES.md#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test)). Se lee así:
 
 ```python
 from src.dataset import load_fold, load_frozen
