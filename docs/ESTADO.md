@@ -74,15 +74,15 @@ Cada ID enlaza con su ficha en el plan.
 
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
-| [C1](PLAN.md#c1--baselines) | Baselines | Alberto | ◐ | Notebook 04 sin ejecutar; funciones solo en su rama |
-| [C2](PLAN.md#c2--modelos-candidatos) | Modelos candidatos | Alberto | ◐ | SMOTE y submuestreo; `is_unbalance` en multiclase |
-| [C3](PLAN.md#c3--optimización-de-hiperparámetros) | Búsqueda de hiperparámetros | Alberto | ◐ | Comprobar separación entre bloques y criterio AUC-PR |
-| [C4](PLAN.md#c4--diagnóstico-de-capacidad) | Diagnóstico de capacidad | Alberto | ○ | Sin empezar |
-| [C5](PLAN.md#c5--calibración-y-umbral) | Calibración y umbral | Alberto | ○ | Sin empezar |
-| [C6](PLAN.md#c6--evaluación-de-la-causa) | Evaluación de la causa | Alberto | ○ | Sin empezar |
-| [C7](PLAN.md#c7--probabilidades-fuera-de-pliegue-para-el-regresor) | Probabilidades fuera de pliegue | Alberto | ○ | Hoy exporta `predict_proba` sobre validación |
+| [C1](PLAN.md#c1--baselines) | Baselines | Alberto | ◐ | Prior y logística escritos en el notebook 04 v2 y probados con muestra; falta la corrida completa en los cuatro cortes |
+| [C2](PLAN.md#c2--modelos-candidatos) | Modelos candidatos | Alberto | ◐ | LightGBM multiclase sin reponderar (sin SMOTE ni `is_unbalance`) en el notebook 04 v2; falta la corrida completa. Faltan XGBoost y otros candidatos si el equipo los quiere |
+| [C3](PLAN.md#c3--optimización-de-hiperparámetros) | Búsqueda de hiperparámetros | Alberto | ◐ | `RandomizedSearchCV` sobre `cv_splits()` con AUC-PR de la binaria y `refit=False`; falta correrla completa y registrar la tabla |
+| [C4](PLAN.md#c4--diagnóstico-de-capacidad) | Diagnóstico de capacidad | Alberto | ○ | Sin empezar (el notebook lo marca como pendiente) |
+| [C5](PLAN.md#c5--calibración-y-umbral) | Calibración y umbral | Alberto | ◐ | `reliability_table`, `plot_reliability`, `operating_points` y `plot_pr_curve` con pruebas; falta la corrida completa y la elección del punto de operación con el equipo |
+| [C6](PLAN.md#c6--evaluación-de-la-causa) | Evaluación de la causa | Alberto | ◐ | `cause_metrics` (AUC-PR uno contra el resto y macro) y `cause_confusion` entre retrasados, con pruebas; falta la corrida completa. La fusión Security→Carrier se aplica al cargar, porque el Parquet y `config` aún traen 6 clases |
+| [C7](PLAN.md#c7--probabilidades-fuera-de-pliegue-para-el-regresor) | Probabilidades fuera de pliegue | Alberto | ◐ | `src/oof.py` (diez ventanas de D21 con aserción de pausa) y `tests/test_c7_oof.py`; el notebook escribe `data/processed/oof_probs.parquet` con `FLIGHT_KEY`. Falta la corrida completa y las del test (I2) |
 
-**Notebook 04** (rama de Alberto): 52 celdas escritas, ninguna ejecutada. Ya trae curvas PR, `average_precision`, `Pipeline` con escalado y búsqueda con `TimeSeriesSplit`. Le sobran SMOTE, el submuestreo e `is_unbalance`, y le falta la parte fuera de pliegue.
+**Notebook 04** (rama `feature/clasificacion-alberto`): reescrito para el plan v2 (C1–C7, 20 celdas, sin SMOTE ni `is_unbalance`). Solo se ejecutó con una muestra de 3.000 vuelos por mes para comprobar que corre de principio a fin; **la corrida completa (`SAMPLE_PER_MONTH = None`) está pendiente** y necesita bastante memoria (el año de desarrollo expandido a 309 columnas). El test sigue cerrado (`RUN_FINAL = False`).
 
 ### Regresión
 
@@ -133,5 +133,5 @@ Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por
 | P13, C, R | La matriz transformada del año de entrenamiento ocupa unos 4,8 GB en denso (337 columnas `float32`) y unos 2,0 GB con `build_preprocessor(sparse=True)` (D25). | En 8 GB de RAM, el año denso no cabe junto a un modelo grande. Usar `sparse=True` con lineales y LightGBM; con el resto, muestrear de forma estratificada por mes (§10.1). D19 bajará unas 30 columnas. |
 | P11, P13, R, I | No existen los notebooks 02, 03, 05, 06 ni 07. | No hay recorrido reproducible de preparación, modelado e integración. |
 | P13, §10.1 | Solo hay clima para los 20 hubs: el 58 % de los vuelos no tiene clima de destino (H5). | Se congela así para no frenar la fase 2; el `Pipeline` lo imputa con train y lo marca (D14). Ampliar la captura (`datos-v3`, con 50 destinos el 80 % tendría clima) queda como ajuste posterior, con una nueva congelación. |
-| C1, R3 | `src/evaluation.py` son plantillas vacías en `main`. | Las métricas de clasificación están solo en la rama de Alberto, y las de regresión no existen. |
-| C1–C3 | El notebook 04 no está ejecutado, usa SMOTE y `is_unbalance`. | SMOTE distorsiona las probabilidades que recibe el regresor, e `is_unbalance` no hace nada en multiclase. |
+| C1, R3 | `src/evaluation.py` son plantillas vacías en `main`. | Las métricas de clasificación (v2) están en la rama de Alberto, pendientes del PR; las de regresión no existen. |
+| C1–C3 | El notebook 04 de `main` (v1) usa SMOTE e `is_unbalance` y no está ejecutado; el v2 está en la rama de Alberto, sin corrida completa. | SMOTE distorsiona las probabilidades que recibe el regresor, e `is_unbalance` no hace nada en multiclase. |
