@@ -34,7 +34,8 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import (CORE_HUBS, DATA_DIR, DEV_SPLIT, EDA_END, FLIGHT_KEY, IMPOSSIBLE_DURATION_H,
+from config import (CORE_HUBS, DATA_DIR, DEV_SPLIT, EDA_END, FEATURE_SIDES, FLIGHT_KEY, FORECAST_SUFFIX,
+                    IMPOSSIBLE_DURATION_H,
                     PREDICTION_HORIZON_H, RECENT_DELAY_WINDOW_H, SPLITS_DIR, TEST_END, TEST_SPLIT, TEST_START,
                     TRAIN_START)
 from src.data.load import load_bts, select_features
@@ -52,6 +53,9 @@ BTS_COLUMNS = [
 # Clave de negocio primero; después lo que identifica el vuelo para leerlo y cruzarlo.
 KEY_COLUMNS = [*FLIGHT_KEY, "Origin", "Dest", "DestAirportID", "CRSDep_utc", "CRSArr_utc", "T_corte_utc"]
 LABEL_COLUMNS = ["binary_delay", "delay_label", "cause_label", "cause_label_original", "ArrDelay"]
+# Columnas que viajan en los Parquet para auditar, nunca en X: el weather_code
+# crudo, del que sale weather_group (D19), para poder rehacer H26 y comprobar el grupo.
+AUDIT_COLUMNS = [f"weather_code{FORECAST_SUFFIX}_{side}" for side in FEATURE_SIDES]
 # Una fila por vuelo retirado: clave, mes, conjunto (lo pone freeze), paso y motivo.
 QUARANTINE_COLUMNS = [*FLIGHT_KEY, "Origin", "Dest", "CRSDepTime", "paso", "motivo"]
 
@@ -171,7 +175,8 @@ def build_month(current: pd.DataFrame, previous: pd.DataFrame | None, following:
     operated = operated[~in_quarantine]
 
     x = select_features(operated)
-    extra = [c for c in KEY_COLUMNS + LABEL_COLUMNS if c not in x.columns]   # Origin, Dest y aerolínea ya están en X
+    extra = [c for c in KEY_COLUMNS + LABEL_COLUMNS + AUDIT_COLUMNS
+             if c not in x.columns]   # Origin, Dest y aerolínea ya están en X
     out = pd.concat([operated[extra].reset_index(drop=True), x.reset_index(drop=True)], axis=1)
     counts = {
         "vuelos_hub": audit["total_rows"],

@@ -34,8 +34,8 @@ def _frame(n=400, seed=0):
     data["Reporting_Airline"] = rng.choice(["AA", "DL", "UA", "WN"], n)
     data["Origin"] = rng.choice(["ATL", "DFW", "ORD"], n)
     data["Dest"] = rng.choice(["BNA", "LGA", "SAN"], n)
-    data["weather_code_previous_day1_origin"] = rng.choice([0.0, 3.0, 61.0], n)
-    data["weather_code_previous_day1_dest"] = rng.choice([0.0, 3.0, 61.0], n)
+    data["weather_group_previous_day1_origin"] = rng.choice(["despejado_nubes", "lluvia", "niebla"], n)
+    data["weather_group_previous_day1_dest"] = rng.choice(["despejado_nubes", "lluvia", "niebla"], n)
     frame = pd.DataFrame(data)[list(FEATURE_AVAILABILITY)]
     for col in [c for c in frame.columns if c.startswith("metar_age_min")]:
         frame[col] = rng.uniform(1, 60, n)    # siempre antes del corte
@@ -70,6 +70,11 @@ class FeatureGroupsTests(unittest.TestCase):
         for sym in ("temperature_2m_previous_day1_origin", "alti_metar_origin", "recent_delay_rate"):
             self.assertIn(sym, groups["num_simetrica"])
         self.assertIn("recent_delay_was_missing", groups["binaria"])
+        for binary in ("has_ceiling_metar_origin", "wx_severe_metar_dest"):          # D20
+            self.assertIn(binary, groups["binaria"])
+        self.assertIn("gust_excess_metar_origin", groups["num_cola_pesada"])
+        self.assertEqual(sorted(groups["clima_categorica"]),
+                         ["weather_group_previous_day1_dest", "weather_group_previous_day1_origin"])
 
     def test_column_outside_the_allowlist_fails(self):
         with self.assertRaises(ValueError):
@@ -102,7 +107,7 @@ class PreprocessorTests(unittest.TestCase):
     def setUp(self):
         self.train, self.val = _frame(seed=0), _frame(seed=1)
         self.train.loc[:39, "temperature_2m_previous_day1_dest"] = np.nan   # sin pronostico de destino
-        self.train.loc[:9, "weather_code_previous_day1_dest"] = np.nan
+        self.train.loc[:9, "weather_group_previous_day1_dest"] = np.nan
         self.train.loc[:4, "sky_cover_metar_dest"] = np.nan                 # sin informe de cielo
         self.train.loc[0, "Dest"] = "ACY"                                     # nivel raro en train
         self.val.loc[0, "Dest"] = "GUM"                                       # nivel que train no vio
@@ -151,13 +156,13 @@ class PreprocessorTests(unittest.TestCase):
         out = _out(prep, self.val.head(1))
         self.assertEqual(out.loc[0, "categorica__Dest_otros"], 1.0)   # GUM, no vista
 
-    def test_weather_codes_are_not_grouped_by_frequency(self):
-        """D19/H26: un código raro (tormenta) conserva su columna aunque sea < 0,1 %."""
+    def test_weather_groups_are_not_grouped_by_frequency(self):
+        """D19/H26: un grupo raro (tormenta) conserva su columna aunque sea < 0,1 %."""
         train = self.train.copy()
-        train.loc[0, "weather_code_previous_day1_origin"] = 95.0   # 1 de 400
+        train.loc[0, "weather_group_previous_day1_origin"] = "tormenta"   # 1 de 400
         names = build_preprocessor(min_frequency=0.01).fit(train).get_feature_names_out()
-        self.assertIn("clima_categorica__weather_code_previous_day1_origin_95", names)
-        self.assertIn("clima_categorica__weather_code_previous_day1_dest_sin_dato", names)
+        self.assertIn("clima_categorica__weather_group_previous_day1_origin_tormenta", names)
+        self.assertIn("clima_categorica__weather_group_previous_day1_dest_sin_dato", names)
 
     def test_missing_forecast_gets_an_indicator(self):
         out = _out(self.prep, self.train)
@@ -182,7 +187,7 @@ class PreprocessorTests(unittest.TestCase):
     def test_drop_reference_removes_one_level_per_category(self):
         full = self.prep.get_feature_names_out()
         dropped = build_preprocessor(drop_reference=True).fit(self.train).get_feature_names_out()
-        self.assertEqual(len(full) - len(dropped), 5)   # aerolinea, origen, destino y 2 weather_code
+        self.assertEqual(len(full) - len(dropped), 5)   # aerolinea, origen, destino y 2 weather_group
 
     def test_scale_false_and_log1p_options(self):
         raw = _out(build_preprocessor(scale=False).fit(self.train), self.val)
