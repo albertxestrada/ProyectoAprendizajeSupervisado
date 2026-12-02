@@ -43,14 +43,14 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D4 · Open-Meteo: pronóstico emitido la víspera
 
-**2026-11-28 · decide Dylan; el viento a 250 hPa queda abierto en [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo)**
+**2026-11-28 · decide Dylan; el viento a 250 hPa se cierra en [D16](#d16--fuera-el-viento-a-250-hpa-cierra-lo-abierto-en-d4)**
 
 - **Qué:** se piden 17 variables de superficie con el sufijo `_previous_day1`, que es el pronóstico emitido el día anterior. Se añade además el viento a 250 hPa del mismo día, por paridad con `download_data.py`.
 - **Por qué:**
   - El pronóstico de la víspera es lo que se sabe al programar el vuelo, así que no adelanta información del futuro.
   - En el sondeo del 28-nov, los niveles de presión no existen con `previous_day1` en ningún modelo. Por eso el viento a 250 hPa solo puede ser del mismo día.
   - Siete variables vienen vacías en todo el periodo, con cualquier modelo, y se excluyen: `snow_depth`, `cloud_cover_low`, `cloud_cover_mid`, `cloud_cover_high`, `visibility`, `convective_inhibition` y `freezing_level_height`.
-- **Abierto:** según P8, el viento a 250 hPa del mismo día adelanta información del futuro. Emilio decide si se quita o se cambia de fuente.
+- **Abierto:** según P8, el viento a 250 hPa del mismo día adelanta información del futuro. Emilio decide si se quita o se cambia de fuente. **Cerrado en D16:** se quita.
 - **Coste si es un error:** si se queda, el modelo aprende con una información que no tendría al predecir.
 
 ### D5 · Los vuelos se cargan solo si salen de un hub
@@ -191,6 +191,89 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Ocho dimensiones:** completitud, validez, unicidad, consistencia, exactitud, actualidad, cobertura y representatividad. Son las habituales; falta cotejarlas con el Playbook §1.4, que no está en el repositorio.
 - **Cuándo:** se congela ya con `datos-v2` y el clima de los 20 hubs, para que la fase 2 empiece (decisión del equipo del 1-dic-2026). Ampliar la captura a más aeropuertos (`datos-v3`) queda como ajuste posterior: si se hace, se vuelve a congelar con el mismo comando, y el manifiesto de ejecución distingue una congelación de la otra.
 - **Coste si es un error:** si una regla CRITICAL es demasiado estricta, deja fuera un mes entero. El informe lo muestra, y el umbral se cambia en `src/quality.py` con una fila nueva en el registro.
+
+> **D16 a D22 son propuestas.** Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la [auditoría](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md). Cada una dice qué cambia en el código. Cuando el equipo la apruebe, se cambia «propone» por «decide» con la fecha y quién la cierra; si se elige la alternativa, se reescribe el «Qué» antes de tocar el código.
+
+### D16 · Fuera el viento a 250 hPa; cierra lo abierto en D4
+
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A03](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a03--viento-a-250-hpa-del-mismo-día-fuga-temporal-abierta-en-d4-y-oportunidad-desaprovechada-con-viento-10-m))**
+
+- **Qué:** el viento a 250 hPa deja de capturarse y de mencionarse como variable. Sale de `OPEN_METEO_HOURLY` y de la docstring de `src/data/sources.py`, de `PRESSURE_LEVEL_HPA` en `config.py` y del README (diagrama y tabla de fuentes). `add_headwind_component()` deja de suponer 250 hPa por defecto: pide las columnas de viento de forma explícita.
+- **Qué se queda:** las dos entradas de `LEAKAGE_COLUMNS` (`wind_speed_250hPa`, `wind_direction_250hPa`). Ese inventario describe el esquema crudo publicado (D6), y los CSV de `datos-v2` sí traen esas columnas. Su nota pasa de `CONDICIONAL` a `FUGA`.
+- **Por qué:**
+  - Con `_previous_day1` no existen niveles de presión en ningún modelo (D4, H9). Lo único que hay es el valor del mismo día, y ese valor se conoce después de T_corte.
+  - La alternativa, *Single Runs* (ECMWF IFS), no cubre febrero de 2024: habría que mover el inicio del periodo y rehacer los cortes de D13.
+  - Hoy `join_forecast()` ya no lo cruza, así que quitarlo no cambia X ni los Parquet congelados. Solo borra la fuga de la captura y del README.
+- **Aplicada:** `OPEN_METEO_HOURLY` queda con las 17 variables `_previous_day1`; `PRESSURE_LEVEL_HPA` desaparece de `config.py`; `add_headwind_component()` pide las columnas por nombre y `apply_all_features()` ya no la llama. La captura nueva pesa unas 89 unidades por aeropuerto en Open-Meteo, frente a 95. `datos-v2` no cambia: `check` compara bytes y SHA-256, no la consulta, y sus CSV siguen trayendo las dos columnas.
+- **Coste si es un error:** se pierde el viento de crucero, que puede alargar o acortar vuelos largos de este a oeste. Lo cubre en parte el viento en superficie de D20.
+
+### D17 · Población: se queda `datos-v2` con los 20 hubs, y el alcance se declara
+
+**2026-12-02 · propone Emilio, en [§5.1](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) ([A02](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a02--contradicción-de-población-20-hubs-faa_size_origin-constante--3-y-proxy-ilegalcon-fuga-de-faa_size)); cierra lo abierto en D5 y H5 · pendiente del equipo**
+
+- **Qué:** la fase 2 empieza con `datos-v2`: vuelos que salen de los 20 hubs de `CORE_HUBS` hacia los 356 destinos. `faa_size_origin` sale de `FEATURES_ALLOWED`. La ficha de la Fase 0 (README, contrato y memoria) dice expresamente que el modelo no cubre los aeropuertos medium, small ni nonhub como origen.
+- **Equidad:** I3 se mide por `faa_size_dest` (large, medium, small, nonhub), por hub de origen, por aerolínea, por mes y por franja horaria. La tabla de representatividad relativa (muestra frente a población) se publica aunque dé 0 en origen para los tres tamaños menores.
+- **Por qué:**
+  - Con 20 hubs, `faa_size_origin` vale 3 en todas las filas (H14): una columna sin varianza no aporta nada al modelo.
+  - Ampliar la captura (`datos-v3`) costaría 3–4 días de cuota de Open-Meteo (H5), además de arreglar `sources.py` y congelar de nuevo. Mientras tanto C y R seguirían parados.
+  - La Fase 0 del PLAN v1 prometía equidad para los aeropuertos pequeños de origen. Con esta población no se puede medir, y es mejor declararlo que dar una cifra vacía.
+- **Relacionado, pero aparte:** el tamaño FAA se calcula hoy con las salidas del año de desarrollo (D12). Pasar a la tabla oficial de embarques FAA CY 2023 es B3 (Camilo) y no depende de esta decisión.
+- **Coste si es un error:** si el profesor exige equidad para orígenes pequeños, no hay forma de medirla sin `datos-v3`. Hacerla después significa congelar otra vez y repetir C y R. El código ya lo admite (`hubs=None`, `python -m src.freeze`), pero gasta tiempo de calendario.
+
+### D18 · `Delay_Security` se fusiona con `Delay_Carrier`: cinco clases
+
+**2026-12-02 · propone Emilio, en [§5.2](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), [P5](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y C6; cierra lo abierto en H6 y H13 · pendiente del equipo**
+
+- **Qué:** el clasificador trabaja con cinco clases: `OnTime`, `Delay_Carrier`, `Delay_Weather`, `Delay_NAS` y `Delay_LateAircraft`. Un vuelo cuya causa dominante sea `SecurityDelay` se etiqueta como `Delay_Carrier`. El desempate de P5 no cambia. Cambian `CLASSIFICATION_LABELS` en `config.py` y el mapeo de `src/preprocessing.py`, y la clase original queda en una columna aparte para poder auditarla.
+- **Por qué:**
+  - Security es el 0,2 % de los retrasos: 1.921 vuelos en el año de desarrollo, unos 160 al mes (H13), y el 0,05 % de las etiquetas válidas (H6). Hay meses de validación con tan pocos casos que su AUC-PR por clase sería ruido.
+  - Fusionar niveles raros está en el temario [S03]. Se elige Carrier, como propone el plan, porque es la única de las cuatro que no es el tiempo, el sistema aéreo ni el avión anterior, y Security tampoco es ninguna de ellas.
+  - Con cinco columnas, `oof_probs.parquet` y la media macro de C6 no arrastran una clase que nunca se aprende.
+- **Coste si es un error:** las causas de seguridad (evacuar la terminal, volver a embarcar, colas de control de más de 29 minutos) no dependen de la aerolínea. Para el pasajero, «Carrier» sugiere que la aerolínea le debe algo. En ese 0,2 % la etiqueta le daría una expectativa falsa. Se declara en la memoria; si el equipo lo prefiere, la alternativa es mantener seis clases e informar en C6 de que Security no se aprende.
+
+### D19 · `weather_code` se agrupa por significado WMO, no por frecuencia
+
+**2026-12-02 · propone Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y [P13](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A05](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a05--debilidades-graves-en-srcpipelinepy-p13-frente-al-playbook-32-42-43-5153-y-negocio)); cambia en parte D14 · pendiente del equipo**
+
+- **Qué:** `weather_code_previous_day1_{lado}` se sustituye en X por `weather_group_previous_day1_{lado}`, que agrupa los códigos WMO que usa Open-Meteo:
+
+  | Grupo | Códigos WMO |
+  |---|---|
+  | `despejado_nubes` | 0, 1, 2, 3 |
+  | `niebla` | 45, 48 |
+  | `llovizna` | 51, 53, 55 |
+  | `engelante` | 56, 57, 66, 67 |
+  | `lluvia` | 61, 63, 65, 80, 81, 82 |
+  | `nieve` | 71, 73, 75, 77, 85, 86 |
+  | `tormenta` | 95, 96, 99 |
+  | `sin_dato` | vacío |
+
+- **Por qué:** con `OneHotEncoder(min_frequency=0,1 %)` (D14), los códigos de tormenta (95–99), que son raros, acaban en «otros» junto con cualquier código poco frecuente. Así se pierde justo la señal que más retrasa: con tormenta en origen se retrasa el 58,5 % de los vuelos, frente al 22,8 % (H10). La agrupación es una regla fija y no aprende nada de los datos, así que puede ir antes de la partición. Separar la precipitación engelante tiene sentido porque obliga a deshelar los aviones.
+- **Coste si es un error:** se pierde la intensidad dentro de cada grupo (lluvia débil frente a fuerte). La conserva en parte el `precipitation_previous_day1` continuo.
+
+### D20 · Variables nuevas en la lista blanca
+
+**2026-12-02 · propone Emilio, en [P2](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14), P6, P9 y P13; cambia en parte D10 y D11 · pendiente del equipo**
+
+- **Qué entra en `FEATURES_ALLOWED`** (cada una con su disponibilidad en `FEATURE_AVAILABILITY`):
+  - `recent_delay_was_missing`: 1 si la ventana de P6 está vacía. Es el 25,8 % de los vuelos (H7), y sin el indicador la mediana imputada se confunde con un dato real.
+  - `has_ceiling_metar_{lado}`: 1 si hay capa BKN, OVC o VV. El 44,6 % de los reportes no la tiene (H10), y el tope de 30.000 ft de D11 lo lee un modelo lineal como una altura real.
+  - `gust_excess_metar_{lado}` = `gust − sknt`. Como `gust` se rellena con `sknt` cuando no hay racha (D11), la diferencia aísla la racha de verdad.
+  - En `METAR_WX_GROUPS`: `SQ` (turbonada) y `FC` (tromba o nube embudo), en un grupo nuevo `wx_severe`.
+- **Opcional, se mide antes de quedarse:** `headwind_10m_{lado}` y `crosswind_10m_{lado}`, con el viento en superficie `_previous_day1` proyectado sobre `flight_bearing` (reutiliza `add_headwind_component()`). Solo entra si mejora en los cuatro cortes.
+- **Por qué:** cada variable corrige una convención de D8 o D11 que un modelo puede malinterpretar, y todas existen antes de T_corte.
+- **Comprobación:** `tests/test_features.py` cubre las nuevas, y `FEATURES_ALLOWED ∩ FORBIDDEN_COLUMNS` queda vacío.
+- **Coste si es un error:** más columnas (unas 8), todas baratas. Ninguna añade información posterior al corte.
+
+### D21 · Probabilidades fuera de pliegue: mes a mes y expansivas desde abril de 2024
+
+**2026-12-02 · propone Emilio, en [§5.4](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), C7 e I1 · pendiente del equipo**
+
+- **Qué:** cada mes `m` de abr-2024 a ene-2025 se predice con un clasificador entrenado desde el 1-feb-2024 hasta el día anterior al último de `m − 1`. Es la misma pausa de `SPLIT_GAP_DAYS` que en D13. Son 10 entrenamientos con los hiperparámetros ya fijados en C3, sin búsqueda nueva en cada mes. En abril, julio, octubre y enero el modelo coincide con el del corte oficial. `oof_probs.parquet` guarda `FLIGHT_KEY`, una probabilidad por clase, `p_delay` y `oof_fold` (el mes con el que se entrenó).
+- **Test:** sus probabilidades las da el clasificador final entrenado con los 12 meses.
+- **Consecuencia para I1:** feb y mar de 2024 no tienen probabilidades, porque no hay pasado con el que entrenar. Por eso el corte 1 (que entrena con feb–mar y valida abril) no puede entrenar un regresor con probabilidades. **Δk se mide en los cortes 2, 3 y 4.** En los tres, las configuraciones sin y con probabilidades usan las mismas filas (abr-2024 en adelante), para que la diferencia sea pareada.
+- **Por qué no la opción 1** (solo los cuatro meses de validación): el regresor del corte 2 aprendería con un solo mes (abril), y el del corte 4 con tres. Con la opción 2 aprende con 3, 6 y 9 meses, más parecido al modelo final.
+- **Coste si es un error:** 10 entrenamientos del clasificador en lugar de 4. Además, el plan habla de cuatro cortes en I1 y aquí son tres; hay que decirlo así en la memoria, porque el corte 1 no se puede salvar sin usar el futuro.
 
 ---
 
@@ -369,3 +452,13 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Calidad:** 0 vuelos sin zona horaria, 0 duplicados, pronóstico en origen para el 99,97 % y METAR para casi el 100 %. El clima de destino falta hasta en el 60 %, porque solo hay clima para los 20 hubs (H5).
 - **Reproducible:** la primera congelación se hizo sin commit. Repetida sobre `51031ff`, sin cambios pendientes, dio los mismos 24 SHA-256.
 - **Publicada:** como capa `curated` de `datos-v2` (24 assets, 1-dic-2026), con una fila por archivo en `data/manifest.csv`. Se baja con `python -m src.data mount curated`, que verificó los 24.
+
+### H19 · IEM repite 36 reportes con una copia incompleta de MADIS
+
+**2026-12-02 · Emilio, en [A06](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a06--load_iem-no-deduplica-timestamps-valid-repetidos-en-iem-asos); `python -m auditorias.audit_p9`, detalle en [results/p9_audit.md](../results/p9_audit.md)**
+
+- **Qué se vio:** de 406.792 reportes, 36 pares comparten estación y minuto, repartidos en 12 hubs (BOS tiene 9). En los 36, una de las dos filas es una copia `AUTO … MADISHF` (el feed de alta frecuencia de MADIS), y esas 36 son todas las `MADISHF` de `datos-v2`. La copia siempre tiene menos campos informados: le faltan `tmpf` o `wxcodes`, y a veces da otra `vsby` u otro `sknt`.
+- **Por qué importaba:** `join_metar()` usa `merge_asof`, que con dos filas a la misma hora toma la última. La copia MADIS iba detrás en 13 de los 36 pares, así que esos vuelos recibían el reporte incompleto. Ejemplo: ATL, 14-jun-2025 23:40 UTC, donde el METAR oficial trae `TS` y la copia no.
+- **Decisión:** `prepare_metar()` se queda con el reporte con más campos informados de cada (estación, minuto); con empate, el primero del CSV. El número de reportes quitados queda en `attrs["metar_duplicates_dropped"]`, y `python -m src.freeze` lo escribirá en `decision_log.csv` (fila `todos · METAR duplicados`).
+- **Efecto sobre los vuelos de hubs:** 14 vuelos más con tormenta en origen (49.696), 15 más con techo por debajo de 1.000 ft y 29 más con visibilidad por debajo de 3 millas. Los porcentajes de H10 no cambian al primer decimal.
+- **Pendiente:** los Parquet de `datos-v2` se congelaron antes del arreglo. Se corrige en la próxima congelación, junto con A01, A04 y A07.

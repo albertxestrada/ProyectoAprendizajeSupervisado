@@ -109,7 +109,7 @@ class SourcesTests(unittest.TestCase):
                 "latitude": lat,
                 "longitude": lon,
                 "start_date": "2024-02-01",
-                "end_date": "2026-01-31",
+                "end_date": "2026-02-01",  # un día más que DATA_END (B6, H9)
                 "hourly": ",".join(OPEN_METEO_HOURLY),
                 "timezone": "UTC",
                 "format": "csv",
@@ -119,10 +119,11 @@ class SourcesTests(unittest.TestCase):
         self.assertEqual(self.rel(j), "raw/open_meteo/open_meteo_ATL_2024-02_2026-01.csv")
         self.assertEqual(j.fuente, "open_meteo")
 
-    def test_open_meteo_hourly_is_day1_surface_plus_same_day_250hpa_wind(self):
+    def test_open_meteo_hourly_is_day1_surface_only(self):
         # Sin las siete que vienen vacías con previous_day1 en todo el periodo
         # (snow_depth, cloud_cover_low/mid/high, visibility, convective_inhibition,
-        # freezing_level_height); los niveles de presión no existen con previous_day1.
+        # freezing_level_height). Sin viento a 250 hPa: con previous_day1 no existe
+        # y el del mismo día es fuga (D16).
         day1 = [
             "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
             "precipitation", "rain", "showers", "snowfall", "weather_code", "pressure_msl",
@@ -131,13 +132,13 @@ class SourcesTests(unittest.TestCase):
         ]
         self.assertEqual(
             OPEN_METEO_HOURLY,
-            [f"{v}_previous_day1" for v in day1] + ["wind_speed_250hPa", "wind_direction_250hPa"],
+            [f"{v}_previous_day1" for v in day1],
         )
 
     def test_open_meteo_pace_fits_the_free_limits(self):
         # Peso de Open-Meteo: max(1, variables/10) × max(1, días/14) por llamada.
         j = open_meteo_job("ATL", self.root)
-        days = 731  # 2024-02-01 a 2026-01-31
+        days = 732  # 2024-02-01 a 2026-02-01, con el día de más (B6)
         weight = max(1, len(j.params["hourly"].split(",")) / 10) * max(1, days / 14)
         settings = SOURCE_SETTINGS["open_meteo"]
         self.assertEqual(settings["workers"], 1)
@@ -180,6 +181,23 @@ class SourcesTests(unittest.TestCase):
         self.assertEqual(j.url, "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py")
         self.assertEqual(self.rel(j), "raw/iem/iem_MCO_2024-02_2026-01.csv")
         self.assertEqual(j.fuente, "iem")
+
+    def test_iem_station_is_the_icao_of_the_reference_table(self):
+        # B6: «K» + IATA falla fuera del territorio continental y donde el ICAO no repite el IATA.
+        cases = {"ANC": "PANC", "HNL": "PHNL", "SJU": "TJSJ", "GUM": "PGUM", "AZA": "KIWA", "ATL": "KATL"}
+        for iata, icao in cases.items():
+            with self.subTest(iata=iata):
+                self.assertEqual(iem_job(iata, self.root).params["station"], icao)
+                self.assertEqual(self.rel(iem_job(iata, self.root)), f"raw/iem/iem_{iata}_2024-02_2026-01.csv")
+
+    def test_unknown_airport_fails_loudly(self):
+        with self.assertRaisesRegex(ValueError, "XXX"):
+            iem_job("XXX", self.root)
+
+    def test_open_meteo_outside_the_hubs_uses_the_reference_coordinates(self):
+        lat, lon = open_meteo_job("ANC", self.root).params["latitude"], open_meteo_job("ANC", self.root).params["longitude"]
+        self.assertAlmostEqual(lat, 61.179004)
+        self.assertAlmostEqual(lon, -149.992561)
 
     def test_full_url_repeats_list_params(self):
         url = full_url(iem_job("MCO", self.root))

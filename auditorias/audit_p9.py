@@ -37,6 +37,9 @@ def _iem_checks(iem: pd.DataFrame, metar: pd.DataFrame) -> dict:
     heights = pd.concat([pd.to_numeric(iem[f"skyl{i}"], errors="coerce") for i in range(1, 5)])
     return {
         "reportes": len(iem),
+        "duplicados": metar.attrs.get("metar_duplicates_dropped", 0),
+        "madis": int(iem["metar"].astype("string").str.contains("MADISHF", regex=False).sum())
+                 if "metar" in iem.columns else 0,
         "hubs": iem["station"].nunique(),
         "inicio": iem["time"].min(),
         "fin": iem["time"].max(),
@@ -123,6 +126,8 @@ Generado por `python -m auditorias.audit_p9` el {datetime.now():%Y-%m-%d}, con l
 ## METAR de IEM
 
 - **Cobertura:** {i['hubs']} hubs, {i['reportes']:,} reportes, de {i['inicio']:%Y-%m-%d %H:%M} a {i['fin']:%Y-%m-%d %H:%M} UTC.
+- **Duplicados (A06):** {i['duplicados']} reportes repiten estación y minuto; se conserva el más
+  completo. En IEM hay {i['madis']} copias `MADISHF` (AUTO de MADIS); en `datos-v2` son justo las repetidas (H19).
 - **Recortes:** {i['vsby_recortada']} reportes con visibilidad mayor de {VSBY_MAX_SM} millas, y {i['capas_sobre_tope']}
   capas de nubes por encima de {CEILING_UNLIMITED_FT:,} ft. Quedan en el tope.
 - **Cielo:** {i['sin_cielo']} reportes sin informe de cielo (techo vacío); el {100 * i['techo_ilimitado']:.1f} % no tiene

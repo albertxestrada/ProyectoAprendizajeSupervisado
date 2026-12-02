@@ -36,10 +36,14 @@ class HeadwindSignTests(unittest.TestCase):
     def _components(self, wind_from, bearing):
         frame = pd.DataFrame({
             "flight_bearing": [bearing],
-            "wind_speed_250hPa": [100.0],
-            "wind_direction_250hPa": [wind_from],
+            "wind_speed_10m_previous_day1": [100.0],
+            "wind_direction_10m_previous_day1": [wind_from],
         })
-        row = add_headwind_component(frame).loc[0]
+        row = add_headwind_component(
+            frame,
+            wind_speed_col="wind_speed_10m_previous_day1",
+            wind_dir_col="wind_direction_10m_previous_day1",
+        ).loc[0]
         return row["headwind_component"], row["crosswind_component"]
 
     def test_wind_from_the_nose_is_positive_headwind(self):

@@ -69,12 +69,16 @@ def add_airport_size(df: pd.DataFrame) -> pd.DataFrame:
 
 def add_headwind_component(
     df: pd.DataFrame,
-    wind_speed_col: str = "wind_speed_250hPa",
-    wind_dir_col: str = "wind_direction_250hPa",
+    *,
+    wind_speed_col: str,
+    wind_dir_col: str,
 ) -> pd.DataFrame:
     """
     Calcula la componente de viento en cara/cola (headwind/tailwind)
-    a nivel de crucero (250 hPa) respecto al rumbo del vuelo.
+    respecto al rumbo del vuelo, con las columnas de viento que se indiquen.
+
+    No hay columnas por defecto: el viento a 250 hPa es del mismo dia y es
+    fuga (D16). El candidato es el viento a 10 m _previous_day1 (D20).
 
     Positivo = headwind (en contra), Negativo = tailwind (a favor).
 
@@ -394,13 +398,15 @@ def apply_all_features(
 
     Orden sugerido:
         1. add_flight_bearing y add_airport_size (P10)
-        2. add_headwind_component
-        3. add_cyclical_time
-        4. add_day_of_week
-        5. add_month_cyclical
-        6. add_holiday_flag
-        7. add_scheduled_congestion (P7), si no viene ya calculada
-        8. recent_delays (P6), si no viene ya calculada
+        2. add_cyclical_time
+        3. add_day_of_week
+        4. add_month_cyclical
+        5. add_holiday_flag
+        6. add_scheduled_congestion (P7), si no viene ya calculada
+        7. recent_delays (P6), si no viene ya calculada
+
+    add_headwind_component no se aplica aqui: necesita columnas de viento
+    explicitas (D16) y el viento a 10 m es una variable opcional de D20.
 
     P6 y P7 deben calcularse sobre el dataset sin filtrar (hubs=None,
     cancelados incluidos, meses vecinos). Lo mejor es calcularlas antes de
@@ -419,8 +425,6 @@ def apply_all_features(
     """
     out = add_flight_bearing(df)
     out = add_airport_size(out)
-    if {"wind_speed_250hPa", "wind_direction_250hPa"} <= set(out.columns):
-        out = add_headwind_component(out)
     out = add_cyclical_time(out)
     out = add_day_of_week(out)
     out = add_month_cyclical(out)

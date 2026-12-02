@@ -66,7 +66,7 @@ de modelado.
 | **Proveedor** | Open-Meteo |
 | **API** | Previous Runs API |
 | **Endpoint** | `https://previous-runs-api.open-meteo.com/v1/forecast` |
-| **Variables** | 17 de superficie con sufijo `_previous_day1` (lista en `OPEN_METEO_DAY1`, `src/data/sources.py`) y `wind_speed_250hPa` / `wind_direction_250hPa` del mismo día |
+| **Variables** | 17 de superficie con sufijo `_previous_day1` (lista en `OPEN_METEO_DAY1`, `config.py`). Los CSV de `datos-v2` traen además `wind_speed_250hPa` / `wind_direction_250hPa` del mismo día, que ya no se capturan (D16) |
 | **Modelo** | `best_match` (sin parámetro `models`) |
 | **Granularidad** | Horaria |
 | **Coordenadas** | Los 20 hubs (`HUB_COORDS`, `src/data/sources.py`) |
@@ -92,9 +92,9 @@ así que la corrida usada se emitió al menos 24 − 4 − 0,5 = 19,5 h antes de
 - `rain_previous_day1` está vacía hasta el 6-dic-2024 (H1). `reconstruct_rain()` la
   rellena con `precipitation − showers − snowfall × 10/7` y marca esas horas en
   `rain_reconstructed`.
-- El viento a 250 hPa no existe con `_previous_day1`; el del mismo día puede ser
-  posterior a T_corte. Queda **excluido del cruce** hasta que se cierre D4
-  (quitarlo o pedir corridas concretas a *Single Runs*).
+- El viento a 250 hPa no existe con `_previous_day1`, y el del mismo día es
+  posterior a T_corte. **D16 lo retira**: no se cruza, no entra en X y las capturas
+  nuevas no lo piden. *Single Runs* se descartó porque no cubre febrero de 2024.
 - Destino fuera de los 20 hubs: sin pronóstico (NaN), no se borra la fila (H5).
 
 ### IEM ASOS/METAR

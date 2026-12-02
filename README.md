@@ -34,12 +34,12 @@ El reparto tarea por tarea está en [PLAN.md · Quién hace qué](docs/PLAN.md#4
 flowchart TD
     subgraph ENTRADA["Datos disponibles 4 h antes de la salida"]
         BTS["BTS On-Time<br>horarios, aeropuertos,<br>aerolínea, matrícula"]
-        OM["Open-Meteo Previous Runs<br>pronóstico archivado:<br>viento a 250 hPa y superficie"]
+        OM["Open-Meteo Previous Runs<br>pronóstico archivado<br>de superficie (víspera)"]
         IEM["IEM ASOS/METAR<br>observado: viento, nubes,<br>visibilidad, fenómenos"]
     end
 
     BTS & OM & IEM --> JOIN["Cruce temporal<br>por aeropuerto y hora UTC"]
-    JOIN --> FE["Variables<br>viento de cara · hora cíclica<br>congestión · festivos"]
+    JOIN --> FE["Variables<br>rumbo · hora cíclica<br>congestión · festivos"]
 
     FE --> CLS["Clasificador<br>tipo de demora"]
     FE --> REG["Regresor<br>tiempo en el aire"]
@@ -340,7 +340,7 @@ La estructura objetivo, con cada archivo nuevo marcado con su tarea y su respons
 | Fuente | Tipo | Qué aporta |
 |---|---|---|
 | [BTS On-Time Performance](https://www.transtats.bts.gov/) | Primaria | Horarios programados y reales, aeropuertos, aerolínea, causas de demora |
-| [Open-Meteo Previous Runs](https://open-meteo.com/) | Secundaria | 17 variables de superficie del pronóstico emitido la víspera (sin fuga) y viento a 250 hPa del mismo día (fuga según [P8](docs/PLAN.md#p8--clima-pronóstico-archivado-open-meteo)) |
+| [Open-Meteo Previous Runs](https://open-meteo.com/) | Secundaria | 17 variables de superficie del pronóstico emitido la víspera (sin fuga). El viento a 250 hPa ya no se captura: solo existe del mismo día y es fuga ([D16](docs/DECISIONES.md#d16--fuera-el-viento-a-250-hpa-cierra-lo-abierto-en-d4)) |
 | [IEM ASOS/METAR](https://mesonet.agron.iastate.edu/) | Secundaria | Los 28 campos del METAR en el aeropuerto: temperatura, viento, presión, nubes por capa, visibilidad, fenómenos, precipitación y hielo |
 
 - **Periodo:** febrero de 2024 a enero de 2026.

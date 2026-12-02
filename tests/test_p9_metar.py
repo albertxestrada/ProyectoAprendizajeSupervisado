@@ -65,6 +65,26 @@ class PrepareMetarTests(unittest.TestCase):
         self.assertEqual(self._one(sknt=12.0)["gust"], 12.0)
         self.assertEqual(self._one(sknt=12.0, gust=25.0)["gust"], 25.0)
 
+    def test_duplicate_minute_keeps_the_most_complete_report(self):
+        # A06/H19: IEM repite el minuto con una copia AUTO de MADIS sin tmpf ni wxcodes.
+        full = _obs("ATL", "2025-06-14T23:40Z", wxcodes="TS", dwpf=70.0)
+        partial = _obs("ATL", "2025-06-14T23:40Z", tmpf=np.nan, vsby=7.0)
+        for rows in ([full, partial], [partial, full]):
+            out = prepare_metar(_iem(rows))
+            self.assertEqual(len(out), 1)
+            self.assertEqual(out.attrs["metar_duplicates_dropped"], 1)
+            row = out.iloc[0]
+            self.assertEqual((row["tmpf"], row["vsby"], row["wx_thunder"]), (70.0, 10.0, 1))
+
+    def test_reports_in_other_minutes_or_stations_are_kept(self):
+        out = prepare_metar(_iem([
+            _obs("ATL", "2025-06-14T23:40Z"),
+            _obs("ATL", "2025-06-14T23:52Z"),
+            _obs("BOS", "2025-06-14T23:40Z"),
+        ]))
+        self.assertEqual(len(out), 3)
+        self.assertEqual(out.attrs["metar_duplicates_dropped"], 0)
+
     def test_weather_codes_become_flags(self):
         row = self._one(wxcodes="-TSRA BR")
         self.assertEqual((row["wx_thunder"], row["wx_rain"], row["wx_obscuration"]), (1, 1, 1))

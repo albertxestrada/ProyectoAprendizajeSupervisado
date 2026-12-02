@@ -1,13 +1,15 @@
 # Auditoría P9 sobre los datos reales
 
-Generado por `python -m auditorias.audit_p9` el 2026-12-01, con los CSV de `data/raw`.
+Generado por `python -m auditorias.audit_p9` el 2026-12-02, con los CSV de `data/raw`.
 
 ## METAR de IEM
 
 - **Cobertura:** 20 hubs, 406,792 reportes, de 2024-02-01 00:38 a 2026-01-31 23:56 UTC.
+- **Duplicados (A06):** 36 reportes repiten estación y minuto; se conserva el más
+  completo. En IEM hay 36 copias `MADISHF` (AUTO de MADIS); en `datos-v2` son justo las repetidas (H19).
 - **Recortes:** 1 reportes con visibilidad mayor de 10 millas, y 596
   capas de nubes por encima de 30,000 ft. Quedan en el tope.
-- **Cielo:** 51 reportes sin informe de cielo (techo vacío); el 44.6 % no tiene
+- **Cielo:** 49 reportes sin informe de cielo (techo vacío); el 44.6 % no tiene
   capa BKN, OVC ni VV (techo ilimitado).
 
 ## Cruce con los vuelos de hubs
@@ -34,18 +36,18 @@ P99 59 min, máximo 240 min.
 | `drct` | 3.72 % |
 | `sknt` | 0.04 % |
 | `p01i` | 0.01 % |
-| `dwpf` | 0.01 % |
-| `relh` | 0.01 % |
 | `alti` | 0.01 % |
 | `vsby` | 0.01 % |
-| `tmpf` | 0.01 % |
+| `dwpf` | 0.01 % |
+| `relh` | 0.01 % |
+| `tmpf` | 0.00 % |
 
 ### Señal (vuelos operados con METAR en origen)
 
 | Condición en origen | Vuelos | Se retrasan si se da | Si no |
 |---|---|---|---|
-| Techo < 1.000 ft | 367,302 | 28.2 % | 22.8 % |
-| Visibilidad < 3 millas | 187,522 | 36.5 % | 22.7 % |
-| Tormenta (TS) | 49,682 | 58.5 % | 22.8 % |
+| Techo < 1.000 ft | 367,317 | 28.2 % | 22.8 % |
+| Visibilidad < 3 millas | 187,551 | 36.5 % | 22.7 % |
+| Tormenta (TS) | 49,696 | 58.5 % | 22.8 % |
 
 Detalle por mes en `results/tables/p9_metar_join_by_month.csv`; señal en `results/tables/p9_signal.csv`.

@@ -20,7 +20,7 @@ NEVER_IN_X = {
     "FlightDate", "CRSDepTime", "CRSArrTime", "CRSDep_raw", "CRSArr_raw",
     "CRSDep_utc", "CRSArr_utc", "T_corte_utc", "timestamp_utc", "airport", "station",
     "station_icao", "time", "valid", "metar",
-    # D4 abierta: viento del mismo dia
+    # D16: viento a 250 hPa del mismo dia, fuga
     "wind_speed_250hPa", "wind_direction_250hPa",
     "wind_speed_250hPa_origin", "wind_direction_250hPa_origin",
     "headwind_component", "crosswind_component",

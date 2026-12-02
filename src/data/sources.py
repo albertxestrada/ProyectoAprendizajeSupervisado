@@ -6,7 +6,7 @@ Tres fuentes oficiales:
 - BTS: puntualidad de vuelos (On-Time Performance), un ZIP mensual del que
   se guarda solo el CSV.
 - Open-Meteo (previous runs): por aeropuerto y hora, el pronóstico de superficie
-  emitido la víspera (_previous_day1) y el viento a 250 hPa del mismo día, en CSV.
+  emitido la víspera (_previous_day1), en CSV. Sin niveles de presión (D16).
 - IEM ASOS: reportes METAR oficiales (report_type 3 y 4) por aeropuerto, con
   todos los campos que ofrece asos.py.
 """
@@ -21,9 +21,9 @@ from pathlib import Path
 import requests
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from config import CORE_HUBS, DATA_END, DATA_START, OPEN_METEO_DAY1, PRESSURE_LEVEL_HPA
+from config import CORE_HUBS, DATA_END, DATA_START, OPEN_METEO_DAY1
 from src.data.manifest import ManifestRow, asset_name, describe_file, params_text
-from src.data.reference import airport_coords
+from src.data.reference import airport_coords, airport_icao
 from src.data.transfer import CHUNK_SIZE, Job
 
 # Coordenadas de los 20 hubs, leídas de data/reference/airports.csv (B3). Son
@@ -51,18 +51,16 @@ IEM_VARIABLES = [
 # modelo (sondeo del 2026-11-28): snow_depth, cloud_cover_low/mid/high,
 # visibility, convective_inhibition y freezing_level_height. rain trae datos
 # desde el 6-dic-2024 (H1).
-# Los niveles de presión no existen con previous_day1 (H9): el viento a 250 hPa es
-# el del mismo día. Puede ser fuga; D4 sigue abierta y join_forecast() no lo cruza.
-OPEN_METEO_HOURLY = [f"{v}_previous_day1" for v in OPEN_METEO_DAY1] + [
-    f"wind_speed_{PRESSURE_LEVEL_HPA}hPa",
-    f"wind_direction_{PRESSURE_LEVEL_HPA}hPa",
-]
+# Los niveles de presión no existen con previous_day1 (H9): el viento a 250 hPa
+# solo sería el del mismo día, posterior a T_corte. D16 lo retira de la captura;
+# los CSV de datos-v2 todavía traen esas dos columnas, y join_forecast() no las cruza.
+OPEN_METEO_HOURLY = [f"{v}_previous_day1" for v in OPEN_METEO_DAY1]
 
 FUENTES = ("bts", "open_meteo", "iem")
 # Ritmo por fuente: BTS aguanta varias descargas a la vez; IEM pide ~1 por segundo.
 # Open-Meteo gratis admite 600 llamadas por minuto y 5000 por hora, y cada
-# aeropuerto pesa max(1, variables/10) × max(1, días/14) ≈ 1,9 × 50 ≈ 95:
-# con 12 s entre llamadas son unas 475 por minuto.
+# aeropuerto pesa max(1, variables/10) × max(1, días/14) ≈ 1,7 × 52 ≈ 89:
+# con 12 s entre llamadas son unas 445 por minuto.
 SOURCE_SETTINGS = {
     "bts": {"workers": 4, "pause": 0.0},
     "open_meteo": {"workers": 1, "pause": 12.0},
@@ -97,7 +95,12 @@ def bts_job(year: int, month: int, root: Path) -> Job:
 
 
 def open_meteo_job(iata: str, root: Path) -> Job:
-    lat, lon = HUB_COORDS[iata]
+    # Los hubs usan las coordenadas con las que se capturó datos-v2; otro aeropuerto, las de la tabla.
+    lat, lon = HUB_COORDS[iata] if iata in HUB_COORDS else airport_coords([iata])[iata]
+    # Open-Meteo incluye la fecha final, pero un vuelo que sale después de las 23:30 UTC
+    # del último día se cruza con la hora 00:00 del día siguiente, y su llegada aún
+    # más tarde. Sin este día, en datos-v2 quedaron 2.235 vuelos sin pronóstico (H9).
+    end = date.fromisoformat(DATA_END) + timedelta(days=1)
     return Job(
         url=OPEN_METEO_URL,
         dest=Path(root) / "raw" / "open_meteo" / f"open_meteo_{iata}_{period_tag()}.csv",
@@ -105,7 +108,7 @@ def open_meteo_job(iata: str, root: Path) -> Job:
             "latitude": lat,
             "longitude": lon,
             "start_date": DATA_START,
-            "end_date": DATA_END,
+            "end_date": end.isoformat(),
             "hourly": ",".join(OPEN_METEO_HOURLY),
             "timezone": "UTC",
             "format": "csv",
@@ -123,7 +126,8 @@ def iem_job(iata: str, root: Path) -> Job:
         url=IEM_URL,
         dest=Path(root) / "raw" / "iem" / f"iem_{iata}_{period_tag()}.csv",
         params={
-            "station": "K" + iata,
+            # ICAO de airports.csv: «K» + IATA falla en AK, HI, PR y territorios (B6).
+            "station": airport_icao([iata])[iata],
             "data": IEM_VARIABLES,
             "year1": start.year,
             "month1": start.month,
