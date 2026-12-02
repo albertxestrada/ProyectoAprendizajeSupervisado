@@ -169,6 +169,8 @@ def _global_rows(forecast: pd.DataFrame, iem: pd.DataFrame, metar: pd.DataFrame)
          t.get("vsby_clipped", 0), "reportes METAR recortados"),
         ("techo al tope", f"capa más baja por encima de {config.CEILING_UNLIMITED_FT} ft pasa al tope (D11)",
          t.get("ceiling_capped", 0), "reportes METAR recortados"),
+        ("viento imposible", f"sknt a NaN si la racha es menor o pasa de {config.SKNT_MAX_WITHOUT_WX} kt sin fenómeno (D27, H23)",
+         t.get("sknt_implausible", 0), "reportes METAR con sknt vacío"),
         ("racha sin informar", "gust vacío pasa al viento sostenido sknt (D11, H2)", t.get("gust_from_sknt", 0),
          "reportes METAR rellenados"),
     ]

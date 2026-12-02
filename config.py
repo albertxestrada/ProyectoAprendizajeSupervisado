@@ -312,6 +312,7 @@ FORECAST_FEATURES = ["weather_group" if v == "weather_code" else v for v in OPEN
 METAR_TOLERANCE_H = 4          # tolerancia del cruce (B4): sin reporte en 4 h, queda vacio
 METAR_CONTINUOUS = ["tmpf", "dwpf", "relh", "sknt", "drct", "alti", "vsby", "p01i"]
 VSBY_MAX_SM = 10               # un METAR no informa mas de 10 millas
+SKNT_MAX_WITHOUT_WX = 60       # D27: viento sostenido mayor sin fenomeno en wxcodes = error de reporte (H23)
 CEILING_UNLIMITED_FT = 30000   # sin capa BKN/OVC/VV: techo ilimitado
 SKY_COVER_ORDINAL = {"CLR": 0, "SKC": 0, "NSC": 0, "FEW": 1, "SCT": 2, "BKN": 3, "OVC": 4, "VV": 5}
 CEILING_COVERS = ("BKN", "OVC", "VV")

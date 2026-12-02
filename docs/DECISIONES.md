@@ -361,6 +361,17 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Alternativas descartadas:** quitar de train solo los vuelos que cruzan (purga), que mantenía las fechas pero hacía que `split_fold()` dependiera de `ArrDelay`; y documentar el caso sin cambiar nada (es 1 vuelo de 1,46 M).
 - **Coste:** cada corte pierde un día de entrenamiento, entre 9.000 y 10.000 vuelos (el 0,3–1,7 %). A cambio, los cinco cortes tienen entre 25 y 29 h de margen (H27). Los Parquet congelados no cambian: `load_fold()` y `cv_splits()` parten por fecha al leer. D21 (OOF mensual) usa la misma `SPLIT_GAP_DAYS`, así que hereda los dos días.
 
+### D27 · Viento imposible en el METAR: `sknt` a vacío
+
+**2026-12-02 · decide Emilio, en P9, a partir de [H23](#h23--dos-metar-con-viento-imposible-iqr-y-mad-no-sirven-para-visibilidad-ni-precipitación)**
+
+- **Qué:** `prepare_metar()` deja `sknt` en NA si la racha informada es menor que el viento sostenido, o si `sknt` pasa de `SKNT_MAX_WITHOUT_WX` = 60 kt sin ningún fenómeno en `wxcodes`. Se aplica antes de rellenar `gust`: si la racha se informó, se conserva; si no, queda en NA, y `gust_excess` también. `join_metar()` marca entonces `sknt_metar_*_was_missing` = 1. El número de reportes afectados queda en `metar_transformations["sknt_implausible"]` y en el registro de transformaciones de `freeze` («viento imposible»).
+- **Medido en los 24 meses de IEM:** 3 reportes, los de H23: LAS 23-ago-2024 18:56 (116 kt, racha 25), MCO 9-oct-2024 21:53 (39 kt, racha 27; error de IEM al decodificar `06018G27KT`) y MCO 21-oct-2024 04:46 (69 kt sin racha ni fenómeno).
+- **Por qué:** son errores de reporte o de decodificación, no viento. Ni IQR ni MAD los separan de la cola real (H23), y una regla física sí. Con un fenómeno en `wxcodes` (tormenta, turbonada) se respeta el valor alto, porque puede ser real.
+- **Alternativas descartadas:** recortar `sknt` a 60 kt (inventa un viento fuerte que no hubo) y corregir el valor desde el texto del METAR (solo arregla uno de los tres y exige parsear el texto).
+- **Comprobación:** cuatro pruebas en `tests/test_p9_metar.py`, que cubren los dos casos, el límite de 60 kt, el viento alto con fenómeno y el indicador `_was_missing` del cruce.
+- **Coste si es un error:** 3 reportes de unos 350.000, y 2 vuelos de desarrollo. Los Parquet lo recogen al congelar otra vez.
+
 ---
 
 ## Hallazgos
@@ -583,7 +594,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Detectores:** IQR (3 × IQR) y MAD (5 × MAD) no marcan nada en temperatura, rocío, humedad ni techo, y menos del 0,1 % en viento y presión. En `vsby` y `p01i` el IQR vale 0: IQR marca el 17,6 % y el 14,4 %, y MAD no se puede calcular. Ahí lo «atípico» es la señal (niebla, lluvia), así que no se recorta.
 - **Errores:** LAS, 23-ago-2024 18:56 UTC, `COR 180116G25KT` (116 kt con racha de 25), y MCO, 21-oct-2024 04:46 UTC, `30669KT` (69 kt sin racha ni fenómeno y con una dirección que no acaba en 0). Son los únicos dos reportes con más de 60 kt sin fenómeno. La racha menor que el sostenido aparece en otros dos: el de LAS y MCO el 9-oct-2024 21:53 UTC (huracán Milton), donde el texto dice `06018G27KT` pero IEM da `sknt` = 39, un error de IEM al decodificar el viento. El de LAS llega a 2 vuelos de desarrollo como último METAR antes del corte; el de MCO del 21-oct, a ninguno.
 - **Reales:** los 119 °F de LAS el 7-jul-2024 y el techo de 0 ft (`VV000`) en CLT el 4-mar-2024.
-- **Propuesta para P9 (con D20 y A05):** si la racha informada es menor que el viento sostenido, o este pasa de 60 kt sin fenómeno que lo explique, `sknt` (y la racha que se rellena con él) pasa a NA y `sknt_metar_*_was_missing` vale 1.
+- **Propuesta para P9 (con D20 y A05):** si la racha informada es menor que el viento sostenido, o este pasa de 60 kt sin fenómeno que lo explique, `sknt` (y la racha que se rellena con él) pasa a NA y `sknt_metar_*_was_missing` vale 1. **Aplicada como [D27](#d27--viento-imposible-en-el-metar-sknt-a-vacío) (2-dic, Emilio).**
 
 ### H24 · El pronóstico de 24 h acierta la temperatura y falla las tormentas
 

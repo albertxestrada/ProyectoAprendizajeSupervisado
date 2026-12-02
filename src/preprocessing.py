@@ -25,6 +25,7 @@ from config import (
     METAR_TOLERANCE_H,
     METAR_WX_GROUPS,
     SKY_COVER_ORDINAL,
+    SKNT_MAX_WITHOUT_WX,
     VSBY_MAX_SM,
     FORECAST_LEAD_H,
     FORECAST_SUFFIX,
@@ -508,6 +509,11 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     - wx_*: 1 si wxcodes contiene algun codigo del grupo (METAR_WX_GROUPS). Un
       wxcodes vacio significa que no hubo fenomeno (H2): 0, no NA.
     Sin informe de cielo (skyc1 vacio), ceiling_ft, has_ceiling y sky_cover quedan en NA.
+    - Viento imposible (D27, H23): sknt pasa a NA si la racha informada es menor
+      que el viento sostenido, o si sknt supera SKNT_MAX_WITHOUT_WX sin ningun
+      fenomeno en wxcodes. Se hace antes de rellenar gust, asi que la racha no
+      hereda el valor erroneo: si se informo, se conserva; si no, queda en NA, y
+      gust_excess tambien. join_metar() marca sknt_metar_*_was_missing = 1.
     - Duplicados (A06, H19): si una estacion tiene dos reportes en el mismo
       minuto, se conserva el que tiene mas campos informados; con empate, el
       primero del CSV. join_metar() usa merge_asof, que con dos filas a la misma
@@ -536,6 +542,12 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     out["vsby"] = out["vsby"].clip(upper=VSBY_MAX_SM)
 
     gust = pd.to_numeric(iem["gust"], errors="coerce").to_numpy(dtype="float64")
+    sknt = out["sknt"].to_numpy()
+    no_wx = iem["wxcodes"].astype("string").str.strip().fillna("").eq("").to_numpy()
+    with np.errstate(invalid="ignore"):
+        impossible_wind = (gust < sknt) | ((sknt > SKNT_MAX_WITHOUT_WX) & no_wx)
+    sknt_implausible = int(impossible_wind.sum())
+    out.loc[impossible_wind, "sknt"] = np.nan
     gust_from_sknt = int((np.isnan(gust) & out["sknt"].notna().to_numpy()).sum())
     out["gust"] = np.where(np.isnan(gust), out["sknt"], gust)
     out["gust_excess"] = out["gust"] - out["sknt"]
@@ -567,7 +579,8 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     out.attrs["metar_duplicates_dropped"] = int(duplicated.sum())
     # Para el registro de transformaciones (P14, A07); cuentan reportes de IEM, antes de deduplicar.
     out.attrs["metar_transformations"] = {"vsby_clipped": vsby_clipped, "ceiling_capped": ceiling_capped,
-                                          "gust_from_sknt": gust_from_sknt}
+                                          "gust_from_sknt": gust_from_sknt,
+                                          "sknt_implausible": sknt_implausible}
     return out
 
 

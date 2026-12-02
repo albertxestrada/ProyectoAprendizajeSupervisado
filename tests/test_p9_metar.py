@@ -116,6 +116,31 @@ class PrepareMetarTests(unittest.TestCase):
         self.assertTrue(np.isnan(self._one(sknt=np.nan)["gust_excess"]))
 
 
+    def test_gust_below_sustained_wind_voids_sknt(self):
+        """D27/H23: LAS 23-ago-2024, COR 180116G25KT. La racha informada se conserva."""
+        row = self._one(sknt=116.0, gust=25.0)
+        self.assertTrue(np.isnan(row["sknt"]))
+        self.assertEqual(row["gust"], 25.0)
+        self.assertTrue(np.isnan(row["gust_excess"]))
+
+    def test_extreme_wind_without_phenomenon_voids_sknt_and_gust(self):
+        """D27/H23: MCO 21-oct-2024, 30669KT sin racha ni fenómeno."""
+        row = self._one(sknt=69.0)
+        self.assertTrue(all(np.isnan(row[c]) for c in ("sknt", "gust", "gust_excess")))
+
+    def test_extreme_wind_with_phenomenon_or_at_the_limit_is_kept(self):
+        self.assertEqual(self._one(sknt=69.0, wxcodes="+TSRA SQ")["sknt"], 69.0)
+        self.assertEqual(self._one(sknt=60.0)["sknt"], 60.0)
+        self.assertEqual(self._one(sknt=20.0, gust=20.0)["sknt"], 20.0)
+
+    def test_impossible_wind_is_counted_and_marked_missing_in_the_join(self):
+        metar = prepare_metar(_iem([_obs("ATL", "2024-07-01T10:52Z", sknt=116.0, gust=25.0),
+                                    _obs("BOS", "2024-07-01T10:52Z")]))
+        self.assertEqual(metar.attrs["metar_transformations"]["sknt_implausible"], 1)
+        out = join_metar(_flights([("ATL", "BOS", "2024-07-01T12:00Z")]), metar)
+        self.assertEqual(out["sknt_metar_origin_was_missing"].iloc[0], 1)
+        self.assertEqual(out["sknt_metar_dest_was_missing"].iloc[0], 0)
+
 class JoinMetarTests(unittest.TestCase):
     def setUp(self):
         self.metar = prepare_metar(_iem([

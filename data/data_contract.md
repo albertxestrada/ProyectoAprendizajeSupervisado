@@ -152,6 +152,9 @@ informada, el viento sostenido), `ceiling_ft` (capa más baja BKN/OVC/VV; sin el
 30.000 ft), `sky_cover` (ordinal CLR…VV), cinco indicadores de fenómenos sacados de
 `wxcodes` y `metar_age_min`. D20 añade `has_ceiling_metar_*` (1 con capa BKN/OVC/VV),
 `gust_excess_metar_*` (`gust − sknt`) y un sexto indicador, `wx_severe` (SQ o FC).
+Con viento imposible (racha menor que el sostenido, o `sknt` de más de 60 kt sin
+fenómeno en `wxcodes`), `sknt` queda vacío y su `_was_missing` vale 1 (D27; 3 reportes en
+24 meses, H23).
 
 ### Referencia de aeropuertos
 
