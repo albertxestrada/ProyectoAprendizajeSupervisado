@@ -45,7 +45,7 @@ def stale_files(rows: list[ManifestRow], destino: Path) -> list[Path]:
     """Archivos de las carpetas raw/<fuente> de la versión que su manifiesto no trae.
 
     Solo mira las fuentes que el manifiesto nombra: uno vacío no borra nada, y
-    raw/ (donde vive download_data.py) y las demás capas no se tocan.
+    los archivos sueltos de raw/ y las demás capas no se tocan.
     """
     raw = [r for r in rows if r.capa == "raw"]
     keep = {Path(destino) / r.ruta_local for r in raw}

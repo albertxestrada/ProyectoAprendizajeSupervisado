@@ -4,7 +4,7 @@ a qué ruta y cómo se reconoce una respuesta sin datos.
 
 Tres fuentes oficiales:
 - BTS: puntualidad de vuelos (On-Time Performance), un ZIP mensual del que
-  se guarda solo el CSV, igual que data/raw/download_data.py.
+  se guarda solo el CSV.
 - Open-Meteo (previous runs): por aeropuerto y hora, el pronóstico de superficie
   emitido la víspera (_previous_day1) y el viento a 250 hPa del mismo día, en CSV.
 - IEM ASOS: reportes METAR oficiales (report_type 3 y 4) por aeropuerto, con
@@ -21,33 +21,14 @@ from pathlib import Path
 import requests
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from config import CORE_HUBS, DATA_END, DATA_START, PRESSURE_LEVEL_HPA
+from config import CORE_HUBS, DATA_END, DATA_START, OPEN_METEO_DAY1, PRESSURE_LEVEL_HPA
 from src.data.manifest import ManifestRow, asset_name, describe_file, params_text
+from src.data.reference import airport_coords
 from src.data.transfer import CHUNK_SIZE, Job
 
-# Coordenadas de los 20 Core Hubs (lat, lon)
-HUB_COORDS = {
-    "ATL": (33.6407, -84.4277),
-    "DFW": (32.8998, -97.0403),
-    "DEN": (39.8561, -104.6737),
-    "ORD": (41.9742, -87.9073),
-    "LAX": (33.9425, -118.4081),
-    "CLT": (35.2140, -80.9431),
-    "MCO": (28.4312, -81.3081),
-    "LAS": (36.0840, -115.1537),
-    "PHX": (33.4373, -112.0078),
-    "MIA": (25.7959, -80.2870),
-    "SEA": (47.4502, -122.3088),
-    "IAH": (29.9902, -95.3368),
-    "JFK": (40.6413, -73.7781),
-    "EWR": (40.6895, -74.1745),
-    "SFO": (37.6213, -122.3790),
-    "MSP": (44.8848, -93.2223),
-    "BOS": (42.3656, -71.0096),
-    "DTW": (42.2124, -83.3534),
-    "FLL": (26.0742, -80.1506),
-    "PHL": (39.8744, -75.2424),
-}
+# Coordenadas de los 20 hubs, leídas de data/reference/airports.csv (B3). Son
+# las mismas con las que se capturó datos-v2: la consulta del manifiesto no cambia.
+HUB_COORDS = airport_coords(CORE_HUBS)
 
 BTS_URL = (
     "https://transtats.bts.gov/PREZIP/"
@@ -64,19 +45,14 @@ IEM_VARIABLES = [
     "wxcodes", "ice_accretion_1hr", "ice_accretion_3hr", "ice_accretion_6hr",
     "peak_wind_gust", "peak_wind_drct", "peak_wind_time", "feel", "metar", "snowdepth",
 ]
-# Superficie del pronóstico emitido la víspera (_previous_day1): lo que se sabía
-# antes del vuelo. Fuera quedan siete variables que con previous_day1 vienen
-# vacías en todo el periodo con cualquier modelo (sondeo del 2026-11-28):
-# snow_depth, cloud_cover_low/mid/high, visibility, convective_inhibition y
-# freezing_level_height. rain solo trae datos desde 2025.
-OPEN_METEO_DAY1 = [
-    "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
-    "precipitation", "rain", "showers", "snowfall", "weather_code", "pressure_msl",
-    "surface_pressure", "cloud_cover", "wind_speed_10m", "wind_direction_10m",
-    "wind_gusts_10m", "cape", "lifted_index",
-]
-# Los niveles de presión no existen con previous_day1: el viento a 250 hPa es el
-# del mismo día, igual que en download_data.py. Según P8 es fuga; decide el equipo.
+# Superficie del pronóstico predicho 24 h antes (_previous_day1): OPEN_METEO_DAY1
+# vive en config.py, junto a la lista blanca que la usa. Fuera quedan siete
+# variables que con previous_day1 vienen vacías en todo el periodo con cualquier
+# modelo (sondeo del 2026-11-28): snow_depth, cloud_cover_low/mid/high,
+# visibility, convective_inhibition y freezing_level_height. rain trae datos
+# desde el 6-dic-2024 (H1).
+# Los niveles de presión no existen con previous_day1 (H9): el viento a 250 hPa es
+# el del mismo día. Puede ser fuga; D4 sigue abierta y join_forecast() no lo cruza.
 OPEN_METEO_HOURLY = [f"{v}_previous_day1" for v in OPEN_METEO_DAY1] + [
     f"wind_speed_{PRESSURE_LEVEL_HPA}hPa",
     f"wind_direction_{PRESSURE_LEVEL_HPA}hPa",
@@ -211,7 +187,7 @@ def _data_lines(path: Path, skip_comments: bool = False) -> list[str]:
 
 
 def extract_first_csv(src: Path, dst: Path) -> None:
-    """Copia a dst, byte a byte, el primer .csv del ZIP de BTS (como download_data.py)."""
+    """Copia a dst, byte a byte, el primer .csv del ZIP de BTS."""
     src = Path(src)
     if not zipfile.is_zipfile(src):
         raise ValueError(f"{src.name}: no es un ZIP")

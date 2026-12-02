@@ -1,12 +1,16 @@
 """
 Cargadores de los CSV crudos de data/raw, tal como los deja la captura.
 
-Usan las mismas columnas clave que src/data_loading.py (timestamp_utc, airport
-y station; time, station y station_icao en IEM), pero leen el formato crudo de
-cada fuente: un CSV por mes en BTS y uno por hub en Open-Meteo e IEM. Una
-diferencia a propósito: la traza «T» de IEM vale aquí 0,0001, no NA.
+Es la única vía de carga del proyecto (sustituye a src/data_loading.py). Lee el
+formato crudo de cada fuente: un CSV por mes en BTS y uno por hub en Open-Meteo
+e IEM. Columnas clave:
+- Open-Meteo: timestamp_utc, airport y station; variables sin unidad, con el
+  sufijo _previous_day1 (P8). Es lo que espera preprocessing.join_forecast().
+- IEM: time, station (IATA) y station_icao. «M» es NA y la traza «T» vale
+  0,0001 (D3), no NA.
 El aeropuerto sale del nombre del archivo. Si faltan los archivos, se traen
-con: python -m src.data mount
+con: python -m src.data mount. Para usar otra copia, raiz= (por ejemplo
+DATA_DIR / "_publicacion").
 """
 
 import logging
@@ -17,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from config import CORE_HUBS, DATA_DIR, LEAKAGE_COLUMNS
+from config import BTS_PRE_CUTOFF_COLUMNS, CORE_HUBS, DATA_DIR, FEATURE_AVAILABILITY, FEATURES_ALLOWED
 
 log = logging.getLogger(__name__)
 
@@ -53,24 +57,62 @@ def _month(path: Path) -> str:
     return f"{year}-{month}"
 
 
+def validate_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Comprueba que todas las columnas de X pertenecen a FEATURES_ALLOWED (P2)."""
+    unexpected = sorted(set(df.columns) - FEATURES_ALLOWED)
+    if unexpected:
+        raise ValueError("Columnas fuera de FEATURES_ALLOWED: " + ", ".join(unexpected))
+    return df
+
+
+def select_features(df: pd.DataFrame, require_all: bool = True) -> pd.DataFrame:
+    """X a partir del frame enriquecido: las columnas de la lista blanca, en su orden.
+
+    Con require_all=True falla si falta alguna, para que un paso olvidado del
+    flujo (P6, P7, P8...) no deje X con menos variables sin avisar.
+    """
+    wanted = list(FEATURE_AVAILABILITY)
+    missing = [c for c in wanted if c not in df.columns]
+    if missing and require_all:
+        raise ValueError("Faltan variables de FEATURES_ALLOWED: " + ", ".join(missing))
+    return validate_features(df[[c for c in wanted if c in df.columns]])
+
+
 def load_bts(months=None, drop_leakage: bool = False, raiz: Path = DATA_DIR,
-             hubs=CORE_HUBS) -> pd.DataFrame:
-    """Vuelos de BTS que salen de hubs (hubs=None: todos); months filtra por mes del año (1-12)
-    sin leer los demás archivos.
+             hubs=CORE_HUBS, start: str | None = None, end: str | None = None,
+             columns: list[str] | None = None) -> pd.DataFrame:
+    """Vuelos de BTS que salen de hubs (hubs=None: todos), sin leer los archivos que sobran.
+
+    - start / end ('AAAA-MM' o 'AAAA-MM-DD'): meses del periodo, ambos incluidos.
+      Es el filtro para partir por tiempo (EDA, P12).
+    - months: meses del año (1-12) de todos los años; months=[2] trae los dos febreros.
+    - columns: solo esas columnas (Origin se lee siempre para el filtro de hubs).
+
+    drop_leakage=False (por defecto) conserva todo para construir etiquetas, ventana
+    de retrasos (P6) y congestión (P7). drop_leakage=True deja solo las columnas
+    crudas del horario publicado (config.BTS_PRE_CUTOFF_COLUMNS). No es X: la
+    lista blanca de X es FEATURES_ALLOWED y se aplica con select_features().
 
     df.attrs["hubs"] guarda, por mes, cuántas filas se leyeron, cuántas quedan y cuántas salen.
     """
     files = _files(raiz, "bts", "on_time_*.csv")
+    folder = Path(raiz) / "raw" / "bts"
     if months is not None:
         wanted = {int(m) for m in months}
         files = [f for f in files if int(f.stem.rsplit("_", 1)[1]) in wanted]
         if not files:
             raise FileNotFoundError(
-                f"No hay CSV de bts para los meses {sorted(wanted)} en {Path(raiz) / 'raw' / 'bts'}; {MOUNT_HINT}")
+                f"No hay CSV de bts para los meses {sorted(wanted)} en {folder}; {MOUNT_HINT}")
+    if start is not None or end is not None:
+        first, last = (start or "0000-00")[:7], (end or "9999-99")[:7]
+        files = [f for f in files if first <= _month(f) <= last]
+        if not files:
+            raise FileNotFoundError(f"No hay CSV de bts entre {first} y {last} en {folder}; {MOUNT_HINT}")
+    usecols = None if columns is None else list(dict.fromkeys([*columns, "Origin", "FlightDate"]))
     parts, counts = [], {}
     for f in files:
         leidos = quedan = 0
-        for chunk in pd.read_csv(f, low_memory=False, chunksize=BTS_CHUNK_ROWS):
+        for chunk in pd.read_csv(f, low_memory=False, chunksize=BTS_CHUNK_ROWS, usecols=usecols):
             kept = chunk if hubs is None else chunk[chunk["Origin"].isin(hubs)]
             leidos += len(chunk)
             quedan += len(kept)
@@ -79,7 +121,7 @@ def load_bts(months=None, drop_leakage: bool = False, raiz: Path = DATA_DIR,
     df = pd.concat(parts, ignore_index=True)
     df["FlightDate"] = pd.to_datetime(df["FlightDate"], format="%Y-%m-%d")
     if drop_leakage:
-        df = df.drop(columns=[c for c in LEAKAGE_COLUMNS if c in df.columns])
+        df = df[[c for c in df.columns if c in BTS_PRE_CUTOFF_COLUMNS]]
     df = df.reset_index(drop=True)
     df.attrs["hubs"] = counts
     leidos = sum(c["leidos"] for c in counts.values())
@@ -109,7 +151,10 @@ def _read_open_meteo(path: Path) -> pd.DataFrame:
 
 
 def load_open_meteo(raiz: Path = DATA_DIR) -> pd.DataFrame:
-    """Pronóstico de superficie de la víspera y viento a 250 hPa, por hub y hora, en UTC."""
+    """Pronóstico archivado (P8) por hub y hora UTC: variables _previous_day1 (predichas
+    24 h antes de la hora válida) y viento a 250 hPa del mismo día (D4 abierta;
+    join_forecast() no lo cruza). rain_previous_day1 se deja en crudo, con su hueco
+    hasta el 6-dic-2024: lo rellena preprocessing.reconstruct_rain() (H1)."""
     files = _files(raiz, "open_meteo", "open_meteo_*.csv")
     df = pd.concat((_read_open_meteo(f) for f in files), ignore_index=True)
     df["station"] = df["airport"]

@@ -110,6 +110,18 @@ class LoadTest(unittest.TestCase):
         self.assertEqual(df["Origin"].tolist(), ["ATL", "MCO"])
         self.assertTrue(pd.api.types.is_datetime64_any_dtype(df["FlightDate"]))
 
+    def test_bts_start_end_filter_by_year_and_month(self):
+        self.write("bts/on_time_2024_02.csv", "FlightDate,Origin,Dest\n2024-02-01,ATL,DFW\n")
+        self.write("bts/on_time_2025_01.csv", "FlightDate,Origin,Dest\n2025-01-03,ATL,MCO\n")
+        self.write("bts/on_time_2025_02.csv", "FlightDate,Origin,Dest\n2025-02-03,ATL,BOS\n")
+        df = load_bts(start="2024-02-01", end="2025-01-31", raiz=self.raiz)
+        self.assertEqual(df["Dest"].tolist(), ["DFW", "MCO"])
+        self.assertEqual(list(df.attrs["hubs"]), ["2024-02", "2025-01"])
+        only = load_bts(start="2025-02", raiz=self.raiz, columns=["Dest"])
+        self.assertEqual(sorted(only.columns), ["Dest", "FlightDate", "Origin"])
+        with self.assertRaises(FileNotFoundError):
+            load_bts(start="2026-06", raiz=self.raiz)
+
     def test_bts_months_without_files_name_the_months(self):
         self.write("bts/on_time_2024_02.csv", "FlightDate,Origin\n2024-02-01,ATL\n")
         with self.assertRaises(FileNotFoundError) as ctx:

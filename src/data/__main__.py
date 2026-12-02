@@ -9,7 +9,8 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 from config import DATA_DIR
 from src.data.capture import DEFAULT_STAGING, capture
 from src.data.checks import check_complete
-from src.data.manifest import CAPAS, read_manifest
+from src.data.curated import curated_rows
+from src.data.manifest import CAPAS, read_manifest, write_manifest
 from src.data.mount import DEFAULT_DESTINO, DEFAULT_MANIFEST, fetch_jobs, stale_files
 from src.data.sources import FUENTES
 from src.data.transfer import run_jobs
@@ -67,6 +68,23 @@ def check(args) -> int:
     return 0
 
 
+def curate(args) -> int:
+    """Añade al manifiesto la capa curated con los Parquet de la última congelación."""
+    try:
+        old = read_manifest(args.manifiesto)
+        version = old[0].version
+        new = curated_rows(args.ejecucion, version)
+    except (OSError, ValueError, IndexError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    write_manifest(args.manifiesto, [r for r in old if r.capa != "curated"] + new)
+    print(f"{len(new)} archivos de la capa curated en {args.manifiesto} ({version}).")
+    print(f"Súbelos como assets de la publicación {version}, con estos nombres:")
+    for r in new:
+        print(f"  {r.asset}  <-  data/{r.ruta_local}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.data",
                                      description="Montar, capturar y comprobar los datos del proyecto.")
@@ -94,6 +112,12 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--raiz", type=Path, default=DATA_DIR,
                    help="carpeta con manifest.csv y raw/ (por defecto: data/)")
     c.set_defaults(run=check)
+
+    u = sub.add_parser("curate", help="añade al manifiesto los Parquet congelados por P14 (capa curated)")
+    u.add_argument("--ejecucion", type=Path, default=DATA_DIR.parent / "results" / "run_manifest.json",
+                   help="manifiesto de ejecución de python -m src.freeze")
+    u.add_argument("--manifiesto", type=Path, default=DEFAULT_MANIFEST)
+    u.set_defaults(run=curate)
 
     args = parser.parse_args(argv)
     return args.run(args)
