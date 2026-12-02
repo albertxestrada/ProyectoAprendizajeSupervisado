@@ -3,110 +3,295 @@ Metricas, visualizaciones y comparacion de modelos.
 Usado por: notebooks/04_classification.ipynb, notebooks/05_regression.ipynb
 
 Responsables:
-    - Funciones de clasificacion: Alberto Estrada
+    - Funciones de clasificacion: Alberto Estrada (C1-C3, C5, C6; PLAN_v2 §9)
     - Funciones de regresion: Dylan Cantillo
     - model_comparison_table / save_comparison_table: Hector Gonzalez
+
+Contrato de clasificacion (PLAN_v2 §4 y §9, DECISIONES D18 y §10.4):
+    - La metrica que elige modelo es el AUC-PR de la binaria «se retrasa»
+      (P(retraso) = 1 - P(OnTime)); desempata el log-loss. ROC compara grupos.
+    - Calibracion: Brier, log-loss y diagrama de fiabilidad.
+    - Causa: AUC-PR uno contra el resto por clase retrasada, y su media macro.
+    - F1 y accuracy no son criterio (exigen un umbral fijo): no hay funciones
+      que los usen para elegir. Ninguna funcion llama a plt.show(): devuelven
+      la figura y el cuaderno decide.
 """
 
-import pandas as pd
-import numpy as np
-from pathlib import Path
+from __future__ import annotations
+
 import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import (average_precision_score, brier_score_loss, confusion_matrix, log_loss,
+                             precision_recall_curve, roc_auc_score)
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import CLASSIFICATION_LABELS, TARGET_MAE, TARGET_MACRO_F1, RESULTS_DIR
+from config import CLASSIFICATION_LABELS, TARGET_MAE, RESULTS_DIR
+
+ON_TIME = "OnTime"
+BLUE, ORANGE, INK2 = "#257de0", "#f47230", "#666666"
 
 
 # ============================================================================
 # Metricas de Clasificacion — Alberto
 # ============================================================================
 
-def classification_metrics(y_true, y_pred, labels=CLASSIFICATION_LABELS) -> dict:
-    from sklearn.metrics import accuracy_score, f1_score, classification_report
-    
-    report = classification_report(y_true, y_pred, labels=labels, 
-                                   output_dict=True, zero_division=0)
-    macro = f1_score(y_true, y_pred, average="macro", zero_division=0)
-    
+def delay_probability(proba, classes, on_time: str = ON_TIME) -> np.ndarray:
+    """
+    P(retraso) = 1 - P(OnTime) a partir de predict_proba y classes_.
+
+    Las columnas de predict_proba siguen el orden de classes_ (alfabetico en
+    scikit-learn), no el de config.CLASSIFICATION_LABELS: por eso se busca la
+    columna de OnTime por nombre.
+    """
+    classes = list(classes)
+    if on_time not in classes:
+        raise ValueError(f"{on_time!r} no esta en las clases {classes}")
+    proba = np.asarray(proba, dtype=float)
+    if proba.ndim != 2 or proba.shape[1] != len(classes):
+        raise ValueError(f"proba tiene forma {proba.shape} y hay {len(classes)} clases")
+    return np.clip(1.0 - proba[:, classes.index(on_time)], 0.0, 1.0)
+
+
+def classification_metrics(y_delay, p_delay) -> dict:
+    """
+    Metricas de la binaria «se retrasa» (ArrDelay >= 15) con sus referencias de prevalencia.
+
+    Args:
+        y_delay: 0/1 (binary_delay) o booleano.
+        p_delay: probabilidad de retraso, en [0, 1].
+
+    Returns:
+        dict con n, prevalence, auc_pr (principal), auc_pr_lift (auc_pr / prevalencia),
+        roc_auc, log_loss (desempate), brier y las referencias del clasificador que
+        siempre dice la prevalencia: log_loss_prior y brier_prior. Un modelo util
+        supera auc_pr > prevalence y log_loss < log_loss_prior.
+    """
+    y = np.asarray(y_delay).astype(int)
+    p = np.clip(np.asarray(p_delay, dtype=float), 1e-15, 1 - 1e-15)
+    if y.shape != p.shape:
+        raise ValueError(f"y_delay {y.shape} y p_delay {p.shape} no coinciden")
+    if y.min() == y.max():
+        raise ValueError("Hace falta al menos un vuelo retrasado y uno puntual para medir AUC-PR y ROC")
+    prevalence = float(y.mean())
+    auc_pr = float(average_precision_score(y, p))
     return {
-        "accuracy": accuracy_score(y_true, y_pred),
-        "macro_f1": macro,
-        "weighted_f1": f1_score(y_true, y_pred, average="weighted", zero_division=0),
-        "per_class_report": report,
-        "meets_target": macro >= TARGET_MACRO_F1,
+        "n": int(len(y)),
+        "prevalence": prevalence,
+        "auc_pr": auc_pr,
+        "auc_pr_lift": auc_pr / prevalence,
+        "roc_auc": float(roc_auc_score(y, p)),
+        "log_loss": float(log_loss(y, p, labels=[0, 1])),
+        "log_loss_prior": float(log_loss(y, np.full(len(y), prevalence), labels=[0, 1])),
+        "brier": float(brier_score_loss(y, p)),
+        "brier_prior": prevalence * (1 - prevalence),
     }
 
 
-def plot_confusion_matrix(y_true, y_pred, labels=CLASSIFICATION_LABELS,
-                          title="Confusion Matrix", save_path=None,
-                          normalize=True):
-    import matplotlib.pyplot as plt
-    import seaborn as sns
-    from sklearn.metrics import confusion_matrix
-    
-    cm = confusion_matrix(y_true, y_pred, labels=labels)
-    
+def summarize_cuts(per_cut: dict, columns=("auc_pr", "roc_auc", "log_loss", "brier")) -> pd.DataFrame:
+    """
+    Una fila por corte y, debajo, la media y la desviacion (ddof=1) entre cortes.
+
+    Args:
+        per_cut: {"corte_1": classification_metrics(...), ...}.
+    La desviacion importa tanto como la media: «no elegir por un promedio que
+    esconde un corte malo» (PLAN §9, C3).
+    """
+    table = pd.DataFrame(per_cut).T[list(columns)].astype(float)
+    return pd.concat([table, table.agg(["mean", "std"]).rename(index={"mean": "media", "std": "desv"})])
+
+
+def delay_average_precision_scorer(estimator, X, y) -> float:
+    """
+    Scorer para cv= / RandomizedSearchCV con un clasificador multiclase: AUC-PR de
+    la binaria «se retrasa». `y` son las etiquetas multiclase (OnTime y causas).
+    """
+    p = delay_probability(estimator.predict_proba(X), estimator.classes_)
+    return float(average_precision_score(np.asarray(y) != ON_TIME, p))
+
+
+def delay_neg_log_loss_scorer(estimator, X, y) -> float:
+    """Menos el log-loss de la binaria: mayor es mejor, para usarlo como scorer de desempate."""
+    p = np.clip(delay_probability(estimator.predict_proba(X), estimator.classes_), 1e-15, 1 - 1e-15)
+    return float(-log_loss(np.asarray(y) != ON_TIME, p, labels=[False, True]))
+
+
+def operating_points(y_delay, p_delay, precisions=(0.5, 0.6, 0.7)) -> pd.DataFrame:
+    """
+    Puntos de operacion sobre la curva PR (C5): para cada precision objetivo, el umbral
+    mas bajo que la alcanza (el de mayor recall), con su recall y la tasa de vuelos
+    marcados como retrasados. Esa tasa debe acompañar a la prevalencia real (20-30 %).
+    Si la precision objetivo no se alcanza, la fila queda en NaN.
+    """
+    y = np.asarray(y_delay).astype(int)
+    p = np.asarray(p_delay, dtype=float)
+    precision, recall, thresholds = precision_recall_curve(y, p)
+    rows = []
+    for target in precisions:
+        ok = np.flatnonzero(precision[:-1] >= target)
+        if ok.size == 0:
+            rows.append({"precision_objetivo": target, "umbral": np.nan, "precision": np.nan,
+                         "recall": np.nan, "tasa_predicha": np.nan})
+            continue
+        i = ok[0]   # umbral mas bajo con esa precision: recall maximo
+        rows.append({"precision_objetivo": target, "umbral": float(thresholds[i]), "precision": float(precision[i]),
+                     "recall": float(recall[i]), "tasa_predicha": float((p >= thresholds[i]).mean())})
+    return pd.DataFrame(rows)
+
+
+def reliability_table(y_delay, p_delay, n_bins: int = 10) -> pd.DataFrame:
+    """
+    Tabla del diagrama de fiabilidad: por cuantiles de la probabilidad, la media predicha y
+    la fraccion real de retrasados. Bien calibrado = las dos columnas coinciden.
+    """
+    frame = pd.DataFrame({"y": np.asarray(y_delay).astype(int), "p": np.asarray(p_delay, dtype=float)})
+    frame["bin"] = pd.qcut(frame["p"], q=n_bins, labels=False, duplicates="drop")
+    out = frame.groupby("bin").agg(p_media=("p", "mean"), fraccion_real=("y", "mean"), n=("y", "size"))
+    return out.reset_index(drop=True)
+
+
+def cause_metrics(y_true, proba, classes, on_time: str = ON_TIME) -> pd.DataFrame:
+    """
+    C6: AUC-PR uno contra el resto por cada causa de retraso, con su soporte, y la media macro.
+
+    Cada causa se mide contra todos los demas vuelos (puntuales y de otras causas). La
+    media macro no deja que las clases grandes tapen a las pequeñas; una causa sin
+    soporte queda en NaN y no entra en la media.
+
+    Args:
+        y_true: etiquetas multiclase (OnTime y causas).
+        proba: predict_proba, columnas en el orden de `classes`.
+    """
+    y = np.asarray(y_true)
+    proba = np.asarray(proba, dtype=float)
+    classes = list(classes)
+    rows = []
+    for j, cause in enumerate(classes):
+        if cause == on_time:
+            continue
+        positive = y == cause
+        support = int(positive.sum())
+        prevalence = support / len(y)
+        ap = float(average_precision_score(positive, proba[:, j])) if 0 < support < len(y) else np.nan
+        rows.append({"clase": cause, "soporte": support, "prevalencia": prevalence, "auc_pr": ap,
+                     "lift": ap / prevalence if support else np.nan})
+    table = pd.DataFrame(rows).set_index("clase")
+    table.loc["media macro"] = [table["soporte"].sum(), np.nan, table["auc_pr"].mean(), table["lift"].mean()]
+    return table
+
+
+def cause_confusion(y_true, proba, classes, on_time: str = ON_TIME, normalize: bool = True) -> pd.DataFrame:
+    """
+    Matriz de confusion entre causas, SOLO en vuelos realmente retrasados (C6): la causa
+    predicha es la de mayor probabilidad entre las causas (sin contar OnTime).
+    Con normalize=True cada fila suma 1 (recall por causa).
+    """
+    y = np.asarray(y_true)
+    classes = list(classes)
+    causes = [c for c in classes if c != on_time]
+    columns = [classes.index(c) for c in causes]
+    delayed = y != on_time
+    predicted = np.array(causes)[np.argmax(np.asarray(proba, dtype=float)[delayed][:, columns], axis=1)]
+    table = pd.DataFrame(confusion_matrix(y[delayed], predicted, labels=causes), index=causes, columns=causes)
     if normalize:
-        cm_display = cm.astype("float") / cm.sum(axis=1, keepdims=True)
-        cm_display = np.nan_to_num(cm_display)
-        fmt = ".2%"
-    else:
-        cm_display = cm
-        fmt = "d"
-    
-    fig, ax = plt.subplots(figsize=(12, 10))
-    sns.heatmap(cm_display, annot=True, fmt=fmt, cmap="Blues",
-                xticklabels=labels, yticklabels=labels, ax=ax)
-    ax.set_xlabel("Predicted")
-    ax.set_ylabel("True")
-    ax.set_title(title)
-    plt.xticks(rotation=45, ha="right")
-    plt.tight_layout()
-    
+        table = table.div(table.sum(axis=1).replace(0, np.nan), axis=0)
+    return table
+
+
+def _finish(fig, save_path):
+    fig.tight_layout()
     if save_path:
-        from pathlib import Path
         Path(save_path).parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(save_path, dpi=150, bbox_inches="tight")
-    
-    plt.show()
     return fig
 
 
-def plot_per_class_f1(y_true, y_pred, labels=CLASSIFICATION_LABELS,
-                      title="F1-Score por Clase", save_path=None):
+def plot_confusion_matrix(table: pd.DataFrame, title: str = "Matriz de confusion entre causas",
+                          save_path=None, percent: bool = True):
+    """Mapa de calor de una matriz de confusion (por ejemplo, la de cause_confusion). Devuelve la figura."""
     import matplotlib.pyplot as plt
-    from sklearn.metrics import classification_report
-    
-    report = classification_report(y_true, y_pred, labels=labels,
-                                   output_dict=True, zero_division=0)
-    
-    classes = [l for l in labels if l in report]
-    f1_scores = [report[l]["f1-score"] for l in classes]
-    
-    fig, ax = plt.subplots(figsize=(12, 6))
-    bars = ax.bar(classes, f1_scores, color="steelblue", edgecolor="white")
-    ax.axhline(y=TARGET_MACRO_F1, color="red", linestyle="--",
-               label=f"Target Macro F1 = {TARGET_MACRO_F1}")
-    ax.set_xlabel("Clase de Retraso")
-    ax.set_ylabel("F1-Score")
+
+    fig, ax = plt.subplots(figsize=(6.2, 5))
+    values = table.to_numpy(dtype=float)
+    image = ax.imshow(values, cmap="Blues", vmin=0, vmax=np.nanmax(values) if np.isfinite(values).any() else 1)
+    ax.set_xticks(range(len(table.columns)), table.columns, rotation=40, ha="right")
+    ax.set_yticks(range(len(table.index)), table.index)
+    ax.set_xlabel("Causa predicha")
+    ax.set_ylabel("Causa real")
+    ax.set_title(title)
+    ax.grid(False)
+    top = np.nanmax(values) if np.isfinite(values).any() else 1
+    for (i, j), v in np.ndenumerate(values):
+        if np.isfinite(v):
+            ax.text(j, i, f"{v:.0%}" if percent else f"{v:,.0f}", ha="center", va="center",
+                    color="white" if v > top / 2 else "black", fontsize=9)
+    fig.colorbar(image, ax=ax, fraction=0.046)
+    return _finish(fig, save_path)
+
+
+def plot_per_class_auc_pr(table: pd.DataFrame, title: str = "AUC-PR por causa (uno contra el resto)", save_path=None):
+    """Barras del AUC-PR por causa (salida de cause_metrics) frente a su prevalencia, que es el piso."""
+    import matplotlib.pyplot as plt
+
+    causes = table.drop(index="media macro", errors="ignore")
+    x = np.arange(len(causes))
+    fig, ax = plt.subplots(figsize=(7.5, 4.2))
+    ax.bar(x - 0.2, causes["auc_pr"], width=0.4, color=BLUE, label="AUC-PR")
+    ax.bar(x + 0.2, causes["prevalencia"], width=0.4, color=INK2, alpha=0.55, label="Prevalencia (piso)")
+    for xi, v in zip(x - 0.2, causes["auc_pr"]):
+        if np.isfinite(v):
+            ax.text(xi, v + 0.005, f"{v:.3f}", ha="center", va="bottom", fontsize=8.5)
+    if "media macro" in table.index:
+        ax.axhline(table.loc["media macro", "auc_pr"], color=ORANGE, linestyle="--",
+                   label=f"Media macro = {table.loc['media macro', 'auc_pr']:.3f}")
+    ax.set_xticks(x, causes.index, rotation=25, ha="right")
+    ax.set_ylabel("AUC-PR")
     ax.set_title(title)
     ax.legend()
-    ax.set_ylim(0, 1.05)
-    plt.xticks(rotation=45, ha="right")
-    
-    for bar, score in zip(bars, f1_scores):
-        ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.01,
-                f"{score:.3f}", ha="center", va="bottom", fontsize=9)
-    
-    plt.tight_layout()
-    
-    if save_path:
-        from pathlib import Path
-        Path(save_path).parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(save_path, dpi=150, bbox_inches="tight")
-    
-    plt.show()
-    return fig
+    return _finish(fig, save_path)
+
+
+def plot_pr_curve(y_delay, p_delay, points: pd.DataFrame | None = None,
+                  title: str = "Curva precision-recall de la binaria", save_path=None):
+    """Curva PR con la prevalencia como piso y, si se pasan, los puntos de operacion de operating_points()."""
+    import matplotlib.pyplot as plt
+
+    y = np.asarray(y_delay).astype(int)
+    precision, recall, _ = precision_recall_curve(y, np.asarray(p_delay, dtype=float))
+    fig, ax = plt.subplots(figsize=(6, 4.6))
+    ax.plot(recall, precision, color=BLUE, label=f"AUC-PR = {average_precision_score(y, p_delay):.3f}")
+    ax.axhline(y.mean(), color=INK2, linestyle="--", label=f"Prevalencia = {y.mean():.3f}")
+    if points is not None:
+        for _, r in points.dropna().iterrows():
+            ax.scatter(r["recall"], r["precision"], color=ORANGE, zorder=3)
+            ax.annotate(f"P={r['precision']:.2f}\nR={r['recall']:.2f}", (r["recall"], r["precision"]),
+                        textcoords="offset points", xytext=(6, 6), fontsize=8.5)
+    ax.set_xlabel("Recall")
+    ax.set_ylabel("Precision")
+    ax.set_title(title)
+    ax.set_xlim(0, 1.02)
+    ax.set_ylim(0, 1.02)
+    ax.legend()
+    return _finish(fig, save_path)
+
+
+def plot_reliability(tables: dict, title: str = "Diagrama de fiabilidad", save_path=None):
+    """Una linea por modelo (tablas de reliability_table) frente a la diagonal de la calibracion perfecta."""
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(5.6, 5))
+    top = max(float(t[["p_media", "fraccion_real"]].to_numpy().max()) for t in tables.values())
+    ax.plot([0, top], [0, top], color=INK2, linestyle="--", label="Calibracion perfecta")
+    for (name, t), color in zip(tables.items(), [BLUE, ORANGE, "#2a9d8f", "#7a5195"]):
+        ax.plot(t["p_media"], t["fraccion_real"], marker="o", color=color, label=name)
+    ax.set_xlabel("Probabilidad media predicha")
+    ax.set_ylabel("Fraccion real de retrasados")
+    ax.set_title(title)
+    ax.legend()
+    return _finish(fig, save_path)
+
 
 # ============================================================================
 # Metricas de Regresion — Dylan

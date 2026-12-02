@@ -3,17 +3,26 @@
 > Registro de todos los experimentos del proyecto. Cada fila documenta
 > un run para garantizar reproducibilidad y facilitar la comparacion.
 
-## Clasificacion (8 clases de retraso)
+## Clasificacion (binaria «se retrasa» y causa; PLAN_v2 §9, D18)
 
-| # | Fecha | Modelo | Hiperparametros | Balanceo | Features | Macro F1 (val) | Accuracy (val) | Notas |
-|---|---|---|---|---|---|---|---|---|
-| C01 | | LogisticRegression | default | class_weight='balanced' | baseline | | | Baseline clasificacion |
-| C02 | | RandomForest | n_estimators=100 | class_weight='balanced' | baseline | | | |
-| C03 | | XGBoost | default | scale_pos_weight | baseline | | | |
-| C04 | | LightGBM | default | is_unbalance=True | baseline | | | |
-| C05 | | Mejor C01-C04 | tuned | SMOTE | + weather | | | Con features meteorologicas |
-| C06 | | Mejor C01-C04 | tuned | SMOTE | + jet stream | | | Con headwind/tailwind |
-| C07 | | Mejor C01-C04 | tuned | SMOTE | all features | | | Feature engineering completo |
+> Cuatro cortes temporales (D13): corte_1 valida abril-2024, corte_2 julio, corte_3 octubre y corte_4 enero-2025.
+> Principal: AUC-PR de la binaria `P(retraso) = 1 − P(OnTime)`; desempata el log-loss. Sin SMOTE ni `is_unbalance`.
+> Cada fila se llena con la corrida completa de `notebooks/04_classification.ipynb` (`SAMPLE_PER_MONTH = None`);
+> la prevalencia de cada corte va en la columna de referencia, porque el AUC-PR de un modelo sin información es la prevalencia.
+> Las filas siguen vacías hasta esa corrida: nada de lo de abajo es un resultado todavía.
+
+| # | Fecha | Modelo | Hiperparametros | Corte | Prevalencia | AUC-PR | ROC-AUC | Log-loss | Brier | Notas |
+|---|---|---|---|---|---|---|---|---|---|---|
+| C01 | | DummyClassifier(prior) | — | 1 / 2 / 3 / 4 | | | | | | Referencia: AUC-PR = prevalencia |
+| C02 | | LogisticRegression | C=1, max_iter=300 | 1 / 2 / 3 / 4 | | | | | | Baseline (C1) |
+| C03 | | LightGBM | por defecto del cuaderno | 1 / 2 / 3 / 4 | | | | | | Candidato (C2) |
+| C04 | | LightGBM afinado | `results/tables/c3_search.csv` | 1 / 2 / 3 / 4 | | | | | | Búsqueda sobre los cuatro cortes (C3) |
+
+Resumen entre cortes (media ± desviación) y causa:
+
+| Modelo | AUC-PR media ± desv | Log-loss media ± desv | AUC-PR macro por causa (corte 4) | Notas |
+|---|---|---|---|---|
+| C01–C04 | | | | `results/tables/c6_cause_metrics.csv`, `c5_operating_points.csv` |
 
 ## Regresion (AirTime en minutos)
 
