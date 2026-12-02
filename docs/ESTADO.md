@@ -4,13 +4,56 @@ Qué está hecho y qué falta en cada tarea. El [plan](PLAN.md) dice qué hacer,
 
 ## Prioridad alta (2-dic-2026)
 
-Lo que más frena a los demás y no depende de quien lo descubrió. Cada punto sale de esta tabla cuando se resuelve.
+Lo que más frena a los demás. Cada punto sale de esta sección cuando se resuelve y se cierra en el mismo PR que lo arregla.
 
-| # | Qué | Responsable | Por qué importa |
+| # | Qué | Responsable | Bloquea a |
 |---|---|---|---|
-| 1 | **Republicar los datos congelados** con la columna `recent_delay_was_missing`, que `FEATURES_ALLOWED` ya exige. Añadir una comprobación que compare las columnas de los Parquet con `FEATURES_ALLOWED`. | Emilio (P14) | Con los Parquet publicados, `load_fold()` falla en cualquier máquina nueva con `No match for FieldRef.Name(recent_delay_was_missing)`. Bloquea la corrida completa del notebook 04 (C1–C7) y, detrás, el regresor y la integración. |
-| 2 | **Escalado de las variables de cola pesada.** `RobustScaler` deja sin escalar las columnas con IQR 0 (p. ej. `ceiling_ft_metar_dest`, hasta 25.000): usar `log1p` por defecto en `num_cola_pesada` o un escalado que no dependa del IQR, y una prueba que limite la magnitud tras P13. | Camilo (P13) | Una regresión logística con el preprocesado por defecto no converge y queda peor que el prior (ROC < 0,5 en una prueba con muestra). Con `heavy_log1p=True` se corrige. Afecta a todo modelo lineal. |
-| 3 | **Clima de destino.** Solo hay clima para los 20 hubs: el 58 % de los vuelos no tiene clima de destino (H5). Decidir si se amplía la captura (`datos-v3`, con una nueva congelación) o se declara como limitación. | Camilo, con Emilio (clima) | Es la mejora de datos con más efecto posible sobre los modelos, pero cambia los Parquet y repite P14: hay que decidirlo antes de afinar modelos con resultados finales. |
+| 1 | Republicar los datos congelados con `recent_delay_was_missing` y comprobar las columnas | Emilio (P14) | Corrida completa del notebook 04 (C1–C7), el regresor (R) y la integración (I) |
+| 2 | Escalado de las variables de cola pesada en P13 | Camilo (P13) | Todo modelo lineal (baseline logística de C1, regresión lineal de R1) |
+| 3 | Decidir qué hacer con el clima de destino | Camilo y Emilio, con el equipo | Los resultados finales: si se amplía, hay que repetir 1 y volver a correr los modelos |
+
+### 1. Republicar los datos congelados (Emilio · P14)
+
+**Qué pasa.** `config.FEATURES_ALLOWED` tiene 109 columnas e incluye `recent_delay_was_missing`. Los 24 Parquet de la capa `curated` de `datos-v2` se congelaron antes de añadirla y traen 108. Cualquier máquina que monte los datos con `python -m src.data mount curated` y llame a `load_fold()` o `load_frozen()` con la lista blanca falla con `No match for FieldRef.Name(recent_delay_was_missing)`. Se vio al ejecutar el notebook 04 sobre el `main` posterior al PR #13.
+
+**Qué hacer.**
+1. Partir de `main` actualizado (con el PR #13 y el #14) y con los datos crudos de `datos-v2` montados.
+2. Volver a congelar los 24 meses con `python -m src.freeze`. Comprobar que cada `desarrollo_AAAA-MM.parquet` y `test_AAAA-MM.parquet` trae todas las columnas de `FEATURES_ALLOWED` y que `quarantine.parquet` sigue generándose.
+3. Registrar la capa en el manifiesto con `python -m src.data curate` y republicar los 25 assets `curated` (24 Parquet y `quarantine.parquet`), igual que se hizo en D22.
+4. Añadir una comprobación que evite que vuelva a pasar: en `src/data/checks.py` o en una prueba de P14, comparar `set(FEATURES_ALLOWED)` con las columnas de cada Parquet y fallar con la lista de las que faltan.
+5. Verificarlo desde cero, en una carpeta limpia: `python -m src.data mount curated` y después `load_fold("corte_1")` sin errores.
+6. Avisar a Alberto y a Dylan para que vuelvan a montar los datos.
+
+**Hecho cuando.** `load_fold("corte_1")` funciona sin errores en una máquina limpia, la comprobación de columnas falla si falta alguna, y la fila de P14 en este archivo lo refleja.
+
+### 2. Escalado de las variables de cola pesada (Camilo · P13)
+
+**Qué pasa.** En `src/pipeline.py`, la rama `num_cola_pesada` (prefijos de `HEAVY_TAILED_PREFIXES`) usa mediana y `RobustScaler`, que divide por el IQR. Cuando una columna tiene IQR 0 (p. ej. `ceiling_ft_metar_dest`, casi siempre el mismo valor), el escalador no la divide y sale en pies, con máximos de 25.000 y desviación de unos 8.000. Una regresión logística con el preprocesado por defecto no converge (300 iteraciones) y da un ROC por debajo de 0,5, peor que el prior, incluso sobre el propio entrenamiento. Con `heavy_log1p=True` el mismo modelo llega a AUC-PR 0,39 en validación, parecido a LightGBM. Los árboles no se ven afectados, por eso LightGBM, el árbol y Random Forest salieron bien.
+
+**Qué hacer.**
+1. Reproducirlo: ajustar `build_preprocessor()` sobre el entrenamiento de un corte y listar las columnas transformadas con mayor desviación; `ceiling_ft_metar_dest` debe aparecer arriba.
+2. Elegir una solución y justificarla en `docs/DECISIONES.md`:
+   - **(a)** hacer `heavy_log1p=True` el valor por defecto (aplica `sign(x)·log1p(|x|)` antes del `RobustScaler`);
+   - **(b)** `log1p` seguido de `StandardScaler`;
+   - **(c)** un escalado que use la desviación cuando el IQR sea 0.
+   La (a) es la más sencilla y es la que ya se probó.
+3. Comparar la solución en validación (`cv_splits`) con una regresión logística, y comprobar que LightGBM no cambia de forma apreciable.
+4. Añadir una prueba con datos construidos a mano: una columna con IQR 0 y valores grandes, y comprobar que tras `fit_transform` ninguna columna numérica supera una magnitud razonable (p. ej. valor absoluto < 50).
+5. Actualizar el docstring del módulo y quitar la fila «P13, C1» de la tabla de hallazgos de este archivo.
+
+**Hecho cuando.** Con el preprocesado por defecto, una regresión logística da ROC > 0,5 y queda cerca de los demás modelos, y la prueba nueva pasa.
+
+### 3. Clima de destino (Camilo y Emilio, con el equipo · P13 y captura)
+
+**Qué pasa.** Solo se capturó el clima de los 20 hubs, así que el 58 % de los vuelos no tiene clima en el aeropuerto de destino (H5). El `Pipeline` lo imputa con la mediana de entrenamiento y añade un indicador (D14). Las variables de destino aportan menos de lo que podrían, y esa es la mejora de datos con más efecto posible, pero cambiarla obliga a repetir la congelación (punto 1) y a volver a correr todos los modelos.
+
+**Qué hacer.**
+1. **Decidir ahora, antes de que Alberto y Dylan afinen con resultados finales.** Basta una reunión corta con los cuatro.
+2. **Opción A, ampliar a `datos-v3`.** Con unos 50 destinos, el 80 % de los vuelos tendría clima (H5): elegir los aeropuertos por frecuencia con `data/reference/airports.csv`, capturar su clima con `python -m src.data capture`, publicar la capa y repetir el punto 1. Coste: captura, nueva congelación y nuevas corridas de C y R.
+3. **Opción B, declararlo como limitación.** Dejarlo como está, documentar la decisión en `docs/DECISIONES.md` y explicarlo en la memoria. Coste casi nulo, pero con menos señal en las variables de destino.
+4. Si se elige la A, avisar a Alberto y a Dylan **antes** de correr nada completo, para no hacerlo dos veces.
+
+**Hecho cuando.** Hay una decisión registrada en `DECISIONES.md` (con su número) y, si fue la A, los datos nuevos están publicados.
 
 **Última revisión:** 1-dic-2026, cotejo de `camilo_branch` en `b541e73`, que contiene `main` en `275391e`. Lo nuevo de B3, B4, B7, P2–P14 está **solo en esa rama**: por eso sigue en ◐ hasta llegar a `main`.
 
