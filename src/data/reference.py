@@ -74,6 +74,21 @@ def airport_coords(iatas=None, path: Path = AIRPORTS_REF_PATH) -> dict[str, tupl
     return {k: (float(r.lat), float(r.lon)) for k, r in ref.iterrows()}
 
 
+def airport_icao(iatas, path: Path = AIRPORTS_REF_PATH) -> dict[str, str]:
+    """{IATA: ICAO} de la tabla. Falla si alguno no está o no tiene ICAO.
+
+    No se deduce como «K» + IATA: no vale fuera del territorio continental
+    (ANC → PANC, HNL → PHNL, SJU → TJSJ) ni en aeropuertos cuyo ICAO no repite
+    el IATA (AZA → KIWA, CLD → KCRQ).
+    """
+    ref = load_airports(path)
+    iatas = list(iatas)
+    missing = sorted(i for i in set(iatas) if i not in ref.index or pd.isna(ref.at[i, "icao"]))
+    if missing:
+        raise ValueError("Aeropuertos sin ICAO en airports.csv: " + ", ".join(missing))
+    return {i: str(ref.at[i, "icao"]) for i in iatas}
+
+
 def match_ourairports(iatas: list[str], ourairports: pd.DataFrame) -> pd.DataFrame:
     """icao, lat y lon de OurAirports para cada IATA: por iata_code o por ident «K»+IATA."""
     oa = ourairports

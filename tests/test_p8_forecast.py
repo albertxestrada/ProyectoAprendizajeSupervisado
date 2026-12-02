@@ -36,10 +36,14 @@ class HeadwindSignTests(unittest.TestCase):
     def _components(self, wind_from, bearing):
         frame = pd.DataFrame({
             "flight_bearing": [bearing],
-            "wind_speed_250hPa": [100.0],
-            "wind_direction_250hPa": [wind_from],
+            "wind_speed_10m_previous_day1": [100.0],
+            "wind_direction_10m_previous_day1": [wind_from],
         })
-        row = add_headwind_component(frame).loc[0]
+        row = add_headwind_component(
+            frame,
+            wind_speed_col="wind_speed_10m_previous_day1",
+            wind_dir_col="wind_direction_10m_previous_day1",
+        ).loc[0]
         return row["headwind_component"], row["crosswind_component"]
 
     def test_wind_from_the_nose_is_positive_headwind(self):
@@ -146,6 +150,20 @@ class ReconstructRainTests(unittest.TestCase):
         out = reconstruct_rain(frame)
         np.testing.assert_allclose(out["rain_previous_day1"], [0.8, 1.0, 0.0, 0.3])
         self.assertEqual(out["rain_reconstructed"].tolist(), [1, 1, 1, 0])
+
+    def test_is_idempotent_and_keeps_the_flag(self):
+        # Playbook §5.3 (A07): la segunda pasada ya no ve hueco, pero no puede borrar la marca.
+        from src.quality import frame_signature
+        frame = pd.DataFrame({
+            "precipitation_previous_day1": [1.0, 0.0],
+            "rain_previous_day1": [np.nan, 0.0],
+            "showers_previous_day1": [0.0, 0.0],
+            "snowfall_previous_day1": [0.0, 0.0],
+        })
+        once = reconstruct_rain(frame)
+        twice = reconstruct_rain(once)
+        self.assertEqual(twice["rain_reconstructed"].tolist(), [1, 0])
+        self.assertEqual(frame_signature(once), frame_signature(twice))
 
     def test_missing_columns_fail(self):
         with self.assertRaises(ValueError):

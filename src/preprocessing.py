@@ -491,9 +491,15 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     - wx_*: 1 si wxcodes contiene algun codigo del grupo (METAR_WX_GROUPS). Un
       wxcodes vacio significa que no hubo fenomeno (H2): 0, no NA.
     Sin informe de cielo (skyc1 vacio), ceiling_ft y sky_cover quedan en NA.
+    - Duplicados (A06, H19): si una estacion tiene dos reportes en el mismo
+      minuto, se conserva el que tiene mas campos informados; con empate, el
+      primero del CSV. join_metar() usa merge_asof, que con dos filas a la misma
+      hora toma la ultima, y podia quedarse con la copia incompleta. El numero
+      de reportes quitados queda en out.attrs["metar_duplicates_dropped"].
 
     Returns:
-        station, metar_time y las columnas de METAR_CONTINUOUS + METAR_DERIVED.
+        station, metar_time y las columnas de METAR_CONTINUOUS + METAR_DERIVED,
+        con un solo reporte por (station, metar_time).
     """
     layers = range(1, 5)
     required = {"station", "time", "gust", "wxcodes", *METAR_CONTINUOUS,
@@ -509,9 +515,11 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     out["metar_time"] = pd.to_datetime(out["metar_time"], utc=True)
     for col in METAR_CONTINUOUS:
         out[col] = pd.to_numeric(iem[col], errors="coerce").to_numpy(dtype="float64")
+    vsby_clipped = int((out["vsby"] > VSBY_MAX_SM).sum())
     out["vsby"] = out["vsby"].clip(upper=VSBY_MAX_SM)
 
     gust = pd.to_numeric(iem["gust"], errors="coerce").to_numpy(dtype="float64")
+    gust_from_sknt = int((np.isnan(gust) & out["sknt"].notna().to_numpy()).sum())
     out["gust"] = np.where(np.isnan(gust), out["sknt"], gust)
 
     covers = [iem[f"skyc{i}"].astype("string").str.strip() for i in layers]
@@ -525,12 +533,23 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     has_ceiling = ~np.isnan(ceiling_layers).all(axis=1)
     lowest = np.nanmin(np.where(has_ceiling[:, None], ceiling_layers, np.inf), axis=1)
     ceiling = np.where(has_ceiling, np.minimum(lowest, CEILING_UNLIMITED_FT), CEILING_UNLIMITED_FT)
+    ceiling_capped = int((reported & has_ceiling & (lowest > CEILING_UNLIMITED_FT)).sum())
     out["ceiling_ft"] = np.where(reported, ceiling, np.nan)
 
     wx = iem["wxcodes"].astype("string").fillna("")
     for group, codes in METAR_WX_GROUPS.items():
         out[f"wx_{group}"] = wx.str.contains("|".join(codes), regex=True).astype("int64").to_numpy()
-    return out.sort_values(["metar_time", "station"], kind="stable").reset_index(drop=True)
+
+    completeness = iem[sorted(required - {"station", "time"})].notna().sum(axis=1).to_numpy()
+    out = out.assign(_completeness=completeness).sort_values(
+        ["metar_time", "station", "_completeness"], ascending=[True, True, False], kind="stable")
+    duplicated = out.duplicated(["station", "metar_time"])
+    out = out.loc[~duplicated].drop(columns="_completeness").reset_index(drop=True)
+    out.attrs["metar_duplicates_dropped"] = int(duplicated.sum())
+    # Para el registro de transformaciones (P14, A07); cuentan reportes de IEM, antes de deduplicar.
+    out.attrs["metar_transformations"] = {"vsby_clipped": vsby_clipped, "ceiling_capped": ceiling_capped,
+                                          "gust_from_sknt": gust_from_sknt}
+    return out
 
 
 def join_metar(
@@ -616,6 +635,9 @@ def reconstruct_rain(forecast: pd.DataFrame, suffix: str = FORECAST_SUFFIX) -> p
     (residuo < 0,01 mm). Las tres estan completas, asi que la lluvia del hueco se
     reconstruye con esa identidad, no se imputa. Los valores negativos por
     redondeo se llevan a 0. rain_reconstructed marca las horas reconstruidas.
+
+    Es idempotente (Playbook §5.3): aplicada dos veces da la misma tabla. Si la
+    entrada ya trae rain_reconstructed, esas horas siguen marcadas.
     """
     rain, precip = f"rain{suffix}", f"precipitation{suffix}"
     showers, snow = f"showers{suffix}", f"snowfall{suffix}"
@@ -626,7 +648,8 @@ def reconstruct_rain(forecast: pd.DataFrame, suffix: str = FORECAST_SUFFIX) -> p
     out = forecast.copy()
     rebuilt = (out[precip] - out[showers] - out[snow] * SNOW_CM_TO_MM).clip(lower=0).round(2)
     gap = out[rain].isna() & rebuilt.notna()
-    out["rain_reconstructed"] = gap.astype(int)
+    before = out["rain_reconstructed"].fillna(0).astype(bool) if "rain_reconstructed" in out.columns else False
+    out["rain_reconstructed"] = (gap | before).astype(int)
     out.loc[gap, rain] = rebuilt[gap]
     log.info("P8: rain%s reconstruida en %d de %d horas", suffix, int(gap.sum()), len(out))
     return out
@@ -666,8 +689,8 @@ def join_forecast(
         flights: vuelos con Origin, Dest, CRSDep_utc y CRSArr_utc.
         forecast: salida de src.data.load.load_open_meteo (airport, timestamp_utc).
         columns: variables a cruzar. Por defecto, las que terminan en
-            _previous_day1. El viento a 250 hPa del mismo dia queda fuera
-            mientras D4 siga abierta.
+            _previous_day1. El viento a 250 hPa del mismo dia queda fuera:
+            es posterior a T_corte (D16).
 
     Returns:
         flights con las columnas cruzadas. Un aeropuerto sin pronostico (fuera

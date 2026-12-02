@@ -43,14 +43,14 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D4 · Open-Meteo: pronóstico emitido la víspera
 
-**2026-11-28 · decide Dylan; el viento a 250 hPa queda abierto en [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo)**
+**2026-11-28 · decide Dylan; el viento a 250 hPa se cierra en [D16](#d16--fuera-el-viento-a-250-hpa-cierra-lo-abierto-en-d4)**
 
 - **Qué:** se piden 17 variables de superficie con el sufijo `_previous_day1`, que es el pronóstico emitido el día anterior. Se añade además el viento a 250 hPa del mismo día, por paridad con `download_data.py`.
 - **Por qué:**
   - El pronóstico de la víspera es lo que se sabe al programar el vuelo, así que no adelanta información del futuro.
   - En el sondeo del 28-nov, los niveles de presión no existen con `previous_day1` en ningún modelo. Por eso el viento a 250 hPa solo puede ser del mismo día.
   - Siete variables vienen vacías en todo el periodo, con cualquier modelo, y se excluyen: `snow_depth`, `cloud_cover_low`, `cloud_cover_mid`, `cloud_cover_high`, `visibility`, `convective_inhibition` y `freezing_level_height`.
-- **Abierto:** según P8, el viento a 250 hPa del mismo día adelanta información del futuro. Emilio decide si se quita o se cambia de fuente.
+- **Abierto:** según P8, el viento a 250 hPa del mismo día adelanta información del futuro. Emilio decide si se quita o se cambia de fuente. **Cerrado en D16:** se quita.
 - **Coste si es un error:** si se queda, el modelo aprende con una información que no tendría al predecir.
 
 ### D5 · Los vuelos se cargan solo si salen de un hub
@@ -192,9 +192,127 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cuándo:** se congela ya con `datos-v2` y el clima de los 20 hubs, para que la fase 2 empiece (decisión del equipo del 1-dic-2026). Ampliar la captura a más aeropuertos (`datos-v3`) queda como ajuste posterior: si se hace, se vuelve a congelar con el mismo comando, y el manifiesto de ejecución distingue una congelación de la otra.
 - **Coste si es un error:** si una regla CRITICAL es demasiado estricta, deja fuera un mes entero. El informe lo muestra, y el umbral se cambia en `src/quality.py` con una fila nueva en el registro.
 
-### D16 · Regresión consume Parquet limpio mediante contrato y lista blanca por familias
+> **D16 a D21 están decididas** (2-dic-2026), con la opción recomendada. Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la [auditoría](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md). Cada una dice qué cambia en el código; lo que falta aplicar figura en [ESTADO.md](ESTADO.md).
 
-**2026-12-01 · decide Dylan; reemplazada por [D19](#d19--toda-transformación-de-x-viene-de-preprocesamiento-regresión-solo-envuelve-opcionalmente-el-objetivo-y) y finalmente por [D20](#d20--acoplamiento-de-regresión-a-los-24-parquets-mensuales-de-p14-los-cortes-de-p12-y-el-pipeline-de-p13)**
+### D16 · Fuera el viento a 250 hPa; cierra lo abierto en D4
+
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A03](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a03--viento-a-250-hpa-del-mismo-día-fuga-temporal-abierta-en-d4-y-oportunidad-desaprovechada-con-viento-10-m))**
+
+- **Qué:** el viento a 250 hPa deja de capturarse y de mencionarse como variable. Sale de `OPEN_METEO_HOURLY` y de la docstring de `src/data/sources.py`, de `PRESSURE_LEVEL_HPA` en `config.py` y del README (diagrama y tabla de fuentes). `add_headwind_component()` deja de suponer 250 hPa por defecto: pide las columnas de viento de forma explícita.
+- **Qué se queda:** las dos entradas de `LEAKAGE_COLUMNS` (`wind_speed_250hPa`, `wind_direction_250hPa`). Ese inventario describe el esquema crudo publicado (D6), y los CSV de `datos-v2` sí traen esas columnas. Su nota pasa de `CONDICIONAL` a `FUGA`.
+- **Por qué:**
+  - Con `_previous_day1` no existen niveles de presión en ningún modelo (D4, H9). Lo único que hay es el valor del mismo día, y ese valor se conoce después de T_corte.
+  - La alternativa, *Single Runs* (ECMWF IFS), no cubre febrero de 2024: habría que mover el inicio del periodo y rehacer los cortes de D13.
+  - Hoy `join_forecast()` ya no lo cruza, así que quitarlo no cambia X ni los Parquet congelados. Solo borra la fuga de la captura y del README.
+- **Aplicada:** `OPEN_METEO_HOURLY` queda con las 17 variables `_previous_day1`; `PRESSURE_LEVEL_HPA` desaparece de `config.py`; `add_headwind_component()` pide las columnas por nombre y `apply_all_features()` ya no la llama. La captura nueva pesa unas 89 unidades por aeropuerto en Open-Meteo, frente a 95. `datos-v2` no cambia: `check` compara bytes y SHA-256, no la consulta, y sus CSV siguen trayendo las dos columnas.
+- **Coste si es un error:** se pierde el viento de crucero, que puede alargar o acortar vuelos largos de este a oeste. Lo cubre en parte el viento en superficie de D20.
+
+### D17 · Población: se queda `datos-v2` con los 20 hubs, y el alcance se declara
+
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.1](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) ([A02](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a02--contradicción-de-población-20-hubs-faa_size_origin-constante--3-y-proxy-ilegalcon-fuga-de-faa_size)); cierra lo abierto en D5 y H5**
+
+- **Qué:** la fase 2 empieza con `datos-v2`: vuelos que salen de los 20 hubs de `CORE_HUBS` hacia los 356 destinos. `faa_size_origin` sale de `FEATURES_ALLOWED`. La ficha de la Fase 0 (README, contrato y memoria) dice expresamente que el modelo no cubre los aeropuertos medium, small ni nonhub como origen.
+- **Equidad:** I3 se mide por `faa_size_dest` (large, medium, small, nonhub), por hub de origen, por aerolínea, por mes y por franja horaria. La tabla de representatividad relativa (muestra frente a población) se publica aunque dé 0 en origen para los tres tamaños menores.
+- **Por qué:**
+  - Con 20 hubs, `faa_size_origin` vale 3 en todas las filas (H14): una columna sin varianza no aporta nada al modelo.
+  - Ampliar la captura (`datos-v3`) costaría 3–4 días de cuota de Open-Meteo (H5), además de arreglar `sources.py` y congelar de nuevo. Mientras tanto C y R seguirían parados.
+  - La Fase 0 del PLAN v1 prometía equidad para los aeropuertos pequeños de origen. Con esta población no se puede medir, y es mejor declararlo que dar una cifra vacía.
+- **Relacionado, pero aparte:** el tamaño FAA se calcula hoy con las salidas del año de desarrollo (D12). Pasar a la tabla oficial de embarques FAA CY 2023 es B3 (Camilo) y no depende de esta decisión.
+- **Coste si es un error:** si el profesor exige equidad para orígenes pequeños, no hay forma de medirla sin `datos-v3`. Hacerla después significa congelar otra vez y repetir C y R. El código ya lo admite (`hubs=None`, `python -m src.freeze`), pero gasta tiempo de calendario.
+
+### D18 · `Delay_Security` se fusiona con `Delay_Carrier`: cinco clases
+
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.2](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), [P5](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y C6; cierra lo abierto en H6 y H13**
+
+- **Qué:** el clasificador trabaja con cinco clases: `OnTime`, `Delay_Carrier`, `Delay_Weather`, `Delay_NAS` y `Delay_LateAircraft`. Un vuelo cuya causa dominante sea `SecurityDelay` se etiqueta como `Delay_Carrier`. El desempate de P5 no cambia. Cambian `CLASSIFICATION_LABELS` en `config.py` y el mapeo de `src/preprocessing.py`, y la clase original queda en una columna aparte para poder auditarla.
+- **Por qué:**
+  - Security es el 0,2 % de los retrasos: 1.921 vuelos en el año de desarrollo, unos 160 al mes (H13), y el 0,05 % de las etiquetas válidas (H6). Hay meses de validación con tan pocos casos que su AUC-PR por clase sería ruido.
+  - Fusionar niveles raros está en el temario [S03]. Se elige Carrier, como propone el plan, porque es la única de las cuatro que no es el tiempo, el sistema aéreo ni el avión anterior, y Security tampoco es ninguna de ellas.
+  - Con cinco columnas, `oof_probs.parquet` y la media macro de C6 no arrastran una clase que nunca se aprende.
+- **Coste si es un error:** las causas de seguridad (evacuar la terminal, volver a embarcar, colas de control de más de 29 minutos) no dependen de la aerolínea. Para el pasajero, «Carrier» sugiere que la aerolínea le debe algo. En ese 0,2 % la etiqueta le daría una expectativa falsa. Se declara en la memoria; si el equipo lo prefiere, la alternativa es mantener seis clases e informar en C6 de que Security no se aprende.
+
+### D19 · `weather_code` se agrupa por significado WMO, no por frecuencia
+
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y [P13](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A05](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a05--debilidades-graves-en-srcpipelinepy-p13-frente-al-playbook-32-42-43-5153-y-negocio)); cambia en parte D14**
+
+- **Qué:** `weather_code_previous_day1_{lado}` se sustituye en X por `weather_group_previous_day1_{lado}`, que agrupa los códigos WMO que usa Open-Meteo:
+
+  | Grupo | Códigos WMO |
+  |---|---|
+  | `despejado_nubes` | 0, 1, 2, 3 |
+  | `niebla` | 45, 48 |
+  | `llovizna` | 51, 53, 55 |
+  | `engelante` | 56, 57, 66, 67 |
+  | `lluvia` | 61, 63, 65, 80, 81, 82 |
+  | `nieve` | 71, 73, 75, 77, 85, 86 |
+  | `tormenta` | 95, 96, 99 |
+  | `sin_dato` | vacío |
+
+- **Por qué:** con `OneHotEncoder(min_frequency=0,1 %)` (D14), los códigos de tormenta (95–99), que son raros, acaban en «otros» junto con cualquier código poco frecuente. Así se pierde justo la señal que más retrasa: con tormenta en origen se retrasa el 58,5 % de los vuelos, frente al 22,8 % (H10). La agrupación es una regla fija y no aprende nada de los datos, así que puede ir antes de la partición. Separar la precipitación engelante tiene sentido porque obliga a deshelar los aviones.
+- **Coste si es un error:** se pierde la intensidad dentro de cada grupo (lluvia débil frente a fuerte). La conserva en parte el `precipitation_previous_day1` continuo.
+
+### D20 · Variables nuevas en la lista blanca
+
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P2](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14), P6, P9 y P13; cambia en parte D10 y D11**
+
+- **Qué entra en `FEATURES_ALLOWED`** (cada una con su disponibilidad en `FEATURE_AVAILABILITY`):
+  - `recent_delay_was_missing`: 1 si la ventana de P6 está vacía. Es el 25,8 % de los vuelos (H7), y sin el indicador la mediana imputada se confunde con un dato real.
+  - `has_ceiling_metar_{lado}`: 1 si hay capa BKN, OVC o VV. El 44,6 % de los reportes no la tiene (H10), y el tope de 30.000 ft de D11 lo lee un modelo lineal como una altura real.
+  - `gust_excess_metar_{lado}` = `gust − sknt`. Como `gust` se rellena con `sknt` cuando no hay racha (D11), la diferencia aísla la racha de verdad.
+  - En `METAR_WX_GROUPS`: `SQ` (turbonada) y `FC` (tromba o nube embudo), en un grupo nuevo `wx_severe`.
+- **Opcional, se mide antes de quedarse:** `headwind_10m_{lado}` y `crosswind_10m_{lado}`, con el viento en superficie `_previous_day1` proyectado sobre `flight_bearing` (reutiliza `add_headwind_component()`). Solo entra si mejora en los cuatro cortes.
+- **Por qué:** cada variable corrige una convención de D8 o D11 que un modelo puede malinterpretar, y todas existen antes de T_corte.
+- **Comprobación:** `tests/test_features.py` cubre las nuevas, y `FEATURES_ALLOWED ∩ FORBIDDEN_COLUMNS` queda vacío.
+- **Coste si es un error:** más columnas (unas 8), todas baratas. Ninguna añade información posterior al corte.
+
+### D21 · Probabilidades fuera de pliegue: mes a mes y expansivas desde abril de 2024
+
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.4](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), C7 e I1**
+
+- **Qué:** cada mes `m` de abr-2024 a ene-2025 se predice con un clasificador entrenado desde el 1-feb-2024 hasta el día anterior al último de `m − 1`. Es la misma pausa de `SPLIT_GAP_DAYS` que en D13. Son 10 entrenamientos con los hiperparámetros ya fijados en C3, sin búsqueda nueva en cada mes. En abril, julio, octubre y enero el modelo coincide con el del corte oficial. `oof_probs.parquet` guarda `FLIGHT_KEY`, una probabilidad por clase, `p_delay` y `oof_fold` (el mes con el que se entrenó).
+- **Test:** sus probabilidades las da el clasificador final entrenado con los 12 meses.
+- **Consecuencia para I1:** feb y mar de 2024 no tienen probabilidades, porque no hay pasado con el que entrenar. Por eso el corte 1 (que entrena con feb–mar y valida abril) no puede entrenar un regresor con probabilidades. **Δk se mide en los cortes 2, 3 y 4.** En los tres, las configuraciones sin y con probabilidades usan las mismas filas (abr-2024 en adelante), para que la diferencia sea pareada.
+- **Por qué no la opción 1** (solo los cuatro meses de validación): el regresor del corte 2 aprendería con un solo mes (abril), y el del corte 4 con tres. Con la opción 2 aprende con 3, 6 y 9 meses, más parecido al modelo final.
+- **Coste si es un error:** 10 entrenamientos del clasificador en lugar de 4. Además, el plan habla de cuatro cortes en I1 y aquí son tres; hay que decirlo así en la memoria, porque el corte 1 no se puede salvar sin usar el futuro.
+
+### D22 · Cuarentena aparte y clave de negocio con `OriginAirportID`
+
+**2026-12-02 · decide Camilo, en [A01](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a01--filas-en-cuarentena-dentro-de-los-parquet-congelados-y-ausencia-de-artefacto-de-cuarentena) y [A04](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a04--clave-de-negocio-incumplida-originairportid-ausente-y-control-de-unicidad-c3-permisivo) de la auditoría de Emilio; P5 y P14**
+
+- **Cuarentena (A01):** los vuelos operados con `label_quarantine` (retrasados sin minutos de causa, u operados sin `ArrDelay`) ya no van a `splits/`. Van a `data/processed/quarantine.parquet`, junto con los que no tienen zona horaria (P4). Cada fila lleva `FLIGHT_KEY`, origen, destino, hora programada, mes, conjunto, paso (`P4 hora UTC` o `P5 etiqueta`) y motivo. La tabla se escribe siempre, aunque esté vacía, y se publica en la capa `curated` con su SHA-256.
+- **Etiquetas sin vacíos:** la regla CRITICAL **C7** exige 0 vacíos en `ArrDelay`, `binary_delay` y `delay_label` en cada lote congelado. La columna `label_quarantine` deja de estar en los Parquet: lo que queda ya es limpio, y `load_fold()` se puede pasar a `fit()` sin filtrar.
+- **W7:** cuenta los vuelos en cuarentena de etiqueta en número absoluto («7 de 279.987»), en lugar de una proporción redondeada que daba 0,0. Se aplica también al test, porque cuenta filas sin etiqueta válida, no cuántas se retrasan. La prevalencia (W6) sigue siendo solo de desarrollo. `decision_log.csv` tiene una fila «cuarentena de etiqueta» por mes.
+- **Clave (A04):** `FLIGHT_KEY = (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID)` en `config.py`, la del PLAN §9 y del contrato. `OriginAirportID` y `DestAirportID` se cargan, viajan en los Parquet y en la cuarentena, y están en `BTS_PRE_CUTOFF_COLUMNS` (que tampoco tenía `Flight_Number_Reporting_Airline`). C7 de clasificación une `oof_probs.parquet` por esta clave.
+- **Unicidad en dos niveles** (Playbook §3.3): **C3** exige 0 filas duplicadas exactas; **C6**, 0 conflictos de clave (filas que comparten `FLIGHT_KEY`). La clave anterior de C3 añadía `Dest` y `CRSDep_utc`, y con eso no veía un mismo vuelo con dos destinos. El informe cuenta además los conflictos entre todos los vuelos de hubs, cancelados incluidos (H20).
+- **Coste si es un error:** si BTS repitiera la clave de forma legítima, por ejemplo un mismo número de vuelo saliendo dos veces el mismo día del mismo aeropuerto, C6 dejaría fuera el mes entero. Hoy no pasa en lo congelado (H20). Si pasara, se decide el criterio y se cambia la clave en el PLAN y en el contrato, no solo en el código.
+
+### D23 · Calidad alineada con el Playbook: ocho dimensiones, scorecard e idempotencia
+
+**2026-12-02 · decide Emilio, responsable de [P14](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A07](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a07--cotejo-de-p14-srcqualitypy-y-quality_reportmd-frente-al-playbook-14-15-36-52)); completa D15 y mantiene los controles de D22 · revisa el equipo en el PR**
+
+- **Scorecard** (`results/tables/p14_scorecard.csv`): una fila por mes y control con las nueve columnas del Playbook §1.5 (`control, dimension, observed, operator, threshold, unit, severity, status, on_failure`), más `mes`, `conjunto`, `decision`, `description` y `detail`. `observed` es siempre un número; el detalle legible va aparte (por ejemplo, «1 de 279.987» en W7).
+- **Dimensiones** (Playbook §1.4), con el control que mide cada una. Los números C3, C6, C7 y W7 son los de D22:
+
+  | Dimensión | Controles | Qué cambia respecto a D15 |
+  |---|---|---|
+  | Completitud | C4, C5, W1, W2 (clima en origen), C7 (etiquetas), W4 (meses vecinos), W5 (vacíos en X), W7 (cuarentena de etiqueta) | C7 y W7 como en D22. El informe distingue el vacío «no aplicable» (clima de destino fuera de los hubs) del fallo de captura. |
+  | Unicidad | C3 (duplicados exactos), C6 (conflictos de `FLIGHT_KEY`) | Como en D22. El informe añade los conflictos entre todos los vuelos de hubs (H20). |
+  | Consistencia | C2 (balance de operados), W3 (duración ≤ 0 o > 19,5 h) | La duración imposible estaba en Exactitud, pero es una regla entre campos. Ahora cuenta también la duración ≤ 0. |
+  | Validez | C1 (zona horaria), W6 y W10 (prevalencia entre 10 % y 40 %) | Los recortes de visibilidad y techo se cuentan en el registro de transformaciones. |
+  | Exactitud | W8: la duración en UTC coincide con `CRSElapsedTime` (tolerancia 1 min) en al menos el 99,9 % | Es un contraste con una referencia independiente: BTS publica la duración y la conversión no la usa (H6). Antes se llamaba Exactitud a la duración imposible. |
+  | Puntualidad | W9: P99 de la antigüedad del METAR de origen en T_corte ≤ 120 min | Sustituye a «Actualidad», que mezclaba la puntualidad con la ausencia de fuga. El informe añade la latencia de publicación de BTS (49–52 días) para I6. |
+  | Cobertura | Tabla por tamaño FAA del origen (vuelos y aeropuertos de BTS frente a los congelados) y aerolíneas | Antes solo era la cobertura del clima. |
+  | Representatividad | Representación relativa = % en lo congelado / % en BTS, por tamaño FAA del origen y por mes (S01) | Antes era un único porcentaje. Con los 20 hubs, medium, small y nonhub salen en 0 (D17). |
+
+- **Registro de transformaciones** (`results/decision_log.csv`): esquema del Playbook §5.2 (`step, policy, affected_rows, result`) más `mes`. Además de los vuelos que salen cada mes (las dos cuarentenas, población, cancelados y desviados), registra los pronósticos de destino anulados tras el corte y, con mes «todos», la lluvia reconstruida, los METAR duplicados, las trazas y los recortes de visibilidad, techo y racha. Las filas cuyo `result` empieza por «excluidas» cuadran con leídos − congelados.
+- **Idempotencia** (Playbook §5.3): `python -m src.freeze` construye el primer mes dos veces y compara las firmas (`frame_signature`: SHA-256 del contenido, columnas y tipos), y aplica `reconstruct_rain()` dos veces sobre el pronóstico. Al hacerlo apareció un error: la segunda pasada ponía `rain_reconstructed` a 0 en todas las horas. Ya está corregido y tiene prueba. El resultado va a `run_manifest.json` (`checks.idempotent`) y al informe.
+- **Manifiesto de ejecución:** añade `contract_version` (`config.CONTRACT_VERSION`, «2.0», que el contrato tiene que alcanzar en P1), la URL, la consulta y la fecha de extracción de cada crudo, y el SHA-256 de cada archivo de `data/reference/`.
+- **No cambia los datos:** solo cambian los controles, el informe, el registro y el manifiesto. Los Parquet y `quarantine.parquet` salen con los mismos SHA-256 que la congelación de D22.
+- **Coste si es un error:** los umbrales nuevos (99,9 % en W8, 120 min en W9) son elecciones. Si avisan demasiado, se cambian en `src/quality.py` con una entrada nueva aquí.
+
+### D24 · Regresión consume Parquet limpio mediante contrato y lista blanca por familias
+
+**2026-12-01 · decide Dylan; reemplazada por [D27](#d27--toda-transformación-de-x-viene-de-preprocesamiento-regresión-solo-envuelve-opcionalmente-el-objetivo-y) y finalmente por [D28](#d28--acoplamiento-de-regresión-a-los-24-parquets-mensuales-de-p14-los-cortes-de-p12-y-el-pipeline-de-p13)**
 
 - **Qué:** el paquete `src/regression/` no implementa limpieza, cruces temporales ni ingeniería de características. Exige recibir `splits/*.parquet` ya limpios desde preprocesamiento y valida la frontera en `src/regression/schema.py` e `io.py` con una lista blanca declarativa por familias (`numeric`, `ordinal`, `categorical` y `prob_*`) y un guardia explícito (`FORBIDDEN_POST_CUTOFF`) que rechaza cualquier variable posterior a $T - 4\text{ h}$. `load_all_splits` carga solo `train` y `val` por defecto para proteger el uso único de `test`.
 - **Por qué:**
@@ -203,9 +321,9 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 9 pruebas unitarias en `tests/regression/test_schema_io.py` sobre Parquets sintéticos con y sin ingeniería de características.
 - **Coste si es un error:** si preprocesamiento bautiza una variable nueva con un nombre no contemplado en `DEFAULT_SCHEMA`, quedará fuera de `X` (registrada en `LoadedSplit.ignored_columns`) hasta añadir su nombre a la lista blanca o sincronizarla con `config.FEATURES_ALLOWED` (`P2`).
 
-### D17 · Las ventanas crecientes de regresión dejan días calendario completos de colchón
+### D25 · Las ventanas crecientes de regresión dejan días calendario completos de colchón
 
-**2026-12-01 · decide Dylan; alineado con [PLAN.md · 6.2](PLAN.md#62-partición-temporal) y [P12](PLAN.md#p12--partición-temporal-con-separación); fechas de `OFFICIAL_BLOCKS` actualizadas en [D20](#d20--acoplamiento-de-regresión-a-los-24-parquets-mensuales-de-p14-los-cortes-de-p12-y-el-pipeline-de-p13) según [D13](#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test)**
+**2026-12-01 · decide Dylan; alineado con [PLAN.md · 6.2](PLAN.md#62-partición-temporal) y [P12](PLAN.md#p12--partición-temporal-con-separación); fechas de `OFFICIAL_BLOCKS` actualizadas en [D28](#d28--acoplamiento-de-regresión-a-los-24-parquets-mensuales-de-p14-los-cortes-de-p12-y-el-pipeline-de-p13) según [D13](#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test)**
 
 - **Qué:** `ExpandingTemporalSplitter` (`src/regression/splits.py`) exige al menos `gap_days = 1` día calendario completo vacío entre `train_end` y `val_start` en cada bloque (por ejemplo, en `OFFICIAL_BLOCKS` el bloque 1 entrena hasta el `2024-11-29`, excluye el `2024-11-30` y valida del `2024-12-01` al `2025-01-31`), manteniendo las ventanas de validación contiguas entre sí y rechazando cualquier fecha posterior a `max_allowed_date` cuando se fija la frontera de desarrollo. Si el Parquet provisional cubre un periodo más corto, `build_expanding_blocks` reparte automáticamente el tramo tras el calentamiento inicial con el mismo colchón.
 - **Por qué:**
@@ -214,7 +332,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 6 pruebas en `tests/regression/test_splits.py` sobre `OFFICIAL_BLOCKS`, rangos cortos desordenados, marcas `UTC` en borde de medianoche y bloqueo de fechas de `test`.
 - **Coste si es un error:** en cada bloque el entrenamiento prescinde de las filas del día colchón previo a `val_start` (~0,2 % de un año y medio), pérdida despreciable frente a la garantía anti-fuga.
 
-### D18 · RMSE como métrica principal (casos atípicos), MedAE como secundaria (centro) y exclusión de MAPE
+### D26 · RMSE como métrica principal (casos atípicos), MedAE como secundaria (centro) y exclusión de MAPE
 
 **2026-12-01 · decide Dylan; ajusta el criterio de selección respecto a [PLAN.md · R3](PLAN.md#r3--métricas-y-cola-larga) e [I1](PLAN.md#i1--regresor-con-y-sin-probabilidades)**
 
@@ -226,9 +344,9 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 8 pruebas en `tests/regression/test_metrics.py`, incluyendo un caso sintético con 9 vuelos centrales y 1 atípico severo que verifica cómo `MedAE` retiene el centro (`2 min`) mientras `RMSE` captura la cola (`> 63 min`).
 - **Coste si es un error:** `RMSE` es más sensible a retrasos extremos aislados (p. ej. averías de muchas horas impredecibles a $T - 4\text{ h}$); leerlo siempre en pareja con `MedAE` y con la tabla de 5 tramos evita elegir un modelo inestable por un único valor extremo.
 
-### D19 · Toda transformación de `X` viene de Preprocesamiento; Regresión solo envuelve opcionalmente el objetivo `y`
+### D27 · Toda transformación de `X` viene de Preprocesamiento; Regresión solo envuelve opcionalmente el objetivo `y`
 
-**2026-12-01 · decide Dylan; reemplazaba a D16 antes del cierre de Fase 1; reemplazada en el formato físico de `splits/*.parquet` por [D20](#d20--acoplamiento-de-regresión-a-los-24-parquets-mensuales-de-p14-los-cortes-de-p12-y-el-pipeline-de-p13) ([D14](#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train) y [D15](#d15--calidad-por-lote-mensual-y-congelación-en-parquet))**
+**2026-12-01 · decide Dylan; reemplazaba a D24 antes del cierre de Fase 1; reemplazada en el formato físico de `splits/*.parquet` por [D28](#d28--acoplamiento-de-regresión-a-los-24-parquets-mensuales-de-p14-los-cortes-de-p12-y-el-pipeline-de-p13) ([D14](#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train) y [D15](#d15--calidad-por-lote-mensual-y-congelación-en-parquet))**
 
 - **Qué:** se elimina cualquier imputación, escalado o codificación ordinal/one-hot dentro de `src/regression/`. `schema.py` e `io.py` exigen que todas las columnas predictoras `X` de `splits/*.parquet` lleguen **ya numéricas, finitas y sin nulos** desde Preprocesamiento (`P13`/`P14`), separando en `LoadedSplit.meta` las columnas auxiliares no predictoras (`delay_label`, `Origin`, `faa_hub_size`, `dep_hour_local`, `recent_delay_median_raw`). `src/regression/pipeline.py` pasa `X` intacta al estimador y limita su alcance a la variante opcional sobre el objetivo `ArrDelay` (`TransformedTargetRegressor` con `signed_log1p` y `signed_expm1`, propia de `R3`).
 - **Por qué:**
@@ -237,9 +355,9 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 13 pruebas entre `tests/regression/test_schema_io.py` y `tests/regression/test_pipeline.py` verificando rechazo explícito de texto sin codificar o `NaN` en `X`, paso bit a bit intacto de `X` al estimador e inversibilidad exacta de `signed_log1p`/`signed_expm1`.
 - **Coste si es un error:** si Preprocesamiento guarda una columna auxiliar en texto que no figure en `KNOWN_METADATA_COLS`, `io.py` fallará avisando qué columna llegó sin codificar hasta declararla como metadato o codificarla en `P13`.
 
-### D20 · Acoplamiento de Regresión a los 24 Parquets mensuales de P14, los cortes de P12 y el Pipeline de P13
+### D28 · Acoplamiento de Regresión a los 24 Parquets mensuales de P14, los cortes de P12 y el Pipeline de P13
 
-**2026-12-02 · decide Dylan, al integrar la entrega de Fase 1 ([D10](#d10--convención-de-nombres-y-lista-blanca-de-x), [D13](#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test), [D14](#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train) y [D15](#d15--calidad-por-lote-mensual-y-congelación-en-parquet)); reemplaza a D16 y D19 en el contrato físico de entrada y actualiza las fechas de D17**
+**2026-12-02 · decide Dylan, al integrar la entrega de Fase 1 ([D10](#d10--convención-de-nombres-y-lista-blanca-de-x), [D13](#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test), [D14](#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train) y [D15](#d15--calidad-por-lote-mensual-y-congelación-en-parquet)); reemplaza a D24 y D27 en el contrato físico de entrada y actualiza las fechas de D25**
 
 - **Qué:** se alinea `src/regression/` con los artefactos definitivos de Fase 1 montados mediante `python -m src.data mount curated` (`24` lotes `data/processed/splits/{train|test}_AAAA-MM.parquet`, `397 MB`), manteniendo **cero** lógica propia de limpieza, ingeniería o transformación de características en Regresión:
   - `schema.py` fija `DEFAULT_ALLOWED_FEATURES = tuple(config.FEATURE_AVAILABILITY)` (`109` variables de `P2`), la clave única de 6 columnas de `src.quality.KEY` (`FlightDate`, `Reporting_Airline`, `Flight_Number_Reporting_Airline`, `Origin`, `Dest`, `CRSDep_utc`) y una lista explícita `RAW_POST_CUTOFF_COLUMNS` para no confundir el inventario documental `config.LEAKAGE_COLUMNS` (que incluye `FlightDate` u `Origin`) con columnas prohibidas.
@@ -252,7 +370,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 27 pruebas en `tests/regression/` (`1,28 s`), incluyendo igualdad exacta índice a índice entre `ExpandingTemporalSplitter.from_official` y `src.preprocessing.cv_splits`, equivalencia bit a bit con `src.pipeline.build_pipeline`, paso en `float32` de `prob_*` y prueba de humo real sobre `data/processed/splits/train_2024-03.parquet`.
 - **Coste si es un error:** al activar `max_rows_per_month` o `sample_frac` para modelos pesados se entrena con una submuestra de los `3,51 M` vuelos de desarrollo; su impacto real sobre `RMSE` y `MedAE` se cuantificará explícitamente en la curva de capacidad cronológica de `R4`.
 
-### D21 · Regla de retrasos recientes en R1 con respaldo sin fuga en ventanas vacías y anclas relativas de R3
+### D29 · Regla de retrasos recientes en R1 con respaldo sin fuga en ventanas vacías y anclas relativas de R3
 
 **2026-12-02 · decide Dylan, en [R1](PLAN.md#r1--baselines) y [R3](PLAN.md#r3--métricas-y-cola-larga)**
 
@@ -263,39 +381,39 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 5 pruebas en `tests/regression/test_baselines.py` (`32` en total en `tests/regression/`), incluida la corrida real sobre los 12 lotes `train_*.parquet` en `corte_1`..`corte_4` donde `train_mean` bate a `zero` en `RMSE`.
 - **Coste si es un error:** usar `train_median` (~`-6 min`, [H15](#h15--arrdelay-mayoría-de-adelantos-y-cola-de-hasta-56-h)) como respaldo en salidas matinales sin ventana reciente prioriza el centro (`MedAE`) —coherente con que a primera hora solo se retrasa el `8,3 %` de vuelos ([H16](#h16--la-hora-de-salida-pesa-más-que-cualquier-otra-numérica))— frente a usar `train_mean` (~`+7,7 min`); `fallback` queda parametrizado (`"train_median" | "train_mean" | "zero"`) para poder contrastarlo en `05_regression.ipynb`.
 
-### D22 · Catálogo de modelos R2 (L2 vs. L1 en LightGBM, exclusión de SVR) y parada temprana cronológica interna
+### D30 · Catálogo de modelos R2 (L2 vs. L1 en LightGBM, exclusión de SVR) y parada temprana cronológica interna
 
 **2026-12-02 · decide Dylan, en [R2](PLAN.md#r2--modelos) y [R3](PLAN.md#r3--métricas-y-cola-larga)**
 
 - **Qué:** `src/regression/models.py` construye el catálogo completo de `R2` delegando `X` a `src.pipeline.build_preprocessor` (`scale=True` en `linear`, `ridge`, `lasso` y `elastic_net`; `scale=False` en `decision_tree`, `random_forest`, `lightgbm`, `lightgbm_l1` y `xgboost` opcional), documenta la exclusión de `SVR` (`EXCLUDED_CANDIDATES`) e implementa `fit_boosting_with_chronological_early_stopping`, que separa el tramo cronológico final del propio `train` con al menos `1` día calendario de pausa (`gap_days >= 1`) y ajusta `prep` exclusivamente con `inner_train`. Además, `src/regression/tuning.py` (`tune_candidate_cv`) ejecuta búsqueda determinista sobre `corte_1`..`corte_4` con escalas logarítmicas, seleccionando por `RMSE` medio (desempate `MedAE`) y calculando $\Delta_k$ corte a corte entre la primera y la segunda configuración (`S07`).
 - **Por qué:**
-  - Ante una cola derecha de hasta `3.359 min` ([H15](#h15--arrdelay-mayoría-de-adelantos-y-cola-de-hasta-56-h)), comparar `LGBMRegressor(objective="regression")` (pérdida L2 alineada con `RMSE`) frente a `LGBMRegressor(objective="regression_l1")` (pérdida L1 robusta alineada con `MedAE`/`MAE`) mide directamente el compromiso entre casos atípicos y centro establecido en [D18](#d18--rmse-como-métrica-principal-casos-atípicos-medae-como-secundaria-centro-y-exclusión-de-mape). En ambos se fija `subsample_freq=1` para que `subsample < 1` actúe efectivamente.
+  - Ante una cola derecha de hasta `3.359 min` ([H15](#h15--arrdelay-mayoría-de-adelantos-y-cola-de-hasta-56-h)), comparar `LGBMRegressor(objective="regression")` (pérdida L2 alineada con `RMSE`) frente a `LGBMRegressor(objective="regression_l1")` (pérdida L1 robusta alineada con `MedAE`/`MAE`) mide directamente el compromiso entre casos atípicos y centro establecido en [D26](#d26--rmse-como-métrica-principal-casos-atípicos-medae-como-secundaria-centro-y-exclusión-de-mape). En ambos se fija `subsample_freq=1` para que `subsample < 1` actúe efectivamente.
   - `SVR` no lineal requiere memoria $\mathcal{O}(n^2)$ y tiempo $\mathcal{O}(n^2\text{–}n^3)$, inviable con $0,55\text{ M–}3,29\text{ M}$ vuelos por corte dentro del tope de `8 GiB` de RAM ([PLAN.md · R2](PLAN.md#r2--modelos)).
   - Usar `val_idx` del corte externo en `early_stopping` filtraría el mes de validación al decidir el número de árboles; reservar una cola cronológica interna de `train` con `1` día de pausa y ajustar `prep` solo en `inner_train` respeta los Principios 1 y 2 ([S06]).
 - **Cómo se comprueba:** 4 pruebas en `tests/regression/test_models.py` (`36` en total en `tests/regression/`, sin avisos), verificando `StandardScaler` solo en modelos lineales, ajuste y predicción finita en todas las familias, aislamiento de `val_idx` con `gap_days >= 1` en parada temprana (con y sin `signed_log1p`) y determinismo + $\Delta_k$ en `tune_candidate_cv`.
 - **Coste si es un error:** reservar el `15 %` cronológico final de `train` para parada temprana reduce ligeramente las filas más recientes vistas por los árboles de ese pliegue; si en `05_regression.ipynb` penalizara el aprendizaje estacional, puede fijarse el `best_iteration` medio observado y reajustar sobre todo el `train` del corte.
 
-### D23 · Alineación de Regresión con `PLAN_v2`: lotes `desarrollo_*.parquet`, cuarentena `A01/A09`, variante OLS podada (`A11`) y trazabilidad JSON (`S16`)
+### D31 · Alineación de Regresión con `PLAN_v2`: lotes `desarrollo_*.parquet`, cuarentena `A01/A09`, variante OLS podada (`A11`) y trazabilidad JSON (`S16`)
 
-**2026-12-02 · decide Dylan, al integrar [PLAN_v2.md](PLAN_v2.md) en `src/regression/`**
+**2026-12-02 · decide Dylan, al integrar [PLAN_v2.md](PLAN_v2.md) y [D22](#d22--cuarentena-aparte-y-clave-de-negocio-con-originairportid) en `src/regression/`**
 
-- **Qué:** se actualiza `src/regression/` para cumplir de forma anticipada y retrocompatible las exigencias de `PLAN_v2.md` sin editar módulos ajenos de Fase 1:
-  - `io.py` y `schema.py` adoptan `DEV_SPLIT = "desarrollo"` (`desarrollo_AAAA-MM.parquet`, manteniendo `'train'` como alias compatible), incorporan `isolate_quarantine_rows` (`drop_quarantine=True` aísla registros con `label_quarantine == True`, `ArrDelay` nulo o duración programada `<= 0` / `> 19,5 h`, `A01`/`A09`) y resuelven dinámicamente `FLIGHT_KEY` (`A04`) y categorías WMO (`A05`).
+- **Qué:** se actualiza `src/regression/` para cumplir de forma compatible las exigencias de `PLAN_v2.md` y la recongelación de `D22` sin editar módulos ajenos de Fase 1:
+  - `io.py` y `schema.py` adoptan `DEV_SPLIT = "desarrollo"` (`desarrollo_AAAA-MM.parquet`, manteniendo `'train'` como alias compatible), incorporan `isolate_quarantine_rows` (`drop_quarantine=True` aísla registros con `label_quarantine == True`, `ArrDelay` nulo o duración programada `<= 0` / `> 19,5 h`, `A01`/`A09`) y resuelven dinámicamente `config.FLIGHT_KEY` (`D22`/`A04`) y categorías WMO (`D19`/`A05`).
   - `pipeline.py` y `models.py` añaden `drop_first=True` opcional sobre el `OneHotEncoder` clonado de `P13` y `build_ols_collinearity_safe_regressor` (`linear_ols_pruned`), que poda las 8 columnas con redundancia estructural/exacta identificadas en `A02` y `A11` (`faa_size_origin` constante, `CRSElapsedTime`, `precipitation_previous_day1_*`, `apparent_temperature_previous_day1_*` y `surface_pressure_previous_day1_*`).
   - `evaluate.py` (`save_candidate_record`) persiste en `results/candidates/reg_*.json` el `git_commit`, el `datos_sha256` agregado desde `results/run_manifest.json`, las métricas por corte y la `prediccion_control` verificable sin `fit()` (`S16`), y `metrics.py`/`evaluation.py` eliminan la dependencia rígida de `TARGET_MAE` (`B4`).
-- **Por qué:** permite ejecutar `05_regression.ipynb` hoy mismo sobre `datos-v2` cumpliendo ya las reglas de cuarentena y trazabilidad de `PLAN_v2`, y garantiza que cuando Oleadas 1–2 recongelen los Parquets con `quarantine.parquet` y `FLIGHT_KEY`, ningún módulo de Regresión se rompa.
-- **Cómo se comprueba:** 47 pruebas aprobadas en `tests/regression/` (incluidas las pruebas reales sobre `desarrollo_*.parquet`) y recarga verificada con `np.isclose` en `05_regression.ipynb`.
-- **Coste si es un error:** cuando `src/pipeline.py` se rediseñe en `A05` (`sparse_output=True` y ramas `Standard`/`Robust`), bastará re-ejecutar `05_regression.ipynb` para actualizar `results/candidates/` y `prediccion_control` con la nueva matriz de características.
+- **Por qué:** permite ejecutar `05_regression.ipynb` sobre `datos-v2` cumpliendo las reglas de cuarentena, `FLIGHT_KEY` y trazabilidad de `PLAN_v2` / `D22`, garantizando compatibilidad directa con los 25 assets publicados en la capa `curated`.
+- **Cómo se comprueba:** 47 pruebas aprobadas en `tests/regression/` y recarga verificada con `np.isclose` en `05_regression.ipynb`.
+- **Coste si es un error:** cuando `src/pipeline.py` se rediseñe en `A05` (`sparse_output=True` y ramas `Standard`/`Robust`) y entren las variables de `D17`/`D19`/`D20`, bastará re-ejecutar `05_regression.ipynb` para actualizar `results/candidates/` y `prediccion_control` con la nueva matriz de características.
 
-### D24 · Selección de `lightgbm_tuned` para `I1` y acoplamiento 1:1 de `oof_probs.parquet` con control de cobertura por corte
+### D32 · Selección de `lightgbm_tuned` para `I1` y acoplamiento 1:1 de `oof_probs.parquet` con control de cobertura por corte
 
-**2026-12-02 · decide Dylan, en [R2](PLAN_v2.md#9-detalle-de-tareas--modelado-clasificación-y-regresión-fases-2-y-3) e [I1](PLAN_v2.md#10-detalle-de-tareas--integración-evaluación-final-y-entrega-fases-4-y-5)**
+**2026-12-02 · decide Dylan, en [R2](PLAN_v2.md#9-detalle-de-tareas--modelado-clasificación-y-regresión-fases-2-y-3) e [I1](PLAN_v2.md#10-detalle-de-tareas--integración-evaluación-final-y-entrega-fases-4-y-5); alineada con [D18](#d18--delay_security-se-fusiona-con-delay_carrier-cinco-clases), [D21](#d21--probabilidades-fuera-de-pliegue-mes-a-mes-y-expansivas-desde-abril-de-2024) y [D22](#d22--cuarentena-aparte-y-clave-de-negocio-con-originairportid)**
 
-- **Qué:** se selecciona `lightgbm_tuned` (`objective="regression"`, `learning_rate=0.03`, `num_leaves=95`, `min_child_samples=100`, `subsample=0.8`, `colsample_bytree=0.7`, `reg_alpha=0.5`, `reg_lambda=15.0`) como regresor base sin OOF para `I1` (`val_rmse_mean = 50,35 min`, superando a `train_mean` y `random_forest` en 4/4 cortes y a `ridge_tuned` en 3/4 cortes con ventaja creciente hasta `-0,69 min` en `corte_4`), documentando `lightgbm_l1` como alternativa Pareto en el centro (`MedAE = 11,36 min`). En `src/regression/hierarchical.py`, `load_and_validate_oof`, `attach_oof_probabilities` y `compare_with_and_without_oof` unen 1:1 por clave normalizada (soportando 5 o 6 clases según `D18`, y `p_delay` o `1 - prob_OnTime`) y evalúan `none`, `binary_only` y `all_causes` sobre **exactamente el mismo subconjunto de vuelos y cortes activos**.
+- **Qué:** se selecciona `lightgbm_tuned` (`objective="regression"`, `learning_rate=0.03`, `num_leaves=95`, `min_child_samples=100`, `subsample=0.8`, `colsample_bytree=0.7`, `reg_alpha=0.5`, `reg_lambda=15.0`) como regresor base sin OOF para `I1` (`val_rmse_mean = 50,35 min`, superando a `train_mean` y `random_forest` en 4/4 cortes y a `ridge_tuned` en 3/4 cortes con ventaja creciente hasta `-0,69 min` en `corte_4`), documentando `lightgbm_l1` como alternativa Pareto en el centro (`MedAE = 11,36 min`). En `src/regression/hierarchical.py`, `load_and_validate_oof`, `attach_oof_probabilities` y `compare_with_and_without_oof` unen 1:1 por `FLIGHT_KEY` normalizada (`D22`, soportando 5 o 6 clases según `D18` y `p_delay` o `1 - prob_OnTime`) y evalúan `none`, `binary_only` y `all_causes` sobre **exactamente el mismo subconjunto de vuelos y cortes activos**.
 - **Por qué:**
-  - En `PLAN_v2 §5.4` (Opción 2), si `C7` genera OOF únicamente desde `2024-04` hasta `2025-01`, el `corte_1` oficial (`train_end = 2024-03-30`, `val = 2024-04`) carece de filas de entrenamiento con OOF; `_active_splitter_for_oof` detecta automáticamente ese caso (evaluando los cortes con `n_train > 0` y registrando `skipped_blocks`), mientras que si `C7` incluye `2024-03` (entrenado sobre `2024-02` con `1` día de pausa), se evalúan los 4 cortes completos.
+  - Conforme a [D21](#d21--probabilidades-fuera-de-pliegue-mes-a-mes-y-expansivas-desde-abril-de-2024), `C7` genera OOF expansivas desde `2024-04` hasta `2025-01`, por lo que `corte_1` (`train_end = 2024-03-30`, `val = 2024-04`) carece de filas de entrenamiento con OOF; `_active_splitter_for_oof` detecta automáticamente ese caso y evalúa de forma pareada los **cortes 2, 3 y 4** registrando `skipped_blocks = ["corte_1"]` (y si un `oof_probs.parquet` incluyera `2024-03`, evaluaría los 4 cortes sin tocar código).
 - **Cómo se comprueba:** 4 pruebas unitarias en `tests/regression/test_hierarchical.py` cubriendo 5 y 6 clases, claves duplicadas/sumas inválidas, subconjuntos desordenados y cálculo de $\Delta_k$.
-- **Coste si es un error:** filtrar al universo con cobertura OOF en `mode="none"` recorta los primeros meses sin OOF respecto al modelo entrenado desde `2024-02`, pero es imprescindible para que $\Delta_k$ mida únicamente el aporte de `prob_*` y no un cambio de tamaño muestral; en `I2` se compara además contra el modelo completo de 12 meses si $\Delta_k \approx 0$.
+- **Coste si es un error:** filtrar al universo con cobertura OOF (`abr-2024` en adelante) en `mode="none"` recorta `feb–mar 2024` respecto al modelo entrenado desde `2024-02`, pero es imprescindible para que $\Delta_k$ mida únicamente el aporte de `prob_*` y no un cambio de tamaño muestral ([D21](#d21--probabilidades-fuera-de-pliegue-mes-a-mes-y-expansivas-desde-abril-de-2024)); en `I2` se compara además contra el modelo completo de 12 meses si $\Delta_k \approx 0$.
 
 ---
 
@@ -475,26 +593,94 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Reproducible:** la primera congelación se hizo sin commit. Repetida sobre `51031ff`, sin cambios pendientes, dio los mismos 24 SHA-256.
 - **Publicada:** como capa `curated` de `datos-v2` (24 assets, 1-dic-2026), con una fila por archivo en `data/manifest.csv`. Se baja con `python -m src.data mount curated`, que verificó los 24.
 
-### H19 · En regresión a `T − 4 h`, el 1,39 % de vuelos extremos (`>= 180 min`) genera el 64,15 % del MSE total y separa el frente de Pareto L2 vs L1
+### H19 · IEM repite 36 reportes con una copia incompleta de MADIS
 
-**2026-12-02 · `notebooks/05_regression.ipynb` sobre `desarrollo_*.parquet` (`test` intacto); tablas en `results/tables/r1_*`, `r2_*` y `r3_delay_bins_comparison.csv`**
+**2026-12-02 · Emilio, en [A06](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a06--load_iem-no-deduplica-timestamps-valid-repetidos-en-iem-asos); `python -m auditorias.audit_p9`, detalle en [results/p9_audit.md](../results/p9_audit.md)**
+
+- **Qué se vio:** de 406.792 reportes, 36 pares comparten estación y minuto, repartidos en 12 hubs (BOS tiene 9). En los 36, una de las dos filas es una copia `AUTO … MADISHF` (el feed de alta frecuencia de MADIS), y esas 36 son todas las `MADISHF` de `datos-v2`. La copia siempre tiene menos campos informados: le faltan `tmpf` o `wxcodes`, y a veces da otra `vsby` u otro `sknt`.
+- **Por qué importaba:** `join_metar()` usa `merge_asof`, que con dos filas a la misma hora toma la última. La copia MADIS iba detrás en 13 de los 36 pares, así que esos vuelos recibían el reporte incompleto. Ejemplo: ATL, 14-jun-2025 23:40 UTC, donde el METAR oficial trae `TS` y la copia no.
+- **Decisión:** `prepare_metar()` se queda con el reporte con más campos informados de cada (estación, minuto); con empate, el primero del CSV. El número de reportes quitados queda en `attrs["metar_duplicates_dropped"]`, y `python -m src.freeze` lo escribirá en `decision_log.csv` (fila `todos · METAR duplicados`).
+- **Efecto sobre los vuelos de hubs:** 14 vuelos más con tormenta en origen (49.696), 15 más con techo por debajo de 1.000 ft y 29 más con visibilidad por debajo de 3 millas. Los porcentajes de H10 no cambian al primer decimal.
+- **Pendiente:** los Parquet de `datos-v2` se congelaron antes del arreglo. Se corrige en la próxima congelación, junto con A01, A04 y A07.
+
+### H20 · La clave de negocio se repite una vez en 24 meses, y en un vuelo cancelado
+
+**2026-12-02 · Camilo, al revisar [A04](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a04--clave-de-negocio-incumplida-originairportid-ausente-y-control-de-unicidad-c3-permisivo); los 7.098.968 vuelos que salen de hubs, feb-2024 a ene-2026**
+
+- **Conflictos de `FLIGHT_KEY`:** una sola clave repetida, dos filas. Es F9 3237 del 4-ene-2026 desde JFK (`OriginAirportID` 12478): una fila va a CVG y otra a LAS, las dos a las 06:59 y las dos **canceladas**. Por eso no llega a los Parquet, y C6 da 0 en todos los lotes.
+- **`Origin` frente a `OriginAirportID`:** cada uno de los 20 hubs tiene un único `OriginAirportID` en el periodo. Para esta población, cambiar la clave no cambia qué filas se consideran el mismo vuelo; lo que cambia es que ahora la clave es la del contrato y se puede comprobar.
+- **Cuarentena de etiqueta:** 11 vuelos de hubs operados quedan fuera de `splits/`: 1 en desarrollo (jul-2024) y 10 en test (2 en sep-2025, 1 en oct-2025 y 7 en nov-2025). 10 son retrasos sin minutos de causa, y 1 no tiene `ArrDelay`.
+- **Congelación con D22:** sobre `65bd8cb`, sin cambios pendientes. Quedan 6.980.084 vuelos congelados (6.980.095 de H18 menos los 11), sin vacíos en las etiquetas y con las mismas decisiones por lote: 19 ACEPTAR y 5 NOTIFICAR. Se republicó la capa `curated` de `datos-v2`: 24 Parquet y `quarantine.parquet`, 25 assets que `mount curated` verificó.
+
+### H21 · En Open-Meteo, `showers` es siempre 0 y `rain` es una resta
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 175.680 horas-hub de feb-2024 a ene-2025**
+
+- **Qué se vio:** el pronóstico está completo (8.784 horas en cada hub), salvo `rain`, vacía en el 84,6 % de las horas (H1). `showers_previous_day1` vale 0 en todas las horas del año, aunque `weather_code` marca chubascos (80–86) en 4.848. En las horas con lluvia, `precipitation = rain + snowfall × 10/7` con un error de 1e-15 mm.
+- **Qué implica:** `rain` y `showers` no aportan nada que no esté en `precipitation` y `snowfall`: una es una resta y la otra, una constante. Propuesta: sacarlas de `FEATURES_ALLOWED` en origen y destino. Si se acepta, `reconstruct_rain()` deja de hacer falta para `X`.
+- **En IEM**, los vacíos grandes son estructurales y significan «no ocurrió» (H2): `gust` y `wxcodes` faltan en el 84 % de los reportes y las capas de nubes 2–4 en el 42–94 %. Las variables de P9 tienen como mucho un 3 % de vacíos (`drct`, viento variable).
+
+### H22 · El METAR no tiene huecos de más de 4 h, y casi la mitad de la lluvia es traza
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 203.270 reportes de los 20 hubs**
+
+- **Huecos:** el intervalo mediano entre reportes es de 60 min en los 20 hubs; el mayor es de 4 h justas (ATL y LAS), sin pasar la tolerancia de P9. Hay de 1,03 a 1,25 reportes por hora, por los SPECI. Las horas sin ningún reporte aparecen en 63 de los 240 hub-mes, y como mucho son el 1,08 % del mes (LAS, mar-2024). La cobertura del clima en origen no depende del hub ni del mes.
+- **Trazas:** el 6,8 % de los reportes trae `T` en `p01i`, y las trazas son el 47 % de los reportes con precipitación positiva. El valor 0,0001 de D3 las deja por encima de 0 y por debajo de la primera cantidad medible: es la codificación correcta. Tratarlas como vacío borraría la mitad de los episodios de lluvia.
+- **Racha:** falta en el 83,9 % de los reportes y se rellena con el viento sostenido (H2).
+
+### H23 · Dos METAR con viento imposible; IQR y MAD no sirven para visibilidad ni precipitación
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`**
+
+- **Detectores:** IQR (3 × IQR) y MAD (5 × MAD) no marcan nada en temperatura, rocío, humedad ni techo, y menos del 0,1 % en viento y presión. En `vsby` y `p01i` el IQR vale 0: IQR marca el 17,6 % y el 14,4 %, y MAD no se puede calcular. Ahí lo «atípico» es la señal (niebla, lluvia), así que no se recorta.
+- **Errores:** LAS, 23-ago-2024 18:56 UTC, `COR 180116G25KT` (116 kt con racha de 25), y MCO, 21-oct-2024 04:46 UTC, `30669KT` (69 kt sin racha ni fenómeno y con una dirección que no acaba en 0). Son los únicos dos reportes con más de 60 kt sin fenómeno. La racha menor que el sostenido aparece en otros dos: el de LAS y MCO el 9-oct-2024 21:53 UTC (huracán Milton), donde el texto dice `06018G27KT` pero IEM da `sknt` = 39, un error de IEM al decodificar el viento. El de LAS llega a 2 vuelos de desarrollo como último METAR antes del corte; el de MCO del 21-oct, a ninguno.
+- **Reales:** los 119 °F de LAS el 7-jul-2024 y el techo de 0 ft (`VV000`) en CLT el 4-mar-2024.
+- **Propuesta para P9 (con D20 y A05):** si la racha informada es menor que el viento sostenido, o este pasa de 60 kt sin fenómeno que lo explique, `sknt` (y la racha que se rellena con él) pasa a NA y `sknt_metar_*_was_missing` vale 1.
+
+### H24 · El pronóstico de 24 h acierta la temperatura y falla las tormentas
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 175.575 pares hora-hub de pronóstico y METAR**
+
+- **Temperatura:** MAE 1,7 °C y Pearson 0,98, con un sesgo frío de 1 °C en 19 de los 20 hubs. Humedad relativa: Pearson 0,88. Viento sostenido: Pearson 0,68, MAE 2,8 kt.
+- **Tormenta:** de 1.342 horas-hub con tormenta observada, el pronóstico (WMO 95–99) la daba en el 13,5 %; de las 1.581 en que la pronosticaba, se observó en el 11,4 %. **Precipitación:** el pronóstico la da en 7.594 horas y el METAR la observa en 16.877; acierta 2 de cada 3 veces que la da, pero solo ve el 30 % de lo observado.
+- **Qué implica:** las dos fuentes no son redundantes. La convección es local y de pocas horas, y solo el METAR en `T_corte` ve la que ya está pasando. Justifica cruzar las dos (P8 y P9) y medir su aporte por separado en I4.
+
+### H25 · Parejas redundantes en el clima
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, Spearman**
+
+- Pronóstico: `temperature_2m` y `apparent_temperature` (0,98), `wind_speed_10m` y `wind_gusts_10m` (0,83), `apparent_temperature` y `lifted_index` (−0,82). METAR: `sknt` y `gust` (0,98), porque la racha se rellena con el sostenido, y `ceiling_ft` y `sky_cover` (−0,88), porque sin capa BKN/OVC el techo vale 30.000 ft.
+- **Qué implica:** en modelos lineales basta una de cada pareja. Racha y techo mezclan si existen y cuánto valen: es lo que separan `gust_excess_metar_*` y `has_ceiling_metar_*` (D20).
+
+### H26 · Nieve, tormenta y engelante en el origen doblan o triplican el retraso
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 3.514.855 vuelos de desarrollo congelados (media de retraso 22,2 %)**
+
+- **Familias WMO pronosticadas en el origen (D19):** nieve 63,7 %, tormenta 48,2 %, chubascos 38,2 %, chubascos de nieve 35,4 %, llovizna 28,6 %, lluvia 28,2 %, despejado o nublado 21,2 % y niebla 13,7 % (la niebla se pronostica de madrugada, cuando hay pocos retrasos: H16). En el destino, el efecto es menor (tormenta 41,1 %).
+- **Umbral de D14:** con códigos sueltos y `min_frequency` = 0,001, diez códigos caerían en «otros» (48, 53, 55, 65, 66, 75, 77, 82, 85 y 86; 0,28 % de los vuelos). Por familias, solo «chubascos de nieve» (1.874 vuelos, 0,05 %) queda por debajo. **Para D19:** unirla a «nieve», o codificar las familias sin `min_frequency`.
+- **Fenómenos del último METAR antes del corte (origen):** engelante 59,9 %, tormenta 56,9 % y nieve 51,5 %, frente al 22 % sin ellos; lluvia 32,5 % y niebla o bruma 29,0 %. Con tormenta, la causa Weather pasa del 3,2 % al 12,1 % de los retrasos y LateAircraft del 37,0 % al 49,4 %; NAS baja del 25,7 % al 16,5 %.
+- **Techo y racha:** con techo de cualquier altura, del 24,9 % al 26,7 %; sin techo, 19,2 %. Con racha informada, 28,3 %; sin ella, 21,0 %. Importa que existan más que su valor: respalda D20.
+
+### H27 · En regresión a `T − 4 h`, el 1,39 % de vuelos extremos (`>= 180 min`) genera el 64,15 % del MSE total y separa el frente de Pareto L2 vs L1
+
+**2026-12-02 · Dylan, `notebooks/05_regression.ipynb` sobre `desarrollo_*.parquet` (`test` intacto); tablas en `results/tables/r1_*`, `r2_*` y `r3_delay_bins_comparison.csv`**
 
 - **Baselines (`R1`, 3.514.855 vuelos limpios):** se confirman las hipótesis previas: `train_mean` gana en `RMSE` (`53,93 min` vs `54,12` de `zero` y `54,87` de `train_median`), mientras `train_median` (`12,25 min`) y `zero` (`14,00 min`) dominan `MedAE` (`19,74 min` en `train_mean`). La regla cruda `recent_delay_median` mejora el centro frente a `zero` (`MedAE = 12,75 min`), pero eleva `RMSE` a `54,97 min` por falta de contracción en ventanas pequeñas.
 - **Peso de la cola (`R3`):** en validación cruzada estacional, el **`1,39 %` de vuelos con `ArrDelay >= 180 min` aporta por sí solo el `64,15 %` del `MSE` total** de `lightgbm_tuned`, y el `7,67 %` de vuelos con `ArrDelay >= 60 min` explica el **`81,80 %`**. En esos tramos disruptivos, `lightgbm_tuned` reduce el `RMSE` de `60–180 min` de `96,23` (`train_mean`) a **`86,24 min`** y el de `>= 180 min` de `361,85` a **`349,73 min`**.
 - **Frente de Pareto L2 vs L1 (`R2`):** cualquier estimador L2 predice la media condicional y sitúa `MedAE` en `16,1–17,4 min` (`lightgbm_tuned` lidera `RMSE` con **`50,35 min`**, $R^2 = +0,044$). En cambio, **`lightgbm_l1` (`objective="regression_l1"`) es el único modelo que bate simultáneamente a `train_mean` en `RMSE` (`51,43 min`, 4/4 cortes) y a `zero` y `train_median` en `MedAE` (`11,36 min`, `MAE = 22,61 min`, 4/4 cortes)**.
 
-### H20 · Colinealidad `A11` en `float32`, parada temprana cronológica y techo de capacidad a `T − 4 h`
+### H28 · Colinealidad `A11` en `float32`, parada temprana cronológica y techo de capacidad a `T − 4 h`
 
-**2026-12-02 · `notebooks/05_regression.ipynb`; tablas en `results/tables/r2_tuning_*` y `r4_learning_curve_corte4.csv`**
+**2026-12-02 · Dylan, `notebooks/05_regression.ipynb`; tablas en `results/tables/r2_tuning_*` y `r4_learning_curve_corte4.csv`**
 
-- **Colinealidad numérica (`A11`):** en la matriz expandida de `316` columnas `float32`, `Ridge(alpha <= 1)` dispara `LinAlgWarning` (`rcond ~ 1,4e-8`) por las identidades exactas de precipitación y `Distance`/`CRSElapsedTime`. Subir a `Ridge(alpha=100)` (`50,56 min`) o podar las 8 variables redundantes con `drop_first=True` (`linear_ols_pruned`, `50,63 min` RMSE y `16,16 min` MedAE) elimina la inestabilidad sin pérdida predictiva.
+- **Colinealidad numérica (`A11` / `H25`):** en la matriz expandida de `316` columnas `float32`, `Ridge(alpha <= 1)` dispara `LinAlgWarning` (`rcond ~ 1,4e-8`) por las identidades exactas de precipitación y `Distance`/`CRSElapsedTime`. Subir a `Ridge(alpha=100)` (`50,56 min`) o podar las 8 variables redundantes con `drop_first=True` (`linear_ols_pruned`, `50,63 min` RMSE y `16,16 min` MedAE) elimina la inestabilidad sin pérdida predictiva.
 - **Parada temprana cronológica (`S06`):** `LightGBM` sin parada temprana memoriza atípicos en entrenamiento (`train_rmse = 44,41 min` vs `val_rmse = 50,70 min`, brecha `+6,29 min`). La validación interna cronológica con `1` día de pausa (`lightgbm_early_stop`) reduce la brecha a `-0,66 min` y baja `RMSE` a `50,55 min`.
 - **Curva de capacidad e inspección de peores errores (`R4`):** en `corte_4` (`ene-2025`), ampliar el entrenamiento de `41k` a `274k` filas baja `val_rmse` de `45,86` a `45,33 min` y `val_median_ae` de `17,54` a `15,18 min` (con caída marcada al entrar febrero de 2024), pero se aplana en `~45,3 min` porque los mayores residuos (`612` a `1.729 min`) son averías `Delay_Carrier` o pernoctas impredecibles 4 h antes sin registros internos de mantenimiento.
 
-### H21 · Equidad en destino (`faa_size_dest`), propagación horaria local y parsimonia de Lasso (`77,5 %` de ceros)
+### H29 · Equidad en destino (`faa_size_dest`), propagación horaria local y parsimonia de Lasso (`77,5 %` de ceros)
 
-**2026-12-02 · `notebooks/05_regression.ipynb`; tablas en `results/tables/r4_residuals_by_*` e `i4_*`**
+**2026-12-02 · Dylan, `notebooks/05_regression.ipynb`; tablas en `results/tables/r4_residuals_by_*` e `i4_*`**
 
-- **Equidad por tamaño FAA en destino (`R4` / `A02`):** pese a carecer de clima local en el 58 % de destinos fuera de hubs (`H5`), los aeropuertos destino `0_nonhub` (`RMSE = 46,62 min`, `MedAE = 14,88 min`), `2_medium` (`43,65` / `14,71 min`) y `1_small` (`53,22` / `14,56 min`) no rinden peor —sino igual o mejor— que los grandes hubs `3_large` (`54,63` / `17,37 min`), más expuestos a programas de control de afluencia (`NAS`). En origen se mantiene la limitación declarada de cobertura `0,0` fuera de los 20 hubs en `datos-v2`.
+- **Equidad por tamaño FAA en destino (`R4` / `D17` / `A02`):** pese a carecer de clima local en el 58 % de destinos fuera de hubs (`H5`), los aeropuertos destino `0_nonhub` (`RMSE = 46,62 min`, `MedAE = 14,88 min`), `2_medium` (`43,65` / `14,71 min`) y `1_small` (`53,22` / `14,56 min`) no rinden peor —sino igual o mejor— que los grandes hubs `3_large` (`54,63` / `17,37 min`), más expuestos a programas de control de afluencia (`NAS`). En origen se mantiene la limitación declarada de cobertura `0,0` fuera de los 20 hubs en `datos-v2` (`D17`).
 - **Heteroscedasticidad horaria local (`R4`):** usando la zona IANA oficial de `airports.csv`, `MedAE` sube monótonamente de `11,43 min` (05:00 locales) a `20,39 min` (18:00 locales) y `RMSE` de `39,70 min` (08:00) a `79,38 min` (22:00).
 - **Interpretación convergente (`I4`):** `Lasso(alpha=0.1)` anula exactamente **245 de 316 columnas (`77,5 %`)** manteniendo `RMSE = 50,64 min`; tanto sus mayores coeficientes (`wx_thunder_metar_origin`, `hour_sin`, aerolínea, `recent_delay_median/rate`, códigos WMO `80`/`95`, `cape`, `vsby`) como la importancia por permutación en `LightGBM` (`recent_delay_rate`, `hour_sin`, `recent_delay_median`, `snowfall_previous_day1_origin`, `recent_flight_count`, `Reporting_Airline`, `vsby_metar_origin`, `hour_congestion_origin`) coinciden con los mecanismos operativos del dominio.

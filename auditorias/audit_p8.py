@@ -8,7 +8,7 @@ Uso:
 Comprueba sobre los CSV reales:
 - que el pronostico no tiene horas repetidas ni huecos por hub;
 - H1: el hueco de rain_previous_day1 y la identidad que lo reconstruye;
-- que no hay columnas de 250 hPa con _previous_day1 (D4 sigue abierta);
+- que no hay columnas de 250 hPa con _previous_day1 (por eso D16 las retira);
 - el cruce con los vuelos de hubs: cobertura en origen y destino, y que la
   corrida usada (hora valida - FORECAST_LEAD_H) es anterior a T_corte.
 Escribe results/tables/p8_*.csv y results/p8_audit.md.
@@ -143,8 +143,8 @@ Generado por `python -m auditorias.audit_p8` el {datetime.now():%Y-%m-%d}, con l
   mismo corte en todos los hubs: {'sí' if s['rain_hueco_hubs_iguales'] else 'no'}. En las horas con dato,
   `|precipitation − showers − snowfall × 10/7 − rain|` tiene P99 {s['rain_residuo_p99']:.4f} mm y máximo
   {s['rain_residuo_max']:.4f} mm. `reconstruct_rain()` rellena el hueco con esa identidad.
-- **250 hPa (D4):** columnas {', '.join(f'`{c}`' for c in s['columnas_250hPa']) or 'ninguna'}; con `{FORECAST_SUFFIX}`:
-  {', '.join(s['250hPa_day1']) or 'ninguna'}. Son del mismo día y `join_forecast()` no las cruza por defecto.
+- **250 hPa (D16):** columnas {', '.join(f'`{c}`' for c in s['columnas_250hPa']) or 'ninguna'}; con `{FORECAST_SUFFIX}`:
+  {', '.join(s['250hPa_day1']) or 'ninguna'}. Son del mismo día: D16 las retira de la captura y `join_forecast()` no las cruza.
 
 ## Cruce con los vuelos de hubs
 

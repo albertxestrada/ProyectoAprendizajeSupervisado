@@ -1,0 +1,23 @@
+# Finales de línea: LF en el repositorio para todos los textos
+* text=auto eol=lf
+
+# Binarios: sin conversión ni diff de texto
+*.parquet binary
+*.xlsx    binary
+*.joblib  binary
+*.pkl     binary
+*.png     binary
+*.pdf     binary
+*.zip     binary
+
+# Notebooks: diff como texto (JSON)
+*.ipynb text eol=lf
+
+# ZIP de entrega (E3: git archive --format=zip -o entrega.zip main)
+# Fuera del ZIP: documentos de coordinación interna del equipo
+docs/PLAN.md                               export-ignore
+docs/PLAN_v2.md                            export-ignore
+docs/PLAN_REGRESION.md                     export-ignore
+docs/ESTADO.md                             export-ignore
+docs/AUDITORIA_BASE_Y_PREPROCESAMIENTO.md  export-ignore
+.gitattributes                             export-ignore

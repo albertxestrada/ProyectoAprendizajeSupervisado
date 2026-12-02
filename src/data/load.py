@@ -152,8 +152,8 @@ def _read_open_meteo(path: Path) -> pd.DataFrame:
 
 def load_open_meteo(raiz: Path = DATA_DIR) -> pd.DataFrame:
     """Pronóstico archivado (P8) por hub y hora UTC: variables _previous_day1 (predichas
-    24 h antes de la hora válida) y viento a 250 hPa del mismo día (D4 abierta;
-    join_forecast() no lo cruza). rain_previous_day1 se deja en crudo, con su hueco
+    24 h antes de la hora válida). Los CSV de datos-v2 traen además el viento a
+    250 hPa del mismo día: es fuga (D16) y join_forecast() no lo cruza. rain_previous_day1 se deja en crudo, con su hueco
     hasta el 6-dic-2024: lo rellena preprocessing.reconstruct_rain() (H1)."""
     files = _files(raiz, "open_meteo", "open_meteo_*.csv")
     df = pd.concat((_read_open_meteo(f) for f in files), ignore_index=True)

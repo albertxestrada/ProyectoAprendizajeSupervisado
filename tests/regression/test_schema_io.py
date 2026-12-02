@@ -185,6 +185,18 @@ class SchemaAndIOTests(unittest.TestCase):
         loaded = load_frozen_split(self.tmp_dir, split="desarrollo", drop_quarantine=True)
         self.assertEqual(len(loaded.X), 11)
 
+    def test_d22_flight_key_with_origin_airport_id_and_without_label_quarantine(self):
+        from config import FLIGHT_KEY
+
+        df_d22 = make_frozen_parquet_df(n_rows=10, seed=11, start_date="2024-04-01").drop(
+            columns=["label_quarantine"]
+        )
+        df_d22["OriginAirportID"] = 10397
+        df_d22["DestAirportID"] = 11298
+        extracted = validate_and_extract(df_d22)
+        self.assertEqual(tuple(extracted.keys.columns), tuple(FLIGHT_KEY))
+        self.assertEqual(tuple(extracted.X.columns), DEFAULT_ALLOWED_FEATURES)
+
 
 if __name__ == "__main__":
     unittest.main()
