@@ -192,7 +192,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cuándo:** se congela ya con `datos-v2` y el clima de los 20 hubs, para que la fase 2 empiece (decisión del equipo del 1-dic-2026). Ampliar la captura a más aeropuertos (`datos-v3`) queda como ajuste posterior: si se hace, se vuelve a congelar con el mismo comando, y el manifiesto de ejecución distingue una congelación de la otra.
 - **Coste si es un error:** si una regla CRITICAL es demasiado estricta, deja fuera un mes entero. El informe lo muestra, y el umbral se cambia en `src/quality.py` con una fila nueva en el registro.
 
-> **D16 a D22 son propuestas.** Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la [auditoría](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md). Cada una dice qué cambia en el código. Cuando el equipo la apruebe, se cambia «propone» por «decide» con la fecha y quién la cierra; si se elige la alternativa, se reescribe el «Qué» antes de tocar el código.
+> **D17 a D21 son propuestas** (D16 ya está decidida). Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la [auditoría](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md). Cada una dice qué cambia en el código. Cuando el equipo la apruebe, se cambia «propone» por «decide» con la fecha y quién la cierra; si se elige la alternativa, se reescribe el «Qué» antes de tocar el código.
 
 ### D16 · Fuera el viento a 250 hPa; cierra lo abierto en D4
 
@@ -274,6 +274,30 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Consecuencia para I1:** feb y mar de 2024 no tienen probabilidades, porque no hay pasado con el que entrenar. Por eso el corte 1 (que entrena con feb–mar y valida abril) no puede entrenar un regresor con probabilidades. **Δk se mide en los cortes 2, 3 y 4.** En los tres, las configuraciones sin y con probabilidades usan las mismas filas (abr-2024 en adelante), para que la diferencia sea pareada.
 - **Por qué no la opción 1** (solo los cuatro meses de validación): el regresor del corte 2 aprendería con un solo mes (abril), y el del corte 4 con tres. Con la opción 2 aprende con 3, 6 y 9 meses, más parecido al modelo final.
 - **Coste si es un error:** 10 entrenamientos del clasificador en lugar de 4. Además, el plan habla de cuatro cortes en I1 y aquí son tres; hay que decirlo así en la memoria, porque el corte 1 no se puede salvar sin usar el futuro.
+
+### D22 · Calidad alineada con el Playbook: ocho dimensiones, scorecard e idempotencia
+
+**2026-12-02 · decide Emilio, responsable de [P14](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A07](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a07--cotejo-de-p14-srcqualitypy-y-quality_reportmd-frente-al-playbook-14-15-36-52)); completa D15 · revisa el equipo en el PR**
+
+- **Scorecard** (`results/tables/p14_scorecard.csv`): una fila por mes y control con las nueve columnas del Playbook §1.5 (`control, dimension, observed, operator, threshold, unit, severity, status, on_failure`), más `mes`, `conjunto`, `decision`, `description` y `detail`. `observed` es siempre un número; el detalle legible va aparte.
+- **Dimensiones** (Playbook §1.4), con el control que mide cada una:
+
+  | Dimensión | Controles | Qué cambia respecto a D15 |
+  |---|---|---|
+  | Completitud | C4, C5, W1, W2 (clima en origen), C6 (objetivos), W4 (meses vecinos), W5 (vacíos en X), W7 (retrasos sin causa) | C6 es nuevo y CRITICAL: 0 vacíos en `ArrDelay`, `binary_delay` y `delay_label` en lo congelado, tanto en desarrollo como en test. W7 compara un número entero de vuelos, no una proporción redondeada que ocultaba casos sueltos. |
+  | Unicidad | C3 (duplicados exactos), C7 (conflictos de clave) | Se separan: misma fila entera, o misma clave con contenido distinto. La clave pasa sola a `config.FLIGHT_KEY` cuando los Parquet traigan `OriginAirportID` (A04). |
+  | Consistencia | C2 (balance de operados), W3 (duración ≤ 0 o > 19,5 h) | La duración imposible estaba en Exactitud, pero es una regla entre campos. |
+  | Validez | C1 (zona horaria), W6 y W10 (prevalencia entre 10 % y 40 %) | Los recortes de visibilidad y techo se cuentan en el registro de transformaciones. |
+  | Exactitud | W8: la duración en UTC coincide con `CRSElapsedTime` (tolerancia 1 min) en al menos el 99,9 % | Es un contraste con una referencia independiente: BTS publica la duración y la conversión no la usa (H6). Antes se llamaba Exactitud a la duración imposible. |
+  | Puntualidad | W9: P99 de la antigüedad del METAR de origen en T_corte ≤ 120 min | Sustituye a «Actualidad», que mezclaba la puntualidad con la ausencia de fuga. El informe añade la latencia de publicación de BTS (49–52 días) para I6. |
+  | Cobertura | Tabla por tamaño FAA del origen (vuelos y aeropuertos de BTS frente a los congelados) y aerolíneas | Antes solo era la cobertura del clima. |
+  | Representatividad | Representación relativa = % en lo congelado / % en BTS, por tamaño FAA del origen y por mes (S01) | Antes era un único porcentaje. Con los 20 hubs, medium, small y nonhub salen en 0 (D17). |
+
+- **Registro de transformaciones** (`results/decision_log.csv`): esquema del Playbook §5.2 (`step, policy, affected_rows, result`) más `mes`. Además de los vuelos que salen cada mes, registra los retrasos sin causa, los pronósticos de destino anulados tras el corte y, con mes «todos», la lluvia reconstruida, los METAR duplicados, las trazas y los recortes de visibilidad, techo y racha. Las filas cuyo `result` empieza por «excluidas» cuadran con leídos − operados.
+- **Idempotencia** (Playbook §5.3): `python -m src.freeze` construye el primer mes dos veces y compara las firmas (`frame_signature`: SHA-256 del contenido, columnas y tipos), y aplica `reconstruct_rain()` dos veces sobre el pronóstico. Al hacerlo apareció un error: la segunda pasada ponía `rain_reconstructed` a 0 en todas las horas. Ya está corregido y tiene prueba. El resultado va a `run_manifest.json` (`checks.idempotent`) y al informe.
+- **Manifiesto de ejecución:** añade `contract_version` (`config.CONTRACT_VERSION`, «2.0», que el contrato tiene que alcanzar en P1), la URL, la consulta y la fecha de extracción de cada crudo, y el SHA-256 de cada archivo de `data/reference/`.
+- **Consecuencia inmediata:** C6 pone en CUARENTENA los meses con retrasos sin causa mientras esos vuelos sigan en los Parquet. Es lo que se busca: no se puede volver a congelar hasta que A01 (Camilo) los mande a `quarantine.parquet`.
+- **Coste si es un error:** los umbrales nuevos (99,9 % en W8, 120 min en W9) son elecciones. Si avisan demasiado, se cambian en `src/quality.py` con una entrada nueva aquí.
 
 ---
 

@@ -44,6 +44,8 @@ TEST_END = "2026-01-31"
 # validacion y los dias de pausa: se parte con split_fold(), nunca se usa entero.
 DEV_SPLIT = "desarrollo"
 TEST_SPLIT = "test"
+# Version de data/data_contract.md con la que se congela (P1, P14): va al run_manifest.
+CONTRACT_VERSION = "2.0"
 
 # P13: los niveles de una categoria con menos de esta fraccion de las filas de
 # entrenamiento se agrupan en «otros» (OneHotEncoder(min_frequency=...), D14).

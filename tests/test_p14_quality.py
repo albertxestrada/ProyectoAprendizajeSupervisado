@@ -7,8 +7,9 @@ import pandas as pd
 
 from config import DEV_SPLIT, FEATURE_AVAILABILITY
 from src.dataset import load_fold, load_frozen
-from src.freeze import _compact, _decision_rows, months_between, split_of
-from src.quality import evaluate_batch, scorecard, write_report
+from src.freeze import REMOVED, _compact, _decision_rows, idempotency_checks, months_between, split_of
+from src.quality import (DIMENSIONS, SCORECARD_COLUMNS, evaluate_batch, frame_signature, group_tables, scorecard,
+                         write_report)
 
 X_COLS = list(FEATURE_AVAILABILITY)
 
@@ -21,8 +22,16 @@ def _frame(n=200):
     frame["Flight_Number_Reporting_Airline"] = np.arange(n)
     frame["CRSDep_utc"] = pd.Timestamp("2024-03-01T12:00Z") + pd.to_timedelta(np.arange(n), unit="min")
     frame["CRSArr_utc"] = frame["CRSDep_utc"] + pd.Timedelta(hours=2)
+    frame["CRSElapsedTime"] = 120.0
+    frame["metar_age_min_origin"] = 30.0
     frame["binary_delay"] = pd.array(rng.random(n) < 0.2, dtype="Int8")
+    frame["delay_label"] = np.where(frame["binary_delay"] == 1, "Delay_NAS", "OnTime")
+    frame["ArrDelay"] = np.where(frame["binary_delay"] == 1, 30.0, -5.0)
     return frame
+
+
+def _failed(batch):
+    return {r["control"] for r in batch.rules if r["status"] == "FAIL"}
 
 
 def _counts(n=200, **over):
@@ -36,7 +45,38 @@ def _counts(n=200, **over):
 class ScorecardTests(unittest.TestCase):
     def test_clean_batch_is_accepted(self):
         b = evaluate_batch(_frame(), _counts(), "2024-03", DEV_SPLIT, X_COLS)
-        self.assertEqual(b.decision, "ACEPTAR", [r for r in b.rules if not r["ok"]])
+        self.assertEqual(b.decision, "ACEPTAR", _failed(b))
+
+    def test_scorecard_follows_the_playbook_schema(self):
+        card = scorecard([evaluate_batch(_frame(), _counts(), "2024-03", DEV_SPLIT, X_COLS)])
+        self.assertTrue(set(SCORECARD_COLUMNS) <= set(card.columns))
+        self.assertTrue(set(card["dimension"]) <= set(DIMENSIONS))
+        self.assertEqual(set(card["status"]), {"PASS"})
+        self.assertFalse(card[SCORECARD_COLUMNS].isna().any().any())
+
+    def test_null_targets_quarantine_the_batch(self):
+        frame = _frame()
+        frame.loc[0, "delay_label"] = np.nan   # retraso sin causa (label_quarantine, A01)
+        b = evaluate_batch(frame, _counts(), "2025-03", "test", X_COLS)
+        self.assertEqual((b.decision, _failed(b)), ("CUARENTENA", {"C6"}))
+
+    def test_exact_duplicates_and_key_conflicts_are_told_apart(self):
+        exact = pd.concat([_frame(), _frame().head(1)], ignore_index=True)
+        self.assertEqual(_failed(evaluate_batch(exact, _counts(), "2024-03", DEV_SPLIT, X_COLS)), {"C3"})
+        conflict = _frame().head(1).copy()
+        conflict["ArrDelay"] = 99.0            # misma clave, otro contenido
+        b = evaluate_batch(pd.concat([_frame(), conflict], ignore_index=True), _counts(), "2024-03", DEV_SPLIT, X_COLS)
+        self.assertEqual(_failed(b) & {"C3", "C7"}, {"C7"})
+
+    def test_external_accuracy_and_timeliness_warn(self):
+        frame = _frame()
+        frame.loc[:1, "CRSElapsedTime"] = 60.0       # 2 de 200 no cuadran con BTS: 99 %
+        frame.loc[:9, "metar_age_min_origin"] = 200.0
+        self.assertEqual(_failed(evaluate_batch(frame, _counts(), "2024-03", DEV_SPLIT, X_COLS)), {"W8", "W9"})
+
+    def test_one_delay_without_cause_is_not_hidden_by_rounding(self):
+        b = evaluate_batch(_frame(), _counts(sin_etiqueta_multiclase=1), "2024-03", DEV_SPLIT, X_COLS)
+        self.assertIn("W7", _failed(b))   # 1 de 200: por encima del 0,1 %
 
     def test_duplicates_or_missing_timezone_quarantine_the_batch(self):
         dup = pd.concat([_frame(), _frame().head(1)], ignore_index=True)
@@ -60,7 +100,7 @@ class ScorecardTests(unittest.TestCase):
 
     def test_outcome_rules_are_not_applied_to_test(self):
         b = evaluate_batch(_frame(), _counts(), "2025-03", "test", X_COLS)
-        self.assertNotIn("W6", {r["id"] for r in b.rules})
+        self.assertFalse({"W6", "W7", "W10"} & {r["control"] for r in b.rules})
         self.assertIsNone(b.metrics["prevalencia"])
 
     def test_report_and_scorecard(self):
@@ -71,10 +111,37 @@ class ScorecardTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "quality_report.md"
             write_report(batches, path, {"created_utc": "x", "raiz": "data", "data_version": "datos-v2",
-                                         "git_commit": "abc", "scorecard": "s.csv", "manifest": "m.json"})
+                                         "git_commit": "abc", "scorecard": "s.csv", "manifest": "m.json",
+                                         "contract_version": "2.0", "checks": {"idempotent": True, "detalle": "ok"}})
             text = path.read_text(encoding="utf-8")
             self.assertIn("**CUARENTENA**", text)
-            self.assertIn("8. **Representatividad.**", text)
+            for i, dim in enumerate(DIMENSIONS, 1):
+                self.assertIn(f"{i}. **{dim}**", text)
+            self.assertIn("## Idempotencia", text)
+
+    def test_relative_representation_by_faa_size(self):
+        # Población: 3 vuelos desde ATL (large) y 1 desde ABI (nonhub); congelados, solo los de ATL.
+        population = pd.DataFrame({"Origin": ["ATL", "ATL", "ATL", "ABI"], "Reporting_Airline": ["DL"] * 4})
+        b = evaluate_batch(_frame(), _counts(), "2024-03", DEV_SPLIT, X_COLS, population=population)
+        table = group_tables([b])
+        self.assertAlmostEqual(table.loc["large", "representacion"], 1 / 0.75)
+        self.assertEqual(table.loc["nonhub", "representacion"], 0.0)
+        self.assertEqual(table.loc["nonhub", "aeropuertos_muestra"], 0)
+
+    def test_signature_is_stable_and_sensitive(self):
+        frame = _frame()
+        self.assertEqual(frame_signature(frame), frame_signature(frame.copy()))
+        changed = frame.copy()
+        changed.loc[0, "ArrDelay"] = 1.0
+        self.assertNotEqual(frame_signature(frame), frame_signature(changed))
+        self.assertNotEqual(frame_signature(frame), frame_signature(frame.astype({"ArrDelay": "float32"})))
+
+    def test_idempotency_checks(self):
+        forecast = pd.DataFrame({"precipitation_previous_day1": [1.0], "rain_previous_day1": [1.0],
+                                 "showers_previous_day1": [0.0], "snowfall_previous_day1": [0.0],
+                                 "rain_reconstructed": [0]})
+        self.assertTrue(idempotency_checks(forecast, lambda: ("2024-03", "a", "a"))["idempotent"])
+        self.assertFalse(idempotency_checks(forecast, lambda: ("2024-03", "a", "b"))["idempotent"])
 
 
 class FreezeHelpersTests(unittest.TestCase):
@@ -89,9 +156,10 @@ class FreezeHelpersTests(unittest.TestCase):
     def test_decision_log_accounts_for_every_row(self):
         c = _counts()
         rows = _decision_rows("2024-03", c, "ACEPTAR")
-        removed = sum(r["filas_quitadas"] for r in rows)
+        self.assertEqual(set(rows[0]), {"mes", "step", "policy", "affected_rows", "result"})
+        removed = sum(r["affected_rows"] for r in rows if r["result"].startswith(REMOVED))
         self.assertEqual(c["bts_leidos"] - removed, c["operados"])
-        self.assertIn("lote", {r["paso"] for r in _decision_rows("2024-03", c, "CUARENTENA")})
+        self.assertIn("lote", {r["step"] for r in _decision_rows("2024-03", c, "CUARENTENA")})
 
     def test_compact_keeps_target_precision(self):
         frame = pd.DataFrame({"ArrDelay": [1.5], "tmpf_metar_origin": [70.25]})
