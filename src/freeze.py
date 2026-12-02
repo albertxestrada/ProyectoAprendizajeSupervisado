@@ -270,7 +270,7 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
     log_path = informes / "decision_log.csv"
     decisions = _global_rows(forecast, iem, metar) + decisions
     with open(log_path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=DECISION_LOG_COLUMNS)
+        w = csv.DictWriter(f, fieldnames=DECISION_LOG_COLUMNS, lineterminator="\n")
         w.writeheader()
         w.writerows(decisions)
 

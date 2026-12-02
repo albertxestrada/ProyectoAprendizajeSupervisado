@@ -46,6 +46,11 @@ results/tables/*
 !results/tables/p12_*.csv
 !results/tables/p14_*.csv
 !results/decision_log.csv
+# Tablas de modelado y equidad (C*, R*, I*): pequeñas y citadas en la memoria
+!results/tables/c[0-9]*_*.csv
+!results/tables/r[0-9]*_*.csv
+!results/tables/i[0-9]*_*.csv
+# Resúmenes de candidatos y selección final (C3/R2, I2): JSON, ya versionados por defecto
 
 # Configuracion local y secretos
 .env
