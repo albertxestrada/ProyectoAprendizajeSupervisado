@@ -506,3 +506,52 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **`Origin` frente a `OriginAirportID`:** cada uno de los 20 hubs tiene un único `OriginAirportID` en el periodo. Para esta población, cambiar la clave no cambia qué filas se consideran el mismo vuelo; lo que cambia es que ahora la clave es la del contrato y se puede comprobar.
 - **Cuarentena de etiqueta:** 11 vuelos de hubs operados quedan fuera de `splits/`: 1 en desarrollo (jul-2024) y 10 en test (2 en sep-2025, 1 en oct-2025 y 7 en nov-2025). 10 son retrasos sin minutos de causa, y 1 no tiene `ArrDelay`.
 - **Congelación con D22:** sobre `65bd8cb`, sin cambios pendientes. Quedan 6.980.084 vuelos congelados (6.980.095 de H18 menos los 11), sin vacíos en las etiquetas y con las mismas decisiones por lote: 19 ACEPTAR y 5 NOTIFICAR. Se republicó la capa `curated` de `datos-v2`: 24 Parquet y `quarantine.parquet`, 25 assets que `mount curated` verificó.
+
+### H21 · En Open-Meteo, `showers` es siempre 0 y `rain` es una resta
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 175.680 horas-hub de feb-2024 a ene-2025**
+
+- **Qué se vio:** el pronóstico está completo (8.784 horas en cada hub), salvo `rain`, vacía en el 84,6 % de las horas (H1). `showers_previous_day1` vale 0 en todas las horas del año, aunque `weather_code` marca chubascos (80–86) en 4.848. En las horas con lluvia, `precipitation = rain + snowfall × 10/7` con un error de 1e-15 mm.
+- **Qué implica:** `rain` y `showers` no aportan nada que no esté en `precipitation` y `snowfall`: una es una resta y la otra, una constante. Propuesta: sacarlas de `FEATURES_ALLOWED` en origen y destino. Si se acepta, `reconstruct_rain()` deja de hacer falta para `X`.
+- **En IEM**, los vacíos grandes son estructurales y significan «no ocurrió» (H2): `gust` y `wxcodes` faltan en el 84 % de los reportes y las capas de nubes 2–4 en el 42–94 %. Las variables de P9 tienen como mucho un 3 % de vacíos (`drct`, viento variable).
+
+### H22 · El METAR no tiene huecos de más de 4 h, y casi la mitad de la lluvia es traza
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 203.270 reportes de los 20 hubs**
+
+- **Huecos:** el intervalo mediano entre reportes es de 60 min en los 20 hubs; el mayor es de 4 h justas (ATL y LAS), sin pasar la tolerancia de P9. Hay de 1,03 a 1,25 reportes por hora, por los SPECI. Las horas sin ningún reporte aparecen en 63 de los 240 hub-mes, y como mucho son el 1,08 % del mes (LAS, mar-2024). La cobertura del clima en origen no depende del hub ni del mes.
+- **Trazas:** el 6,8 % de los reportes trae `T` en `p01i`, y las trazas son el 47 % de los reportes con precipitación positiva. El valor 0,0001 de D3 las deja por encima de 0 y por debajo de la primera cantidad medible: es la codificación correcta. Tratarlas como vacío borraría la mitad de los episodios de lluvia.
+- **Racha:** falta en el 83,9 % de los reportes y se rellena con el viento sostenido (H2).
+
+### H23 · Dos METAR con viento imposible; IQR y MAD no sirven para visibilidad ni precipitación
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`**
+
+- **Detectores:** IQR (3 × IQR) y MAD (5 × MAD) no marcan nada en temperatura, rocío, humedad ni techo, y menos del 0,1 % en viento y presión. En `vsby` y `p01i` el IQR vale 0: IQR marca el 17,6 % y el 14,4 %, y MAD no se puede calcular. Ahí lo «atípico» es la señal (niebla, lluvia), así que no se recorta.
+- **Errores:** LAS, 23-ago-2024 18:56 UTC, `COR 180116G25KT` (116 kt con racha de 25), y MCO, 21-oct-2024 04:46 UTC, `30669KT` (69 kt sin racha ni fenómeno y con una dirección que no acaba en 0). Son los únicos dos reportes con más de 60 kt sin fenómeno. La racha menor que el sostenido aparece en otros dos: el de LAS y MCO el 9-oct-2024 21:53 UTC (huracán Milton), donde el texto dice `06018G27KT` pero IEM da `sknt` = 39, un error de IEM al decodificar el viento. El de LAS llega a 2 vuelos de desarrollo como último METAR antes del corte; el de MCO del 21-oct, a ninguno.
+- **Reales:** los 119 °F de LAS el 7-jul-2024 y el techo de 0 ft (`VV000`) en CLT el 4-mar-2024.
+- **Propuesta para P9 (con D20 y A05):** si la racha informada es menor que el viento sostenido, o este pasa de 60 kt sin fenómeno que lo explique, `sknt` (y la racha que se rellena con él) pasa a NA y `sknt_metar_*_was_missing` vale 1.
+
+### H24 · El pronóstico de 24 h acierta la temperatura y falla las tormentas
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 175.575 pares hora-hub de pronóstico y METAR**
+
+- **Temperatura:** MAE 1,7 °C y Pearson 0,98, con un sesgo frío de 1 °C en 19 de los 20 hubs. Humedad relativa: Pearson 0,88. Viento sostenido: Pearson 0,68, MAE 2,8 kt.
+- **Tormenta:** de 1.342 horas-hub con tormenta observada, el pronóstico (WMO 95–99) la daba en el 13,5 %; de las 1.581 en que la pronosticaba, se observó en el 11,4 %. **Precipitación:** el pronóstico la da en 7.594 horas y el METAR la observa en 16.877; acierta 2 de cada 3 veces que la da, pero solo ve el 30 % de lo observado.
+- **Qué implica:** las dos fuentes no son redundantes. La convección es local y de pocas horas, y solo el METAR en `T_corte` ve la que ya está pasando. Justifica cruzar las dos (P8 y P9) y medir su aporte por separado en I4.
+
+### H25 · Parejas redundantes en el clima
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, Spearman**
+
+- Pronóstico: `temperature_2m` y `apparent_temperature` (0,98), `wind_speed_10m` y `wind_gusts_10m` (0,83), `apparent_temperature` y `lifted_index` (−0,82). METAR: `sknt` y `gust` (0,98), porque la racha se rellena con el sostenido, y `ceiling_ft` y `sky_cover` (−0,88), porque sin capa BKN/OVC el techo vale 30.000 ft.
+- **Qué implica:** en modelos lineales basta una de cada pareja. Racha y techo mezclan si existen y cuánto valen: es lo que separan `gust_excess_metar_*` y `has_ceiling_metar_*` (D20).
+
+### H26 · Nieve, tormenta y engelante en el origen doblan o triplican el retraso
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 3.514.855 vuelos de desarrollo congelados (media de retraso 22,2 %)**
+
+- **Familias WMO pronosticadas en el origen (D19):** nieve 63,7 %, tormenta 48,2 %, chubascos 38,2 %, chubascos de nieve 35,4 %, llovizna 28,6 %, lluvia 28,2 %, despejado o nublado 21,2 % y niebla 13,7 % (la niebla se pronostica de madrugada, cuando hay pocos retrasos: H16). En el destino, el efecto es menor (tormenta 41,1 %).
+- **Umbral de D14:** con códigos sueltos y `min_frequency` = 0,001, diez códigos caerían en «otros» (48, 53, 55, 65, 66, 75, 77, 82, 85 y 86; 0,28 % de los vuelos). Por familias, solo «chubascos de nieve» (1.874 vuelos, 0,05 %) queda por debajo. **Para D19:** unirla a «nieve», o codificar las familias sin `min_frequency`.
+- **Fenómenos del último METAR antes del corte (origen):** engelante 59,9 %, tormenta 56,9 % y nieve 51,5 %, frente al 22 % sin ellos; lluvia 32,5 % y niebla o bruma 29,0 %. Con tormenta, la causa Weather pasa del 3,2 % al 12,1 % de los retrasos y LateAircraft del 37,0 % al 49,4 %; NAS baja del 25,7 % al 16,5 %.
+- **Techo y racha:** con techo de cualquier altura, del 24,9 % al 26,7 %; sin techo, 19,2 %. Con racha informada, 28,3 %; sin ella, 21,0 %. Importa que existan más que su valor: respalda D20.
