@@ -274,17 +274,6 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Por qué no la opción 1** (solo los cuatro meses de validación): el regresor del corte 2 aprendería con un solo mes (abril), y el del corte 4 con tres. Con la opción 2 aprende con 3, 6 y 9 meses, más parecido al modelo final.
 - **Coste si es un error:** 10 entrenamientos del clasificador en lugar de 4. Además, el plan habla de cuatro cortes en I1 y aquí son tres; hay que decirlo así en la memoria, porque el corte 1 no se puede salvar sin usar el futuro.
 
-### D22 · Registro de experimentos en Git, sin servidor
-
-**2026-12-02 · propone Emilio, en [§5.5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), C3, R2 e I2 [S15, S16] · pendiente del equipo**
-
-- **Qué:** cada experimento deja dos cosas.
-  - Una fila en `results/experiment_log.md` con la métrica de cada corte, la media, la desviación y el tiempo.
-  - Un JSON en `results/candidates/{tarea}_{modelo}_{AAAAMMDD}.json` con `git_commit`, `datos_sha256` (de `run_manifest.json`), parámetros, métricas por corte y `prediccion_control`: la predicción de unas filas fijas, que al recargar el modelo tiene que dar lo mismo (`np.isclose`).
-  - La configuración ganadora va en `results/seleccion.json` (I2).
-- **Por qué:** tiene la misma trazabilidad que MLflow en S16 (commit, datos, parámetros y métricas), pero el profesor no tiene que levantar ningún servidor para revisar el ZIP, y los JSON se revisan en los PR como cualquier otro archivo.
-- **Coste si es un error:** no hay interfaz para comparar ejecuciones. Si son muchas, una tabla generada a partir de los JSON en el notebook lo suple. Si se quiere MLflow, se puede añadir encima sin perder nada.
-
 ---
 
 ## Hallazgos
