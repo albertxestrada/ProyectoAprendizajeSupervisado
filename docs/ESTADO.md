@@ -4,27 +4,80 @@ Qué está hecho y qué falta en cada tarea. El [plan](PLAN.md) dice qué hacer,
 
 ## Prioridad alta (2-dic-2026)
 
-Lo que más frena a los demás y no depende de quien lo descubrió. Cada punto sale de esta tabla cuando se resuelve.
+Lo que más frena a los demás. Cada punto sale de esta sección cuando se resuelve y se cierra en el mismo PR que lo arregla.
 
-| # | Qué | Responsable | Por qué importa |
+| # | Qué | Responsable | Bloquea a |
 |---|---|---|---|
-| 1 | **Republicar los datos congelados** con la columna `recent_delay_was_missing`, que `FEATURES_ALLOWED` ya exige. Añadir una comprobación que compare las columnas de los Parquet con `FEATURES_ALLOWED`. | Emilio (P14) | Con los Parquet publicados, `load_fold()` falla en cualquier máquina nueva con `No match for FieldRef.Name(recent_delay_was_missing)`. Bloquea la corrida completa del notebook 04 (C1–C7) y, detrás, el regresor y la integración. |
-| 2 | **Escalado de las variables de cola pesada.** `RobustScaler` deja sin escalar las columnas con IQR 0 (p. ej. `ceiling_ft_metar_dest`, hasta 25.000): usar `log1p` por defecto en `num_cola_pesada` o un escalado que no dependa del IQR, y una prueba que limite la magnitud tras P13. | Camilo (P13) | Una regresión logística con el preprocesado por defecto no converge y queda peor que el prior (ROC < 0,5 en una prueba con muestra). Con `heavy_log1p=True` se corrige. Afecta a todo modelo lineal. |
-| 3 | **Clima de destino.** Solo hay clima para los 20 hubs: el 58 % de los vuelos no tiene clima de destino (H5). Decidir si se amplía la captura (`datos-v3`, con una nueva congelación) o se declara como limitación. | Camilo, con Emilio (clima) | Es la mejora de datos con más efecto posible sobre los modelos, pero cambia los Parquet y repite P14: hay que decidirlo antes de afinar modelos con resultados finales. |
+| 1 | Republicar los datos congelados con `recent_delay_was_missing` y comprobar las columnas | Emilio (P14) | Corrida completa del notebook 04 (C1–C7), el regresor (R) y la integración (I) |
+| 2 | Escalado de las variables de cola pesada en P13 | Camilo (P13) | Todo modelo lineal (baseline logística de C1, regresión lineal de R1) |
+| 3 | Decidir qué hacer con el clima de destino | Camilo y Emilio, con el equipo | Los resultados finales: si se amplía, hay que repetir 1 y volver a correr los modelos |
 
-**Última revisión:** 1-dic-2026, cotejo de `camilo_branch` en `b541e73`, que contiene `main` en `275391e`. Lo nuevo de B3, B4, B7, P2–P14 está **solo en esa rama**: por eso sigue en ◐ hasta llegar a `main`.
+### 1. Republicar los datos congelados (Emilio · P14)
 
-**Pruebas de esta revisión:** con el entorno fijado (B5), archivo por archivo. Pasan las 193: 9 de la lista blanca en `tests/test_features.py` y 13 de los cargadores en `tests/data/test_load.py`. Mientras falte B2, `python -m unittest` sin argumentos corre cero pruebas; se corren así:
+**Qué pasa.** `config.FEATURES_ALLOWED` tiene 109 columnas e incluye `recent_delay_was_missing`. Los 24 Parquet de la capa `curated` de `datos-v2` se congelaron antes de añadirla y traen 108. Cualquier máquina que monte los datos con `python -m src.data mount curated` y llame a `load_fold()` o `load_frozen()` con la lista blanca falla con `No match for FieldRef.Name(recent_delay_was_missing)`. Se vio al ejecutar el notebook 04 sobre el `main` posterior al PR #13.
+
+**Qué hacer.**
+1. Partir de `main` actualizado (con el PR #13 y el #14) y con los datos crudos de `datos-v2` montados.
+2. Volver a congelar los 24 meses con `python -m src.freeze`. Comprobar que cada `desarrollo_AAAA-MM.parquet` y `test_AAAA-MM.parquet` trae todas las columnas de `FEATURES_ALLOWED` y que `quarantine.parquet` sigue generándose.
+3. Registrar la capa en el manifiesto con `python -m src.data curate` y republicar los 25 assets `curated` (24 Parquet y `quarantine.parquet`), igual que se hizo en D22.
+4. Añadir una comprobación que evite que vuelva a pasar: en `src/data/checks.py` o en una prueba de P14, comparar `set(FEATURES_ALLOWED)` con las columnas de cada Parquet y fallar con la lista de las que faltan.
+5. Verificarlo desde cero, en una carpeta limpia: `python -m src.data mount curated` y después `load_fold("corte_1")` sin errores.
+6. Avisar a Alberto y a Dylan para que vuelvan a montar los datos.
+
+**Hecho cuando.** `load_fold("corte_1")` funciona sin errores en una máquina limpia, la comprobación de columnas falla si falta alguna, y la fila de P14 en este archivo lo refleja.
+
+### 2. Escalado de las variables de cola pesada (Camilo · P13)
+
+**Qué pasa.** En `src/pipeline.py`, la rama `num_cola_pesada` (prefijos de `HEAVY_TAILED_PREFIXES`) usa mediana y `RobustScaler`, que divide por el IQR. Cuando una columna tiene IQR 0 (p. ej. `ceiling_ft_metar_dest`, casi siempre el mismo valor), el escalador no la divide y sale en pies, con máximos de 25.000 y desviación de unos 8.000. Una regresión logística con el preprocesado por defecto no converge (300 iteraciones) y da un ROC por debajo de 0,5, peor que el prior, incluso sobre el propio entrenamiento. Con `heavy_log1p=True` el mismo modelo llega a AUC-PR 0,39 en validación, parecido a LightGBM. Los árboles no se ven afectados, por eso LightGBM, el árbol y Random Forest salieron bien.
+
+**Qué hacer.**
+1. Reproducirlo: ajustar `build_preprocessor()` sobre el entrenamiento de un corte y listar las columnas transformadas con mayor desviación; `ceiling_ft_metar_dest` debe aparecer arriba.
+2. Elegir una solución y justificarla en `docs/DECISIONES.md`:
+   - **(a)** hacer `heavy_log1p=True` el valor por defecto (aplica `sign(x)·log1p(|x|)` antes del `RobustScaler`);
+   - **(b)** `log1p` seguido de `StandardScaler`;
+   - **(c)** un escalado que use la desviación cuando el IQR sea 0.
+   La (a) es la más sencilla y es la que ya se probó.
+3. Comparar la solución en validación (`cv_splits`) con una regresión logística, y comprobar que LightGBM no cambia de forma apreciable.
+4. Añadir una prueba con datos construidos a mano: una columna con IQR 0 y valores grandes, y comprobar que tras `fit_transform` ninguna columna numérica supera una magnitud razonable (p. ej. valor absoluto < 50).
+5. Actualizar el docstring del módulo y quitar la fila «P13, C1» de la tabla de hallazgos de este archivo.
+
+**Hecho cuando.** Con el preprocesado por defecto, una regresión logística da ROC > 0,5 y queda cerca de los demás modelos, y la prueba nueva pasa.
+
+### 3. Clima de destino (Camilo y Emilio, con el equipo · P13 y captura)
+
+**Qué pasa.** Solo se capturó el clima de los 20 hubs, así que el 58 % de los vuelos no tiene clima en el aeropuerto de destino (H5). El `Pipeline` lo imputa con la mediana de entrenamiento y añade un indicador (D14). Las variables de destino aportan menos de lo que podrían, y esa es la mejora de datos con más efecto posible, pero cambiarla obliga a repetir la congelación (punto 1) y a volver a correr todos los modelos.
+
+**Qué hacer.**
+1. **Decidir ahora, antes de que Alberto y Dylan afinen con resultados finales.** Basta una reunión corta con los cuatro.
+2. **Opción A, ampliar a `datos-v3`.** Con unos 50 destinos, el 80 % de los vuelos tendría clima (H5): elegir los aeropuertos por frecuencia con `data/reference/airports.csv`, capturar su clima con `python -m src.data capture`, publicar la capa y repetir el punto 1. Coste: captura, nueva congelación y nuevas corridas de C y R.
+3. **Opción B, declararlo como limitación.** Dejarlo como está, documentar la decisión en `docs/DECISIONES.md` y explicarlo en la memoria. Coste casi nulo, pero con menos señal en las variables de destino.
+4. Si se elige la A, avisar a Alberto y a Dylan **antes** de correr nada completo, para no hacerlo dos veces.
+
+**Hecho cuando.** Hay una decisión registrada en `DECISIONES.md` (con su número) y, si fue la A, los datos nuevos están publicados.
+
+**Última revisión:** 2-dic-2026, sobre `feature/clasificacion-alberto`, que contiene `main` en `1e78f49` (merge del PR #14). En `main` ya están las tres ramas de trabajo: `emilio_branch` (PR #12: contrato de datos v2.0, EDA del clima), `camilo_branch` (PR #13: `Pipeline` de P13, frontera de P12, auditorías de 24 meses, IQR/MAD en el EDA) y la clasificación de Alberto (PR #14). Lo que Alberto añadió después (C1–C6 completos, `src/baselines.py`, `paired_cut_difference`, curva de aprendizaje) está solo en su rama hasta el siguiente PR; por eso las filas de C siguen en ◐.
+
+**Pruebas de esta revisión:** con el entorno fijado (B5), pasan las 274 que descubre `python -m unittest discover -s tests -p "test_*.py"` (incluye las 34 nuevas de clasificación: `test_c1_evaluation.py`, `test_c1_baselines.py` y `test_c7_oof.py`). Se pueden correr también archivo por archivo, que era el procedimiento mientras faltara B2:
 
 ```bash
 for f in tests/test_*.py tests/data/test_*.py; do python -m unittest "$f"; done
 ```
 
-> **Dónde estamos.** `camilo_branch` trae funciones, pruebas y auditorías sobre datos reales para etiquetas, horas UTC, retrasos recientes, congestión programada, pronóstico archivado y clima observado (P4–P9). P2 quedó corregido: `FEATURES_ALLOWED` contiene la lista blanca utilizable y `LEAKAGE_COLUMNS` conserva el inventario crudo. Descarga y carga van solo por `src/data/` (D9). El contrato de datos está al día en Open-Meteo, pero no en el resto, y no hay flujo completo en notebook.
+> **Dónde estamos.**
+> - **Datos y preprocesamiento (Camilo, Emilio):** hechos en código y en `main`. Etiquetas, horas UTC, retrasos recientes, congestión programada, clima (pronóstico y METAR), calendario, partición temporal en cuatro cortes (D13) y `Pipeline` de P13. Los 24 meses de `datos-v2` están congelados y publicados como capa `curated` (6.980.084 vuelos con los 20 hubs, 25 assets con `quarantine.parquet`), con informe de calidad y manifiesto. El contrato de datos v2.0 está al día.
+> - **Clasificación (Alberto):** el sistema completo está implementado y probado con muestras (20.000 a 40.000 vuelos por mes): métricas v2 (AUC-PR, log-loss, ROC, Brier, fiabilidad, puntos de operación, AUC-PR por causa), referencias (prior, regla `recent_delay_median >= 15`, logística), candidatos (árbol, Random Forest, LightGBM), búsqueda de hiperparámetros con Δk entre los dos mejores, curva de aprendizaje, y las diez ventanas fuera de pliegue de D21 (`src/oof.py`). **No hay resultados reales todavía**: falta la corrida completa del notebook 04 y, con ella, `oof_probs.parquet`.
+> - **Regresión e integración (Dylan, Emilio):** sin empezar. No existen los notebooks 03, 05, 06 ni 07. La regresión depende de `oof_probs.parquet`.
+> - **Entrega (Emilio, todos):** memoria, defensa y ZIP, sin empezar.
 >
-> **Qué bloquea.** Ya nada en el código. `95d13aa` había deshecho en la rama el arreglo `ca4814b` (descarga y nombres de columnas del clima), pero los dos archivos que tocaba, `data/raw/download_data.py` y `src/data_loading.py`, se retiraron: la única vía es `src/data/` (P8). Las 195 pruebas pasan archivo por archivo.
+> **Qué bloquea.** El código ya no bloquea, pero hay tres cosas que frenan a los demás, descritas con pasos arriba en «Prioridad alta»: los Parquet publicados no traen `recent_delay_was_missing` y `load_fold()` falla (Emilio); el escalado de las variables de cola pesada rompe los modelos lineales (Camilo); y falta decidir qué hacer con el clima de destino (Camilo y Emilio, con el equipo).
 >
-> **Qué va primero.** Los datos congelados de `datos-v2` ya están publicados (P14): con el manifiesto de `camilo_branch`, `python -m src.data mount curated` los baja. Fusionar la rama (B9) para que Alberto y Dylan los tengan desde `main`. Después, el notebook 03 que recorre la preparación. Ampliar la captura de clima (`datos-v3`) queda para más adelante.
+> **Qué va primero.**
+> 1. Emilio republica los datos congelados (punto 1 de «Prioridad alta») y Camilo arregla el escalado (punto 2). Son independientes y se pueden hacer a la vez.
+> 2. El equipo decide el punto 3 (clima de destino) antes de afinar modelos con resultados finales: si se amplía a `datos-v3`, hay que repetir 1 y las corridas de C y R.
+> 3. Alberto abre su siguiente PR, monta los datos nuevos, corre el notebook 04 completo (`SAMPLE_PER_MONTH = None`), llena `results/experiment_log.md` y entrega `oof_probs.parquet` a Dylan.
+> 4. Dylan empieza R1–R4 con y sin esas probabilidades (I1), y Emilio prepara I2 (test único).
+> 5. Camilo escribe el notebook 03, que recorre la preparación de principio a fin.
+> 6. Alberto cierra B2 (quitar los `sys.path` y añadir `tests/__init__.py`).
 
 ---
 
@@ -52,14 +105,14 @@ Cada ID enlaza con su ficha en el plan.
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
 | [B1](PLAN.md#b1--gitignore-correcto) | `.gitignore` correcto y fuera los `.DS_Store` | Emilio | ◐ | Patrones corregidos y los tres `.DS_Store` fuera del índice (`f96bfe4`); un solo `.gitignore` tras la fusión con `main`. Añadidas excepciones para las tablas de modelado (`c*_`, `r*_`, `i*_` en `results/tables/`); `results/candidates/`, `seleccion.json` y `feature_manifest.json` ya se versionan. Nuevo `.gitattributes` (2-dic): LF en textos, binarios marcados y `export-ignore` de `PLAN.md`, `PLAN_v2.md`, `ESTADO.md` y `AUDITORIA_BASE_Y_PREPROCESAMIENTO.md` para el ZIP de E3. `decision_log.csv` pasa a LF. Comprobado: `git status` limpio tras las pruebas y `git archive` deja fuera esos documentos. Falta: fusionar a `main` |
-| [B2](PLAN.md#b2--importar-sin-syspath) | Importar sin `sys.path` y descubrir las pruebas | Alberto | ○ | `sys.path.append` en once `.py` (siete en `src/data`) y en el notebook 04 de la rama de Alberto. Falta `tests/__init__.py`: sin él, `python -m unittest` corre cero pruebas y `discover -s tests` falla |
+| [B2](PLAN.md#b2--importar-sin-syspath) | Importar sin `sys.path` y descubrir las pruebas | Alberto | ○ | `sys.path.append` en once `.py` (siete en `src/data`) y en el notebook 04. Falta `tests/__init__.py`: sin él, `python -m unittest` corre cero pruebas y `discover -s tests` falla |
 | [B3](PLAN.md#b3--una-sola-fuente-de-aeropuertos) | Una sola fuente de aeropuertos | Camilo | ◐ | Cumple el «hecho cuando» en `camilo_branch`. `data/reference/airports.csv` tiene ICAO, zona, coordenadas y tamaño FAA para los 356 aeropuertos, y la genera `python -m src.data.reference` desde OurAirports (dominio público) y las salidas de BTS (D12). `HUB_COORDS` (captura) y las coordenadas de `feature_engineering.py` se leen de la tabla, y los 20 hubs conservan las de `datos-v2`: las 20 consultas de Open-Meteo siguen idénticas al manifiesto. `IATA_TO_ICAO` ya no existe. Queda `CORE_HUBS` en `config.py`, como lista de población (D5). Siete pruebas en `tests/data/test_reference.py`. Falta: fusionar a `main` |
 | [B4](PLAN.md#b4--constantes-en-configpy) | Constantes en `config.py` | Camilo | ◐ | Cumple el «hecho cuando» en `camilo_branch`: el horizonte (`PREDICTION_HORIZON_H`), la ventana de P6, la antelación de P8, la tolerancia de P9 y las fechas de P12 (`TRAIN_START`, `VALIDATION_MONTHS`, `SPLIT_GAP_DAYS`, `FINAL_TRAIN_END`, `TEST_START`, `TEST_END`) están en `config.py`; cambiar el corte de 4 a 3 horas es una línea. Falta: fusionar a `main` |
 | [B5](PLAN.md#b5--entorno-fijado) | Entorno fijado | Dylan | ◐ | Python 3.12, `uv.lock` y `requirements.txt`. Falta probarlo con el notebook 03 cuando exista |
 | [B6](PLAN.md#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | ◐ | `python -m src.data capture` valida cada archivo, termina con error si algo falla y nombra el clima por su periodo real. La captura sustituye al script: se retiró `data/raw/download_data.py`, que tragaba errores y había perdido el arreglo `ca4814b`. Arreglos de A08 (2-dic, Emilio): IEM pide el ICAO de `airports.csv` en lugar de «K» + IATA (fallaba en AK, HI, PR, Guam y en aeropuertos como AZA → KIWA; IEM confirmó PANC, PHNL, TJSJ y KIWA), y Open-Meteo pide hasta `DATA_END` + 1 día (los 2.235 vuelos de H9). No cambia `datos-v2`: las consultas de IEM de los 20 hubs son idénticas, y `check` no compara la consulta. Falta: comprobarlo en la próxima captura (`datos-v3`) |
 | [B7](PLAN.md#b7--pruebas-separadas) | Pruebas separadas por tipo | Dylan | ◐ | Las pruebas unitarias usan datos construidos a mano, un archivo por tarea (`tests/test_pX_*.py`, `tests/data/`). La de partición, `tests/test_p12_partition.py`, lee las fechas de `config.py`. El signo del viento de cara tiene prueba (`tests/test_p8_forecast.py`). Las auditorías sobre datos reales viven aparte, en `auditorias/`. Falta lo que depende de B2: que `python -m unittest` las encuentre en un clon sin datos |
 | [B8](PLAN.md#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | ● | Manifiesto, `python -m src.data mount` y `check`, y las publicaciones [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1) y [`datos-v2`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v2). `datos-v1`, probado en una carpeta vacía el 28-nov: 63 de 63. `datos-v2`, `check` sobre la captura el 29-nov: 64 de 64. `mount` de `datos-v2` sobre la carpeta de `datos-v1`: 23 verificados, 41 descargados y `check` completo. Los 40 sobrantes de v1 se borraron a mano; desde `cc62b35`, `mount` borra solo lo que la versión no trae |
-| [B9](PLAN.md#b9--fusionar-ramas) | Fusionar ramas pendientes | Alberto · Emilio | ○ | `camilo_branch` está al día con `main` y pasan sus 193 pruebas: lista para fusionar. `emilio_branch` y `feature/clasificacion-alberto`, sin cambios |
+| [B9](PLAN.md#b9--fusionar-ramas) | Fusionar ramas pendientes | Alberto · Emilio | ◐ | Las tres ramas ya están en `main`: `emilio_branch` (PR #12), `camilo_branch` (PR #13) y `feature/clasificacion-alberto` (PR #14). Lo posterior de Alberto (C1–C6 completos) va en un PR nuevo |
 
 ### Preprocesamiento
 
