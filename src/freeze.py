@@ -139,6 +139,9 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
     dest.mkdir(parents=True, exist_ok=True)
     (informes / "tables").mkdir(parents=True, exist_ok=True)
     started = utc_now()
+    # Al empezar, antes de escribir nada: las salidas que están en git (results/) no
+    # deben contar como cambios del código que las produce.
+    commit, dirty = _git_commit(), _git_dirty()
 
     forecast = reconstruct_rain(load_open_meteo(raiz))
     metar = prepare_metar(load_iem(raiz))
@@ -189,8 +192,8 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
     run_info = {
         "created_utc": started,
         "finished_utc": utc_now(),
-        "git_commit": _git_commit(),
-        "git_cambios_sin_confirmar": _git_dirty(),
+        "git_commit": commit,
+        "git_cambios_sin_confirmar": dirty,
         "raiz": _rel(raiz),
         "data_version": ", ".join(versions) or "sin manifiesto",
         "entradas": [{"ruta": r.ruta_local, "sha256": r.sha256, "bytes": r.bytes} for r in manifest_rows if r.capa == "raw"],
