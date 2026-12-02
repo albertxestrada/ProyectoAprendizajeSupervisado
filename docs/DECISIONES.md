@@ -452,3 +452,13 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Calidad:** 0 vuelos sin zona horaria, 0 duplicados, pronóstico en origen para el 99,97 % y METAR para casi el 100 %. El clima de destino falta hasta en el 60 %, porque solo hay clima para los 20 hubs (H5).
 - **Reproducible:** la primera congelación se hizo sin commit. Repetida sobre `51031ff`, sin cambios pendientes, dio los mismos 24 SHA-256.
 - **Publicada:** como capa `curated` de `datos-v2` (24 assets, 1-dic-2026), con una fila por archivo en `data/manifest.csv`. Se baja con `python -m src.data mount curated`, que verificó los 24.
+
+### H19 · IEM repite 36 reportes con una copia incompleta de MADIS
+
+**2026-12-02 · Emilio, en [A06](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a06--load_iem-no-deduplica-timestamps-valid-repetidos-en-iem-asos); `python -m auditorias.audit_p9`, detalle en [results/p9_audit.md](../results/p9_audit.md)**
+
+- **Qué se vio:** de 406.792 reportes, 36 pares comparten estación y minuto, repartidos en 12 hubs (BOS tiene 9). En los 36, una de las dos filas es una copia `AUTO … MADISHF` (el feed de alta frecuencia de MADIS), y esas 36 son todas las `MADISHF` de `datos-v2`. La copia siempre tiene menos campos informados: le faltan `tmpf` o `wxcodes`, y a veces da otra `vsby` u otro `sknt`.
+- **Por qué importaba:** `join_metar()` usa `merge_asof`, que con dos filas a la misma hora toma la última. La copia MADIS iba detrás en 13 de los 36 pares, así que esos vuelos recibían el reporte incompleto. Ejemplo: ATL, 14-jun-2025 23:40 UTC, donde el METAR oficial trae `TS` y la copia no.
+- **Decisión:** `prepare_metar()` se queda con el reporte con más campos informados de cada (estación, minuto); con empate, el primero del CSV. El número de reportes quitados queda en `attrs["metar_duplicates_dropped"]`, y `python -m src.freeze` lo escribirá en `decision_log.csv` (fila `todos · METAR duplicados`).
+- **Efecto sobre los vuelos de hubs:** 14 vuelos más con tormenta en origen (49.696), 15 más con techo por debajo de 1.000 ft y 29 más con visibilidad por debajo de 3 millas. Los porcentajes de H10 no cambian al primer decimal.
+- **Pendiente:** los Parquet de `datos-v2` se congelaron antes del arreglo. Se corrige en la próxima congelación, junto con A01, A04 y A07.

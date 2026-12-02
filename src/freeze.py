@@ -145,6 +145,7 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
 
     forecast = reconstruct_rain(load_open_meteo(raiz))
     metar = prepare_metar(load_iem(raiz))
+    metar_dropped = metar.attrs.get("metar_duplicates_dropped", 0)
     available = months_between(config.DATA_START, config.DATA_END)
     wanted = [m for m in months_between(start, end) if split_of(m)]
 
@@ -181,6 +182,9 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
     card_path = informes / "tables" / "p14_scorecard.csv"
     scorecard(batches).to_csv(card_path, index=False)
     log_path = informes / "decision_log.csv"
+    decisions.insert(0, {"mes": "todos", "paso": "METAR duplicados", "filas_quitadas": metar_dropped,
+                         "motivo": "reportes METAR, no vuelos: misma estación y minuto en IEM; "
+                                   "se conserva el más completo (A06, H19)"})
     with open(log_path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["mes", "paso", "filas_quitadas", "motivo"])
         w.writeheader()

@@ -491,9 +491,15 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     - wx_*: 1 si wxcodes contiene algun codigo del grupo (METAR_WX_GROUPS). Un
       wxcodes vacio significa que no hubo fenomeno (H2): 0, no NA.
     Sin informe de cielo (skyc1 vacio), ceiling_ft y sky_cover quedan en NA.
+    - Duplicados (A06, H19): si una estacion tiene dos reportes en el mismo
+      minuto, se conserva el que tiene mas campos informados; con empate, el
+      primero del CSV. join_metar() usa merge_asof, que con dos filas a la misma
+      hora toma la ultima, y podia quedarse con la copia incompleta. El numero
+      de reportes quitados queda en out.attrs["metar_duplicates_dropped"].
 
     Returns:
-        station, metar_time y las columnas de METAR_CONTINUOUS + METAR_DERIVED.
+        station, metar_time y las columnas de METAR_CONTINUOUS + METAR_DERIVED,
+        con un solo reporte por (station, metar_time).
     """
     layers = range(1, 5)
     required = {"station", "time", "gust", "wxcodes", *METAR_CONTINUOUS,
@@ -530,7 +536,14 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     wx = iem["wxcodes"].astype("string").fillna("")
     for group, codes in METAR_WX_GROUPS.items():
         out[f"wx_{group}"] = wx.str.contains("|".join(codes), regex=True).astype("int64").to_numpy()
-    return out.sort_values(["metar_time", "station"], kind="stable").reset_index(drop=True)
+
+    completeness = iem[sorted(required - {"station", "time"})].notna().sum(axis=1).to_numpy()
+    out = out.assign(_completeness=completeness).sort_values(
+        ["metar_time", "station", "_completeness"], ascending=[True, True, False], kind="stable")
+    duplicated = out.duplicated(["station", "metar_time"])
+    out = out.loc[~duplicated].drop(columns="_completeness").reset_index(drop=True)
+    out.attrs["metar_duplicates_dropped"] = int(duplicated.sum())
+    return out
 
 
 def join_metar(
