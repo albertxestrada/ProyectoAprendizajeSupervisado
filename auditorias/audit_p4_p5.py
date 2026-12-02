@@ -31,7 +31,8 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from config import RANDOM_STATE, RAW_DIR, RESULTS_DIR, TABLES_DIR
+from config import CAUSE_MERGES, IMPOSSIBLE_DURATION_H, RANDOM_STATE, RAW_DIR, RESULTS_DIR, TABLES_DIR
+from src.dataset import impossible_duration
 from src.preprocessing import (
     build_classification_label,
     convert_crs_to_utc,
@@ -56,6 +57,34 @@ SPECIAL_AIRPORTS = {
     "territorio": {"SJU", "BQN", "PSE", "STT", "STX", "GUM", "SPN", "PPG"},
 }
 SAMPLE_SIZE = 20
+CAUSE_CLASSES = {
+    "CarrierDelay": "Delay_Carrier", "WeatherDelay": "Delay_Weather", "NASDelay": "Delay_NAS",
+    "SecurityDelay": "Delay_Security", "LateAircraftDelay": "Delay_LateAircraft",
+}
+
+
+def cause_ties(labelled: pd.DataFrame) -> dict:
+    """Empates de causa entre retrasos con etiqueta multiclase válida (A09).
+
+    - empate_causa_rows: dos o más causas comparten el máximo de minutos.
+    - empate_clase_rows: además, las causas empatadas caen en clases distintas
+      después de CAUSE_MERGES (un empate Carrier = Security ya no importa).
+      Son los vuelos cuya clase decide el orden de desempate y no los datos.
+    """
+    valid = labelled["cause_label"].notna()
+    causes = labelled.loc[valid, list(CAUSE_CLASSES)].fillna(0).clip(lower=0)
+    at_max = causes.eq(causes.max(axis=1), axis=0)
+    tied = at_max.sum(axis=1).ge(2)
+    classes = pd.DataFrame({
+        col: at_max[col].map({True: CAUSE_MERGES.get(cls, cls), False: None})
+        for col, cls in CAUSE_CLASSES.items()
+    })
+    distinct = classes[tied].nunique(axis=1)
+    return {
+        "causa_valida_rows": int(valid.sum()),
+        "empate_causa_rows": int(tied.sum()),
+        "empate_clase_rows": int(distinct.ge(2).sum()),
+    }
 
 
 def _independent_utc(date: str, hhmm: int, iata: str) -> pd.Timestamp | None:
@@ -164,6 +193,9 @@ def run(bts_dir: Path = BTS_DIR, tables_dir: Path = TABLES_DIR) -> dict:
             "missing_airports": " ".join(t_audit["missing_airports"]),
             "elapsed_checked_rows": int(ok.sum()),
             "elapsed_mismatch_rows": int(bad.sum()),
+            "duracion_imposible_rows": int(
+                impossible_duration(timed.loc[~timed["time_quarantine"]]).notna().sum()
+            ),
         })
         candidates.append(_sample_candidates(timed, rng))
 
@@ -172,8 +204,10 @@ def run(bts_dir: Path = BTS_DIR, tables_dir: Path = TABLES_DIR) -> dict:
         label_rows.append({
             "mes": month,
             **{k: v for k, v in l_audit.items()
-               if k not in {"class_frequencies", "operated_cancellation_codes"}},
+               if k not in {"class_frequencies", "operated_cancellation_codes", "merged_rows"}},
             **{f"clase_{k}": v for k, v in l_audit["class_frequencies"].items()},
+            **{f"fusion_{k}": v for k, v in l_audit["merged_rows"].items()},
+            **cause_ties(labelled),
             "codigos_cancelacion_operados": " ".join(
                 f"{k}={v}" for k, v in l_audit["operated_cancellation_codes"].items()
             ),
@@ -211,6 +245,10 @@ def run(bts_dir: Path = BTS_DIR, tables_dir: Path = TABLES_DIR) -> dict:
         "missing_airports": sorted({a for s in time_df["missing_airports"] for a in s.split() if a}),
         "elapsed_checked": int(time_df["elapsed_checked_rows"].sum()),
         "elapsed_mismatch": int(time_df["elapsed_mismatch_rows"].sum()),
+        "impossible": int(time_df["duracion_imposible_rows"].sum()),
+        "cause_valid": int(label_df["causa_valida_rows"].sum()),
+        "ties": int(label_df["empate_causa_rows"].sum()),
+        "class_ties": int(label_df["empate_clase_rows"].sum()),
         "sample_dep_ok": int(sample_df["dep_coincide"].sum()),
         "sample_dur_ok": int(sample_df["duracion_coincide"].sum()),
         "sample_categories": sorted(sample_df["categoria"].unique()),
@@ -221,6 +259,8 @@ def run(bts_dir: Path = BTS_DIR, tables_dir: Path = TABLES_DIR) -> dict:
         "missing_cause": int(label_df["missing_cause_rows"].sum()),
         "valid_labels": int(label_df["valid_label_rows"].sum()),
         "codes_operated": codes_totals,
+        "merged": {c.removeprefix("fusion_"): int(label_df[c].sum())
+                   for c in label_df.columns if c.startswith("fusion_")},
         "freq": freq,
     }
     _write_markdown(summary, RESULTS_DIR / "p4_p5_audit.md")
@@ -234,6 +274,7 @@ def _write_markdown(s: dict, path: Path) -> None:
         f"| {c} | {int(r.vuelos):,} | {r.porcentaje:.2f} % |" for c, r in s["freq"].iterrows()
     )
     codes = ", ".join(f"{k}={v}" for k, v in s["codes_operated"].items()) or "ninguno"
+    merged = ", ".join(f"{k.replace('->', ' → ')}: {v:,} vuelos" for k, v in s["merged"].items()) or "ninguna"
     text = f"""# Auditoría P4 y P5 sobre los datos reales
 
 Generado por `python -m auditorias.audit_p4_p5` el {datetime.now():%Y-%m-%d}.
@@ -247,6 +288,7 @@ Tablas en `results/tables/p4_*.csv` y `results/tables/p5_*.csv`.
 | Filas con aeropuerto sin zona IANA | {s['missing_tz_rows']:,} ({', '.join(s['missing_airports']) or 'ninguno'}) |
 | Filas en cuarentena temporal (cualquier motivo) | {s['time_quarantined']:,} ({pct(s['time_quarantined'], s['vuelos'])}) |
 | `CRSArr_utc − CRSDep_utc` = `CRSElapsedTime` de BTS | {s['elapsed_checked'] - s['elapsed_mismatch']:,} de {s['elapsed_checked']:,}; discrepan {s['elapsed_mismatch']:,} ({pct(s['elapsed_mismatch'], s['elapsed_checked'])}) |
+| Duración programada imposible (≤ 0 o > {IMPOSSIBLE_DURATION_H:g} h, D24) | {s['impossible']:,} ({pct(s['impossible'], s['vuelos'])}); van a la cuarentena de duración al congelar |
 | Muestra de 20: salida UTC igual a la de `datetime` + `zoneinfo` | {s['sample_dep_ok']} de 20 |
 | Muestra de 20: duración UTC igual a `CRSElapsedTime` | {s['sample_dur_ok']} de 20 |
 
@@ -275,9 +317,19 @@ Códigos de cancelación entre vuelos operados: {codes}.
 
 ### Frecuencias por clase
 
+Cinco clases (D18). Fusionadas antes de contar: {merged}.
+
 | Clase | Vuelos | % |
 |---|---|---|
 {freq_lines}
+
+### Empates de causa (A09)
+
+Entre los {s['cause_valid']:,} retrasos con causa, {s['ties']:,} ({pct(s['ties'], s['cause_valid'])}) tienen
+dos o más causas con el mismo máximo de minutos. En {s['class_ties']:,} ({pct(s['class_ties'], s['cause_valid'])})
+las causas empatadas son de clases distintas tras la fusión de D18, así que la
+clase la decide el orden de desempate (Carrier, Weather, NAS, Security,
+LateAircraft) y no los datos.
 """
     path.write_text(text, encoding="utf-8")
 

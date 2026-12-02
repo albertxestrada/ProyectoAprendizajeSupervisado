@@ -33,12 +33,13 @@ RANDOM_STATE = 42
 # Basado en vuelos domesticos EE.UU. 2024
 # =============================================================================
 # P12 (PLAN §6.2, D13): cuatro cortes que crecen desde TRAIN_START y validan el
-# mes central de cada estacion; un dia de pausa antes de cada validacion y antes
-# del test. Las fechas de cada corte se derivan en preprocessing.temporal_folds().
+# mes central de cada estacion; dos dias de pausa antes de cada validacion y antes
+# del test (D26: con uno, una etiqueta del corte 2 llegaba tras el primer corte de
+# julio). Las fechas de cada corte se derivan en preprocessing.temporal_folds().
 TRAIN_START = "2024-02-01"
 VALIDATION_MONTHS = ["2024-04", "2024-07", "2024-10", "2025-01"]
-SPLIT_GAP_DAYS = 1
-FINAL_TRAIN_END = "2025-01-30"   # modelo final: los doce meses, menos el dia de pausa
+SPLIT_GAP_DAYS = 2
+FINAL_TRAIN_END = "2025-01-29"   # modelo final: los doce meses, menos los dias de pausa
 TEST_START = "2025-02-01"        # test: una sola vez, al final
 TEST_END = "2026-01-31"
 # Nombres de los Parquet congelados (P14), {conjunto}_{AAAA-MM}.parquet. El año de
@@ -54,10 +55,33 @@ CONTRACT_VERSION = "2.0"
 # de unicidad de P14 y la de union de C7 (oof_probs.parquet).
 FLIGHT_KEY = ["Reporting_Airline", "Flight_Number_Reporting_Airline", "FlightDate", "OriginAirportID"]
 
-# P13: los niveles de una categoria con menos de esta fraccion de las filas de
-# entrenamiento se agrupan en «otros» (OneHotEncoder(min_frequency=...), D14).
+# P13: los niveles de aerolinea, origen y destino con menos de esta fraccion de
+# las filas de entrenamiento se agrupan en «otros», igual que los no vistos (D14, D25).
 RARE_CATEGORY_MIN_FREQ = 0.001
 PREPROCESSOR_PATH = MODELS_DIR / "preprocessor.joblib"
+FEATURE_MANIFEST_PATH = RESULTS_DIR / "feature_manifest.json"
+
+# Columnas que nunca pueden entrar en X (Playbook §5.3, no_forbidden_columns):
+# resultados del vuelo y etiquetas, claves y horas que solo sirven para cruzar y
+# partir, y el viento a 250 hPa del mismo dia (D16).
+FORBIDDEN_COLUMNS = frozenset({
+    # resultados y etiquetas
+    "AirTime", "ArrDelay", "ArrDelayMinutes", "ArrDel15", "DepDelay", "DepDelayMinutes", "DepDel15",
+    "DepTime", "ArrTime", "WheelsOff", "WheelsOn", "TaxiOut", "TaxiIn", "ActualElapsedTime",
+    "CarrierDelay", "WeatherDelay", "NASDelay", "SecurityDelay", "LateAircraftDelay",
+    "Cancelled", "CancellationCode", "Diverted", "Tail_Number",
+    "binary_delay", "is_delayed", "cause_label", "cause_label_original", "delay_label",
+    "label_quarantine", "quarantine_reason", "time_quarantine", "time_quarantine_reason",
+    # claves y horas, solo para cruces y particion
+    "FlightDate", "Flight_Number_Reporting_Airline", "OriginAirportID", "DestAirportID",
+    "CRSDepTime", "CRSArrTime", "CRSDep_raw", "CRSArr_raw",
+    "CRSDep_utc", "CRSArr_utc", "T_corte_utc", "timestamp_utc", "airport", "station",
+    "station_icao", "time", "valid", "metar",
+    # D16: viento a 250 hPa del mismo dia
+    "wind_speed_250hPa", "wind_direction_250hPa",
+    "wind_speed_250hPa_origin", "wind_direction_250hPa_origin",
+    "headwind_component", "crosswind_component",
+})
 
 # Ventana del EDA (P11): el año de entrenamiento, sin ver el test.
 EDA_START = "2024-02-01"
@@ -307,12 +331,13 @@ FEATURE_AVAILABILITY = {
     "month_cos": _CALENDAR,
     "is_holiday_window": _CALENDAR,
     "flight_bearing": "coordenadas fijas de origen y destino",
-    "faa_size_origin": "categoria FAA fija, calculada con el primer año de datos (dentro de train, D12)",
+    # Sin faa_size_origin (D17): con los 20 hubs de datos-v2 vale «large» en todas las filas.
     "faa_size_dest": "categoria FAA fija, calculada con el primer año de datos (dentro de train, D12)",
     # Retrasos recientes (P6). Solo en origen: no llevan lado.
     "recent_delay_median": _P6,
     "recent_delay_rate": _P6,
     "recent_flight_count": _P6,
+    "recent_delay_was_missing": _P6 + "; 1 si la ventana esta vacia (D20)",
     # Congestion programada (P7)
     **{f"{name}_{side}": _P7
        for name in ("scheduled_departures_hour", "scheduled_arrivals_hour", "hour_congestion")
@@ -334,17 +359,19 @@ FEATURES_ALLOWED = frozenset(FEATURE_AVAILABILITY)
 REGRESSION_TARGET = "ArrDelay"
 
 # =============================================================================
-# Etiquetas de clasificacion multiclase
-# Construidas combinando causas de demora con CancellationCode
+# Etiquetas de clasificacion multiclase (P5)
+# Clases operadas: puntual o la causa BTS con mas minutos. Cinco clases (D18):
+# Security (0,2 % de los retrasos, H13) se fusiona con Carrier. La causa
+# original, con las seis categorias, queda en cause_label_original para auditar.
 # =============================================================================
 CLASSIFICATION_LABELS = [
     "OnTime",
     "Delay_Carrier",
     "Delay_Weather",
     "Delay_NAS",
-    "Delay_Security",
     "Delay_LateAircraft",
 ]
+CAUSE_MERGES = {"Delay_Security": "Delay_Carrier"}   # clase original -> clase del modelo (D18)
 
 # =============================================================================
 # Aeropuertos Core Hubs FAA (20 hubs principales)
@@ -364,6 +391,12 @@ TARGET_MACRO_F1 = 0.55
 
 # Horizonte de prediccion respecto a la salida programada (horas)
 PREDICTION_HORIZON_H = 4
+
+# Duracion programada imposible (A09, H9): <= 0 o mayor que esto, en horas. El
+# vuelo nacional mas largo de BTS ronda las 12 h; 19,5 h es el margen que deja
+# P8 (corrida 24 h antes de la llegada, corte 4 h antes de la salida). Esos
+# vuelos van a la cuarentena en P4, antes de P5-P7.
+IMPOSSIBLE_DURATION_H = 19.5
 
 # Antelacion del pronostico archivado (P8). Open-Meteo Previous Runs:
 # "_previous_day1 is the value that was predicted 24 hours before valid time".

@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 
 from config import DEV_SPLIT, FEATURE_AVAILABILITY, FLIGHT_KEY
-from src.dataset import QUARANTINE_COLUMNS, _quarantine_rows, key_conflicts, load_fold, load_frozen
+from src.dataset import (QUARANTINE_COLUMNS, _quarantine_rows, _split_p4_quarantine, impossible_duration,
+                         key_conflicts, load_fold, load_frozen)
 from src.freeze import REMOVED, _compact, _decision_rows, idempotency_checks, months_between, split_of
 from src.quality import (DIMENSIONS, SCORECARD_COLUMNS, evaluate_batch, frame_signature, group_tables, scorecard,
                          write_report)
@@ -180,6 +181,55 @@ class FreezeHelpersTests(unittest.TestCase):
         rows = _decision_rows("2024-03", c, "CUARENTENA")
         self.assertEqual(removed(rows), c["bts_leidos"])   # el lote entero sale
 
+    def test_decision_log_accounts_for_duration_quarantine(self):
+        """A09: la cuarentena de duración sale antes de la población y el cuadre se mantiene."""
+        c = _counts(cuarentena_duracion=3, cuarentena_etiqueta=1)
+        rows = _decision_rows("2024-03", c, "ACEPTAR")
+        removed = sum(r["affected_rows"] for r in rows if r["result"].startswith(REMOVED))
+        self.assertEqual(c["bts_leidos"] - removed, c["operados"] - 1)
+        (dur,) = [r for r in rows if r["step"] == "cuarentena de duración"]
+        self.assertEqual(dur["affected_rows"], 3)
+        (pop,) = [r for r in rows if r["step"] == "población"]
+        self.assertEqual(pop["affected_rows"], 400 - 3 - c["vuelos_hub"])
+
+    def test_duration_quarantine_does_not_fail_c1(self):
+        """C1 cuenta solo la zona horaria: la cuarentena de duración no tumba el mes."""
+        b = evaluate_batch(_frame(), _counts(cuarentena_duracion=2), "2024-03", DEV_SPLIT, X_COLS)
+        self.assertEqual(b.decision, "ACEPTAR", _failed(b))
+        (w3,) = [r for r in b.rules if r["control"] == "W3"]
+        self.assertEqual(w3["detail"], "2 en la cuarentena de duración")
+
+    def test_impossible_duration_rule(self):
+        dep = pd.Timestamp("2024-03-01T12:00Z")
+        timed = pd.DataFrame({
+            "CRSDep_utc": [dep] * 5,
+            "CRSArr_utc": [dep + pd.Timedelta(hours=h) for h in (2, 19.5, 20, 0, 3)],
+            "CRSElapsedTime": [120, 1170, 1200, 0, -5],
+        })
+        reason = impossible_duration(timed)
+        self.assertTrue(reason.iloc[:2].isna().all())   # 19,5 h justas aún valen
+        self.assertEqual(reason.iloc[2:].tolist(),
+                         ["duracion_mayor_19.5h", "duracion_no_positiva", "duracion_no_positiva"])
+
+    def test_p4_quarantine_separates_time_and_duration(self):
+        dep = pd.Timestamp("2024-03-01T12:00Z")
+        timed = pd.DataFrame({
+            "Reporting_Airline": ["DL"] * 3, "Flight_Number_Reporting_Airline": [1, 2, 3],
+            "FlightDate": pd.Timestamp("2024-03-01"), "OriginAirportID": 10397,
+            "Origin": "ATL", "Dest": "BOS", "CRSDepTime": 700,
+            "CRSDep_utc": [dep, dep, pd.NaT],
+            "CRSArr_utc": [dep + pd.Timedelta(hours=2), dep + pd.Timedelta(hours=30), pd.NaT],
+            "CRSElapsedTime": [120, 1800, 120],
+            "time_quarantine": [False, False, True],
+            "time_quarantine_reason": [None, None, "missing_airport_timezone"],
+        })
+        kept, counts, q = _split_p4_quarantine(timed, read=3)
+        self.assertEqual(kept["Flight_Number_Reporting_Airline"].tolist(), [1])
+        self.assertEqual((counts["cuarentena_hora"], counts["cuarentena_duracion"]), (1, 1))
+        self.assertEqual(list(q.columns), QUARANTINE_COLUMNS)
+        self.assertEqual(sorted(zip(q["paso"], q["motivo"])),
+                         [("P4 duración", "duracion_mayor_19.5h"), ("P4 hora UTC", "missing_airport_timezone")])
+
     def test_quarantine_rows_keep_key_and_reason(self):
         flights = pd.DataFrame({"Reporting_Airline": ["F9", "F9", "DL"], "Flight_Number_Reporting_Airline": [3237] * 3,
                                 "FlightDate": pd.Timestamp("2026-01-04"), "OriginAirportID": 12478,
@@ -231,16 +281,17 @@ class LoadFrozenTests(unittest.TestCase):
     def test_fold_matches_the_plan_and_skips_the_gap_day(self):
         train, val = load_fold("corte_1", columns=["x"], splits_dir=self.dir)
         self.assertEqual((train["FlightDate"].min(), train["FlightDate"].max()),
-                         (pd.Timestamp("2024-02-01"), pd.Timestamp("2024-03-30")))
+                         (pd.Timestamp("2024-02-01"), pd.Timestamp("2024-03-29")))
         self.assertEqual((val["FlightDate"].min(), val["FlightDate"].max()),
                          (pd.Timestamp("2024-04-01"), pd.Timestamp("2024-04-30")))
-        self.assertNotIn(pd.Timestamp("2024-03-31"), set(train["FlightDate"]) | set(val["FlightDate"]))
+        used = set(train["FlightDate"]) | set(val["FlightDate"])
+        self.assertFalse({pd.Timestamp("2024-03-30"), pd.Timestamp("2024-03-31")} & used)   # pausa (D26)
 
     def test_test_set_needs_explicit_opening(self):
         with self.assertRaises(PermissionError):
             load_fold("final", splits_dir=self.dir)
         train, test = load_fold("final", abrir_test=True, splits_dir=self.dir)
-        self.assertEqual(train["FlightDate"].max(), pd.Timestamp("2025-01-30"))
+        self.assertEqual(train["FlightDate"].max(), pd.Timestamp("2025-01-29"))
         self.assertEqual((test["FlightDate"].min(), len(test)), (pd.Timestamp("2025-02-01"), 365))
 
 

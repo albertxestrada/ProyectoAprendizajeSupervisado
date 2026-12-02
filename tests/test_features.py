@@ -4,27 +4,12 @@ import unittest
 import pandas as pd
 
 from config import (BTS_PRE_CUTOFF_COLUMNS, FEATURE_AVAILABILITY, FEATURE_SIDES,
-                    FEATURES_ALLOWED, FORECAST_SUFFIX, LEAKAGE_COLUMNS, OPEN_METEO_DAY1)
+                    FEATURES_ALLOWED, FORBIDDEN_COLUMNS, FORECAST_SUFFIX, LEAKAGE_COLUMNS, OPEN_METEO_DAY1)
 from src.data.load import select_features, validate_features
 from src.feature_engineering import CONGESTION_FEATURES, RECENT_DELAY_FEATURES
 
-# Etiquetas, resultados del vuelo y claves: nunca en X.
-NEVER_IN_X = {
-    # resultados y etiquetas
-    "AirTime", "ArrDelay", "ArrDelayMinutes", "ArrDel15", "DepDelay", "DepTime", "ArrTime",
-    "CarrierDelay", "WeatherDelay", "NASDelay", "SecurityDelay", "LateAircraftDelay",
-    "Cancelled", "CancellationCode", "Diverted", "Tail_Number",
-    "binary_delay", "is_delayed", "cause_label", "delay_label",
-    "label_quarantine", "quarantine_reason", "time_quarantine", "time_quarantine_reason",
-    # claves y horas, solo para cruces y particion
-    "FlightDate", "CRSDepTime", "CRSArrTime", "CRSDep_raw", "CRSArr_raw",
-    "CRSDep_utc", "CRSArr_utc", "T_corte_utc", "timestamp_utc", "airport", "station",
-    "station_icao", "time", "valid", "metar",
-    # D16: viento a 250 hPa del mismo dia, fuga
-    "wind_speed_250hPa", "wind_direction_250hPa",
-    "wind_speed_250hPa_origin", "wind_direction_250hPa_origin",
-    "headwind_component", "crosswind_component",
-}
+# Etiquetas, resultados del vuelo y claves: nunca en X (config.FORBIDDEN_COLUMNS, Playbook §5.3).
+NEVER_IN_X = FORBIDDEN_COLUMNS
 
 
 class FeatureAllowlistTests(unittest.TestCase):
@@ -56,9 +41,14 @@ class FeatureAllowlistTests(unittest.TestCase):
         """Si una funcion cambia un nombre y la lista no, esta prueba falla."""
         produced = set(CONGESTION_FEATURES) | set(RECENT_DELAY_FEATURES)
         produced |= {f"{v}{FORECAST_SUFFIX}_{s}" for v in OPEN_METEO_DAY1 for s in FEATURE_SIDES}
-        produced |= {"flight_bearing", "faa_size_origin", "faa_size_dest", "hour_sin", "hour_cos", "dow_sin", "dow_cos",
+        produced |= {"flight_bearing", "faa_size_dest", "hour_sin", "hour_cos", "dow_sin", "dow_cos",
                      "is_weekend", "month_sin", "month_cos", "is_holiday_window"}
         self.assertEqual(produced - FEATURES_ALLOWED, set())
+
+    def test_origin_size_is_out_with_twenty_hubs(self):
+        """D17: con los 20 hubs, el tamaño FAA del origen es constante."""
+        self.assertNotIn("faa_size_origin", FEATURES_ALLOWED)
+        self.assertIn("faa_size_dest", FEATURES_ALLOWED)
 
     def test_naming_convention(self):
         """snake_case sin unidades; si lleva lado, va al final."""
