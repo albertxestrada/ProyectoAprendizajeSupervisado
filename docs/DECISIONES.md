@@ -251,6 +251,17 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 27 pruebas en `tests/regression/` (`1,28 s`), incluyendo igualdad exacta índice a índice entre `ExpandingTemporalSplitter.from_official` y `src.preprocessing.cv_splits`, equivalencia bit a bit con `src.pipeline.build_pipeline`, paso en `float32` de `prob_*` y prueba de humo real sobre `data/processed/splits/train_2024-03.parquet`.
 - **Coste si es un error:** al activar `max_rows_per_month` o `sample_frac` para modelos pesados se entrena con una submuestra de los `3,51 M` vuelos de desarrollo; su impacto real sobre `RMSE` y `MedAE` se cuantificará explícitamente en la curva de capacidad cronológica de `R4`.
 
+### D21 · Regla de retrasos recientes en R1 con respaldo sin fuga en ventanas vacías y anclas relativas de R3
+
+**2026-12-02 · decide Dylan, en [R1](PLAN.md#r1--baselines) y [R3](PLAN.md#r3--métricas-y-cola-larga)**
+
+- **Qué:** `src/regression/baselines.py` implementa los cuatro baselines de `R1` (`zero`, `train_median`, `train_mean` y `recent_delay_rule`) junto con sus hipótesis previas escritas antes de medir (`BASELINE_HYPOTHESES`). En `RecentDelayRuleRegressor`, cuando `recent_delay_median` (`P6`) está en `NaN` por ausencia de llegadas previas de la aerolínea en la ventana de `2 h` (`25,8 %` de los vuelos, concentrados antes de las 10:00 locales según [H7](#h7--la-ventana-de-retrasos-sobre-los-vuelos-de-hubs)), se predice un valor de respaldo aprendido exclusivamente sobre el `y_train` del corte activo (`fallback="train_median"` por defecto). Además, `src/regression/evaluate.py` (`evaluate_models_cv`) mide corte a corte `RMSE`, `MedAE`, `MAE`, $R^2$, sesgo medio y brecha `val_rmse - train_rmse`, liberando cada modelo al terminar el pliegue (`8 GiB` RAM) y calculando automáticamente las dos metas relativas de `PLAN.md · R3` (`beats_mean_on_rmse_all_blocks` y `beats_zero_on_medae_all_blocks`).
+- **Por qué:**
+  - Las métricas de regresión exigen predicciones finitas en el 100 % de las filas de validación: descartar el `25,8 %` de vuelos matinales cambiaría la población evaluada frente al resto de modelos, y rellenar con un estadístico global filtraría información entre cortes. Calcular el respaldo solo con `y_train` de cada corte mantiene exactamente la misma muestra y cero fuga.
+  - Declarar `BASELINE_HYPOTHESES` en código antes de ejecutar el cuaderno cumple el requisito de `R1` («con la predicción escrita antes») y deja automatizada para `R2` e `I1` la verificación de superar simultáneamente a `train_mean` en `RMSE` y a `zero` en `MedAE` en los cuatro cortes.
+- **Cómo se comprueba:** 5 pruebas en `tests/regression/test_baselines.py` (`32` en total en `tests/regression/`), incluida la corrida real sobre los 12 lotes `train_*.parquet` en `corte_1`..`corte_4` donde `train_mean` bate a `zero` en `RMSE`.
+- **Coste si es un error:** usar `train_median` (~`-6 min`, [H15](#h15--arrdelay-mayoría-de-adelantos-y-cola-de-hasta-56-h)) como respaldo en salidas matinales sin ventana reciente prioriza el centro (`MedAE`) —coherente con que a primera hora solo se retrasa el `8,3 %` de vuelos ([H16](#h16--la-hora-de-salida-pesa-más-que-cualquier-otra-numérica))— frente a usar `train_mean` (~`+7,7 min`); `fallback` queda parametrizado (`"train_median" | "train_mean" | "zero"`) para poder contrastarlo en `05_regression.ipynb`.
+
 ---
 
 ## Hallazgos

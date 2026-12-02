@@ -1,5 +1,12 @@
-"""Paquete de Regresión: validación de contrato Parquet, cortes temporales, métricas y conexión con P13."""
+"""Paquete de Regresión: contrato Parquet, cortes temporales, métricas, conexión con P13 y baselines R1."""
 
+from src.regression.baselines import (
+    BASELINE_HYPOTHESES,
+    ConstantDelayRegressor,
+    RecentDelayRuleRegressor,
+    build_baselines,
+)
+from src.regression.evaluate import evaluate_model_cv, evaluate_models_cv
 from src.regression.io import (
     LoadedSplit,
     list_split_parquets,
@@ -47,7 +54,9 @@ from src.regression.splits import (
 )
 
 __all__ = [
+    "BASELINE_HYPOTHESES",
     "CATEGORICAL_FEATURES",
+    "ConstantDelayRegressor",
     "DEFAULT_ALLOWED_FEATURES",
     "DEFAULT_KEY_COLS",
     "DEFAULT_SCHEMA",
@@ -59,13 +68,17 @@ __all__ = [
     "LoadedSplit",
     "OFFICIAL_BLOCKS",
     "PRIMARY_METRIC",
+    "RecentDelayRuleRegressor",
     "RegressionSchema",
     "SECONDARY_METRIC",
     "TemporalBlock",
     "bootstrap_metric_ci",
+    "build_baselines",
     "build_expanding_blocks",
     "build_regressor",
     "core_regression_metrics",
+    "evaluate_model_cv",
+    "evaluate_models_cv",
     "final_train_indices",
     "forbidden_post_cutoff_for",
     "get_transformed_feature_names",

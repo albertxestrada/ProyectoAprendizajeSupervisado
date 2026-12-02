@@ -153,7 +153,7 @@ notebooks/
 
 - [x] **Implementación y pruebas de equivalencia bit a bit con `src.pipeline.build_pipeline` (`27` pruebas totales en `1,28 s`).**
 - [x] **Documentación:** `D19` y `D20` en [`docs/DECISIONES.md`](DECISIONES.md) + [`docs/ESTADO.md`](ESTADO.md).
-- [ ] **Commit sugerido (cierre Tarea 4 + alineación con Fase 1):** `feat: alinear contrato, cortes y pipeline de regresion con preprocesamiento P12-P14`.
+- [x] **Commit (cierre Tarea 4 + alineación con Fase 1):** `feat: alinear contrato, cortes y pipeline de regresion con preprocesamiento P12-P14`.
 
 ---
 
@@ -169,13 +169,13 @@ notebooks/
   - `build_baselines(*, recent_delay_col: str = "recent_delay_median") -> dict[str, BaseEstimator]` — devuelve los cuatro baselines de [PLAN.md · R1](PLAN.md#r1--baselines): `zero` (`0 min`), `train_median` (ancla natural de **MedAE** / **MAE**), `train_mean` (ancla natural de **RMSE**) y `recent_delay_rule` (`recent_delay_median` en minutos con respaldo en ventanas vacías).
   - `evaluate_models_cv(models, split_info: LoadedSplit, splitter: ExpandingTemporalSplitter) -> tuple[pd.DataFrame, pd.DataFrame]` — evalúa cada modelo sobre `corte_1`..`corte_4` devolviendo `(summary_df, per_block_df)` ordenados por **RMSE** (principal) y reportando **MedAE** (`median_ae`, secundaria), MAE, $R^2$, sesgo medio, brecha `train_rmse - val_rmse` y segundos por corte.
 
-- [ ] **Paso 1:** escribir `test_baselines.py` verificando: (1) los 4 baselines corren sobre un lote con `NaN` en `recent_delay_median` (`H7`) sin fugas ni errores; (2) `train_mean` minimiza **RMSE** in-sample entre constantes y `train_median` minimiza el error absoluto central (**MedAE / MAE**); (3) `evaluate_models_cv` respeta los 4 cortes y ordena por `val_rmse_mean`.
-- [ ] **Paso 2:** verificar fallo inicial en `unittest`.
-- [ ] **Paso 3:** implementar `baselines.py` y `evaluate.py`.
-- [ ] **Paso 4:** pasar las pruebas unitarias y verificar una corrida rápida sobre `train_*.parquet` muestreado.
-- [ ] **Paso 5 (Documentación):**
+- [x] **Paso 1:** escribir `test_baselines.py` verificando: (1) los 4 baselines corren sobre un lote con `NaN` en `recent_delay_median` (`H7`) sin fugas ni errores; (2) `train_mean` minimiza **RMSE** in-sample entre constantes y `train_median` minimiza el error absoluto central (**MedAE / MAE**); (3) `evaluate_models_cv` respeta los 4 cortes y ordena por `val_rmse_mean`.
+- [x] **Paso 2:** verificar fallo inicial en `unittest`.
+- [x] **Paso 3:** implementar `baselines.py` y `evaluate.py`.
+- [x] **Paso 4:** pasar las pruebas unitarias y verificar una corrida rápida sobre `train_*.parquet` muestreado (`32` pruebas en `4,89 s`).
+- [x] **Paso 5 (Documentación):**
   - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R1` pasa a `◐`.
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) documentando el tratamiento de ventanas vacías (`H7`) en la regla `recent_delay_median` de `R1`.
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) (`D21`) documentando el tratamiento de ventanas vacías (`H7`) en la regla `recent_delay_median` de `R1` y las anclas relativas de `R3`.
 - [ ] **Paso 6 (Commit sugerido):** `model: baselines de regresion R1 y evaluacion en los cuatro cortes temporales`.
 
 ---
