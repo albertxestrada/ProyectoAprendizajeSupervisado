@@ -14,10 +14,11 @@ desarrollo; los de TEST_START a TEST_END, test. Se leen con src.dataset.load_fro
 y load_fold().
 Escribe además:
     data/processed/quarantine.parquet  vuelos retirados (sin hora UTC, sin etiqueta válida), con clave y motivo (D22)
-    results/quality_report.md      decisión por lote y las ocho dimensiones
-    results/tables/p14_scorecard.csv
-    results/decision_log.csv       cuántas filas quita cada paso y por qué
-    results/run_manifest.json      versión de datos, commit, parámetros, entradas y salidas con SHA-256
+    results/quality_report.md      decisión por lote, las ocho dimensiones del Playbook e idempotencia
+    results/tables/p14_scorecard.csv   controles con el esquema del Playbook §1.5
+    results/decision_log.csv       cada transformación: mes, step, policy, affected_rows, result
+    results/run_manifest.json      contrato, versión de datos, commit, parámetros, entradas (crudos y
+                                   referencia), salidas con SHA-256 y checks.idempotent
 Desde ese momento, nadie toca los datos sin una fila nueva en el registro.
 """
 
@@ -38,11 +39,11 @@ import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 import config
-from src.data.load import load_iem, load_open_meteo
+from src.data.load import IEM_TRACE_VALUE, load_iem, load_open_meteo
 from src.data.manifest import read_manifest
 from src.dataset import QUARANTINE_COLUMNS, build_month, load_month
 from src.preprocessing import prepare_metar, reconstruct_rain
-from src.quality import evaluate_batch, scorecard, utc_now, write_report
+from src.quality import evaluate_batch, frame_signature, scorecard, utc_now, write_report
 
 log = logging.getLogger(__name__)
 
@@ -122,20 +123,76 @@ def _compact(frame: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+DECISION_LOG_COLUMNS = ["mes", "step", "policy", "affected_rows", "result"]   # Playbook §5.2, más el mes
+REMOVED = "excluidas"   # result de los pasos que quitan vuelos: cuadran con leídos - operados
+
+
 def _decision_rows(month: str, c: dict, decision: str) -> list[dict]:
+    """Una fila por paso que quita o cambia vuelos en el mes."""
     fuera_hubs = c["bts_leidos"] - c["cuarentena_hora"] - c["vuelos_hub"]
     rows = [
-        ("cuarentena horaria", c["cuarentena_hora"], "sin zona horaria para la hora UTC (P4)"),
-        ("población", fuera_hubs, "el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7"),
-        ("cancelados", c["cancelados"], "sin llegada: fuera de clasificación y regresión (P5)"),
-        ("desviados", c["desviados"], "no llegan a su destino (P5)"),
-        ("cuarentena de etiqueta", c["cuarentena_etiqueta"],
-         "operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"),
+        ("cuarentena horaria", "sin zona horaria para pasar a UTC (P4)", c["cuarentena_hora"],
+         f"{REMOVED}: a quarantine.parquet con clave y motivo"),
+        ("población", "el origen no es uno de los 20 hubs (D5, D17)", fuera_hubs,
+         f"{REMOVED}; se usaron para P6 y P7"),
+        ("cancelados", "sin llegada: fuera de clasificación y regresión (P5)", c["cancelados"],
+         f"{REMOVED}; se usaron para P6 y P7"),
+        ("desviados", "no llegan a su destino (P5)", c["desviados"], f"{REMOVED}; se usaron para P6 y P7"),
+        ("cuarentena de etiqueta", "operado sin etiqueta válida (retraso sin causa o sin ArrDelay) (P5, D22)",
+         c["cuarentena_etiqueta"], f"{REMOVED}: a quarantine.parquet con clave y motivo"),
+        ("pronóstico tras el corte", "la corrida del destino es posterior a T_corte: ese lado a NaN (P8)",
+         c.get("pronostico_anulado_tras_corte", 0), "fila conservada, pronóstico de destino vacío"),
     ]
     if decision == "CUARENTENA":
-        rows.append(("lote", c["operados"] - c["cuarentena_etiqueta"],
-                     "el lote falla una regla CRITICAL y no se congela (P14)"))
-    return [{"mes": month, "paso": p, "filas_quitadas": int(n), "motivo": m} for p, n, m in rows]
+        rows.append(("lote", "falla un control CRITICAL (P14)", c["operados"] - c["cuarentena_etiqueta"],
+                     f"{REMOVED}: el mes no se congela"))
+    return [{"mes": month, "step": s, "policy": p, "affected_rows": int(n), "result": r} for s, p, n, r in rows]
+
+
+def _global_rows(forecast: pd.DataFrame, iem: pd.DataFrame, metar: pd.DataFrame) -> list[dict]:
+    """Transformaciones del clima, que valen para todo el periodo (mes «todos»)."""
+    t = metar.attrs.get("metar_transformations", {})
+    trace = int((pd.to_numeric(iem.get("p01i"), errors="coerce") == float(IEM_TRACE_VALUE)).sum()) \
+        if "p01i" in iem.columns else 0
+    rows = [
+        ("lluvia reconstruida", "rain = precipitation − showers − snowfall × 10/7 en el hueco de H1 (P8)",
+         int(forecast["rain_reconstructed"].sum()), "horas de pronóstico rellenadas y marcadas en rain_reconstructed"),
+        ("METAR duplicados", "misma estación y minuto en IEM: se conserva el reporte más completo (A06, H19)",
+         metar.attrs.get("metar_duplicates_dropped", 0), "reportes METAR quitados, no vuelos"),
+        ("traza de lluvia", "T en p01i pasa a 0,0001: llovió menos de 0,01 pulgadas (D3)", trace,
+         "reportes METAR con traza"),
+        ("visibilidad al tope", f"vsby mayor de {config.VSBY_MAX_SM} millas pasa a {config.VSBY_MAX_SM} (D11)",
+         t.get("vsby_clipped", 0), "reportes METAR recortados"),
+        ("techo al tope", f"capa más baja por encima de {config.CEILING_UNLIMITED_FT} ft pasa al tope (D11)",
+         t.get("ceiling_capped", 0), "reportes METAR recortados"),
+        ("racha sin informar", "gust vacío pasa al viento sostenido sknt (D11, H2)", t.get("gust_from_sknt", 0),
+         "reportes METAR rellenados"),
+    ]
+    return [{"mes": "todos", "step": s, "policy": p, "affected_rows": int(n), "result": r} for s, p, n, r in rows]
+
+
+def idempotency_checks(forecast: pd.DataFrame, rebuild) -> dict:
+    """
+    Playbook §5.3: repetir la preparación no cambia el resultado.
+
+    - reconstruct_rain aplicada otra vez sobre su salida da la misma tabla.
+    - rebuild() construye otra vez un mes desde los crudos; su firma tiene que
+      coincidir con la de la primera vez (lo hace run() con el primer mes).
+    """
+    rain_ok = frame_signature(reconstruct_rain(forecast)) == frame_signature(forecast)
+    month, first, second = rebuild()
+    month_ok = first == second
+    return {"idempotent": bool(rain_ok and month_ok), "reconstruct_rain": bool(rain_ok),
+            "mes_reconstruido": month, "mes_misma_firma": bool(month_ok),
+            "detalle": f"reconstruct_rain dos veces {'igual' if rain_ok else 'DISTINTA'}; "
+                       f"{month} construido dos veces {'igual' if month_ok else 'DISTINTO'}"}
+
+
+def _reference_files(raiz: Path) -> list[dict]:
+    """Las tablas de referencia versionadas (data/reference/), con su SHA-256."""
+    ref = Path(raiz) / "reference"
+    return [{"ruta": p.relative_to(raiz).as_posix(), "sha256": sha256(p), "bytes": p.stat().st_size}
+            for p in sorted(ref.glob("*")) if p.is_file() and not p.name.startswith(".")]
 
 
 def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path = config.DATA_DIR,
@@ -150,8 +207,8 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
     commit, dirty = _git_commit(), _git_dirty()
 
     forecast = reconstruct_rain(load_open_meteo(raiz))
-    metar = prepare_metar(load_iem(raiz))
-    metar_dropped = metar.attrs.get("metar_duplicates_dropped", 0)
+    iem = load_iem(raiz)
+    metar = prepare_metar(iem)
     available = months_between(config.DATA_START, config.DATA_END)
     wanted = [m for m in months_between(start, end) if split_of(m)]
 
@@ -164,7 +221,7 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
             loaded[month] = load_month(month, raiz)
         return loaded[month]
 
-    batches, outputs, decisions, quarantine = [], [], [], []
+    batches, outputs, decisions, quarantine, signatures = [], [], [], [], {}
     for month in wanted:
         log.info("P14 %s", month)
         current, load_counts, time_quarantine = get(month)
@@ -173,9 +230,13 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
         previous, following = get(prev_month), get(next_month)
         frame, counts, label_quarantine = build_month(current, previous and previous[0], following and following[0],
                                                       forecast, metar)
+        if not signatures:
+            signatures = {"mes": month, "firma": frame_signature(frame),
+                          "vecinos": (previous and previous[0], following and following[0])}
         counts = {**load_counts, **counts}
         x_cols = [c for c in config.FEATURE_AVAILABILITY]
-        batch = evaluate_batch(frame, counts, month, split_of(month), x_cols)
+        batch = evaluate_batch(frame, counts, month, split_of(month), x_cols,
+                               population=current[["Origin", "Reporting_Airline"]])
         batches.append(batch)
         decisions += _decision_rows(month, counts, batch.decision)
         quarantine += [q.assign(mes=month, conjunto=batch.split) for q in (time_quarantine, label_quarantine) if len(q)]
@@ -186,6 +247,15 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
                             "columnas": frame.shape[1], "decision": batch.decision, "sha256": sha256(path)})
         for old in [m for m in loaded if m < prev_month]:
             del loaded[old]
+
+    def rebuild():
+        month = signatures["mes"]
+        current, _, _ = load_month(month, raiz)
+        again, _, _ = build_month(current, *signatures["vecinos"], forecast, metar)
+        return month, signatures["firma"], frame_signature(again)
+
+    checks = idempotency_checks(forecast, rebuild) if signatures else {"idempotent": None}
+    log.info("P14 idempotencia: %s", checks.get("detalle", "sin meses"))
 
     # La cuarentena se escribe siempre, aunque esté vacía: su ausencia no debe confundirse con «nada retirado».
     cuarentena.parent.mkdir(parents=True, exist_ok=True)
@@ -198,11 +268,9 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
     card_path = informes / "tables" / "p14_scorecard.csv"
     scorecard(batches).to_csv(card_path, index=False)
     log_path = informes / "decision_log.csv"
-    decisions.insert(0, {"mes": "todos", "paso": "METAR duplicados", "filas_quitadas": metar_dropped,
-                         "motivo": "reportes METAR, no vuelos: misma estación y minuto en IEM; "
-                                   "se conserva el más completo (A06, H19)"})
+    decisions = _global_rows(forecast, iem, metar) + decisions
     with open(log_path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["mes", "paso", "filas_quitadas", "motivo"])
+        w = csv.DictWriter(f, fieldnames=DECISION_LOG_COLUMNS)
         w.writeheader()
         w.writerows(decisions)
 
@@ -214,9 +282,15 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
         "finished_utc": utc_now(),
         "git_commit": commit,
         "git_cambios_sin_confirmar": dirty,
+        "contract_version": config.CONTRACT_VERSION,
         "raiz": _rel(raiz),
         "data_version": ", ".join(versions) or "sin manifiesto",
-        "entradas": [{"ruta": r.ruta_local, "sha256": r.sha256, "bytes": r.bytes} for r in manifest_rows if r.capa == "raw"],
+        # Cada crudo con su origen y la consulta que lo produjo (Playbook §1.3, §5.2).
+        "entradas": [{"ruta": r.ruta_local, "sha256": r.sha256, "bytes": r.bytes, "url_origen": r.url_origen,
+                      "parametros": r.parametros, "fecha_extraccion": r.fecha_extraccion}
+                     for r in manifest_rows if r.capa == "raw"],
+        "referencia": _reference_files(raiz),
+        "checks": checks,
         "parametros": {k: getattr(config, k) for k in (
             "DATA_START", "DATA_END", "TRAIN_START", "VALIDATION_MONTHS", "SPLIT_GAP_DAYS", "FINAL_TRAIN_END",
             "TEST_START", "TEST_END", "PREDICTION_HORIZON_H", "RECENT_DELAY_WINDOW_H", "FORECAST_LEAD_H",

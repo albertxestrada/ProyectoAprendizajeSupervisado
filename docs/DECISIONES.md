@@ -192,7 +192,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cuándo:** se congela ya con `datos-v2` y el clima de los 20 hubs, para que la fase 2 empiece (decisión del equipo del 1-dic-2026). Ampliar la captura a más aeropuertos (`datos-v3`) queda como ajuste posterior: si se hace, se vuelve a congelar con el mismo comando, y el manifiesto de ejecución distingue una congelación de la otra.
 - **Coste si es un error:** si una regla CRITICAL es demasiado estricta, deja fuera un mes entero. El informe lo muestra, y el umbral se cambia en `src/quality.py` con una fila nueva en el registro.
 
-> **D16 a D22 son propuestas.** Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la [auditoría](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md). Cada una dice qué cambia en el código. Cuando el equipo la apruebe, se cambia «propone» por «decide» con la fecha y quién la cierra; si se elige la alternativa, se reescribe el «Qué» antes de tocar el código.
+> **D16 a D21 están decididas** (2-dic-2026), con la opción recomendada. Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la [auditoría](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md). Cada una dice qué cambia en el código; lo que falta aplicar figura en [ESTADO.md](ESTADO.md).
 
 ### D16 · Fuera el viento a 250 hPa; cierra lo abierto en D4
 
@@ -209,7 +209,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D17 · Población: se queda `datos-v2` con los 20 hubs, y el alcance se declara
 
-**2026-12-02 · propone Emilio, en [§5.1](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) ([A02](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a02--contradicción-de-población-20-hubs-faa_size_origin-constante--3-y-proxy-ilegalcon-fuga-de-faa_size)); cierra lo abierto en D5 y H5 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.1](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) ([A02](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a02--contradicción-de-población-20-hubs-faa_size_origin-constante--3-y-proxy-ilegalcon-fuga-de-faa_size)); cierra lo abierto en D5 y H5**
 
 - **Qué:** la fase 2 empieza con `datos-v2`: vuelos que salen de los 20 hubs de `CORE_HUBS` hacia los 356 destinos. `faa_size_origin` sale de `FEATURES_ALLOWED`. La ficha de la Fase 0 (README, contrato y memoria) dice expresamente que el modelo no cubre los aeropuertos medium, small ni nonhub como origen.
 - **Equidad:** I3 se mide por `faa_size_dest` (large, medium, small, nonhub), por hub de origen, por aerolínea, por mes y por franja horaria. La tabla de representatividad relativa (muestra frente a población) se publica aunque dé 0 en origen para los tres tamaños menores.
@@ -222,7 +222,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D18 · `Delay_Security` se fusiona con `Delay_Carrier`: cinco clases
 
-**2026-12-02 · propone Emilio, en [§5.2](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), [P5](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y C6; cierra lo abierto en H6 y H13 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.2](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), [P5](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y C6; cierra lo abierto en H6 y H13**
 
 - **Qué:** el clasificador trabaja con cinco clases: `OnTime`, `Delay_Carrier`, `Delay_Weather`, `Delay_NAS` y `Delay_LateAircraft`. Un vuelo cuya causa dominante sea `SecurityDelay` se etiqueta como `Delay_Carrier`. El desempate de P5 no cambia. Cambian `CLASSIFICATION_LABELS` en `config.py` y el mapeo de `src/preprocessing.py`, y la clase original queda en una columna aparte para poder auditarla.
 - **Por qué:**
@@ -233,7 +233,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D19 · `weather_code` se agrupa por significado WMO, no por frecuencia
 
-**2026-12-02 · propone Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y [P13](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A05](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a05--debilidades-graves-en-srcpipelinepy-p13-frente-al-playbook-32-42-43-5153-y-negocio)); cambia en parte D14 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y [P13](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A05](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a05--debilidades-graves-en-srcpipelinepy-p13-frente-al-playbook-32-42-43-5153-y-negocio)); cambia en parte D14**
 
 - **Qué:** `weather_code_previous_day1_{lado}` se sustituye en X por `weather_group_previous_day1_{lado}`, que agrupa los códigos WMO que usa Open-Meteo:
 
@@ -253,7 +253,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D20 · Variables nuevas en la lista blanca
 
-**2026-12-02 · propone Emilio, en [P2](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14), P6, P9 y P13; cambia en parte D10 y D11 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P2](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14), P6, P9 y P13; cambia en parte D10 y D11**
 
 - **Qué entra en `FEATURES_ALLOWED`** (cada una con su disponibilidad en `FEATURE_AVAILABILITY`):
   - `recent_delay_was_missing`: 1 si la ventana de P6 está vacía. Es el 25,8 % de los vuelos (H7), y sin el indicador la mediana imputada se confunde con un dato real.
@@ -267,7 +267,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D21 · Probabilidades fuera de pliegue: mes a mes y expansivas desde abril de 2024
 
-**2026-12-02 · propone Emilio, en [§5.4](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), C7 e I1 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.4](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), C7 e I1**
 
 - **Qué:** cada mes `m` de abr-2024 a ene-2025 se predice con un clasificador entrenado desde el 1-feb-2024 hasta el día anterior al último de `m − 1`. Es la misma pausa de `SPLIT_GAP_DAYS` que en D13. Son 10 entrenamientos con los hiperparámetros ya fijados en C3, sin búsqueda nueva en cada mes. En abril, julio, octubre y enero el modelo coincide con el del corte oficial. `oof_probs.parquet` guarda `FLIGHT_KEY`, una probabilidad por clase, `p_delay` y `oof_fold` (el mes con el que se entrenó).
 - **Test:** sus probabilidades las da el clasificador final entrenado con los 12 meses.
@@ -285,6 +285,30 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Clave (A04):** `FLIGHT_KEY = (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID)` en `config.py`, la del PLAN §9 y del contrato. `OriginAirportID` y `DestAirportID` se cargan, viajan en los Parquet y en la cuarentena, y están en `BTS_PRE_CUTOFF_COLUMNS` (que tampoco tenía `Flight_Number_Reporting_Airline`). C7 de clasificación une `oof_probs.parquet` por esta clave.
 - **Unicidad en dos niveles** (Playbook §3.3): **C3** exige 0 filas duplicadas exactas; **C6**, 0 conflictos de clave (filas que comparten `FLIGHT_KEY`). La clave anterior de C3 añadía `Dest` y `CRSDep_utc`, y con eso no veía un mismo vuelo con dos destinos. El informe cuenta además los conflictos entre todos los vuelos de hubs, cancelados incluidos (H20).
 - **Coste si es un error:** si BTS repitiera la clave de forma legítima, por ejemplo un mismo número de vuelo saliendo dos veces el mismo día del mismo aeropuerto, C6 dejaría fuera el mes entero. Hoy no pasa en lo congelado (H20). Si pasara, se decide el criterio y se cambia la clave en el PLAN y en el contrato, no solo en el código.
+
+### D23 · Calidad alineada con el Playbook: ocho dimensiones, scorecard e idempotencia
+
+**2026-12-02 · decide Emilio, responsable de [P14](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A07](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a07--cotejo-de-p14-srcqualitypy-y-quality_reportmd-frente-al-playbook-14-15-36-52)); completa D15 y mantiene los controles de D22 · revisa el equipo en el PR**
+
+- **Scorecard** (`results/tables/p14_scorecard.csv`): una fila por mes y control con las nueve columnas del Playbook §1.5 (`control, dimension, observed, operator, threshold, unit, severity, status, on_failure`), más `mes`, `conjunto`, `decision`, `description` y `detail`. `observed` es siempre un número; el detalle legible va aparte (por ejemplo, «1 de 279.987» en W7).
+- **Dimensiones** (Playbook §1.4), con el control que mide cada una. Los números C3, C6, C7 y W7 son los de D22:
+
+  | Dimensión | Controles | Qué cambia respecto a D15 |
+  |---|---|---|
+  | Completitud | C4, C5, W1, W2 (clima en origen), C7 (etiquetas), W4 (meses vecinos), W5 (vacíos en X), W7 (cuarentena de etiqueta) | C7 y W7 como en D22. El informe distingue el vacío «no aplicable» (clima de destino fuera de los hubs) del fallo de captura. |
+  | Unicidad | C3 (duplicados exactos), C6 (conflictos de `FLIGHT_KEY`) | Como en D22. El informe añade los conflictos entre todos los vuelos de hubs (H20). |
+  | Consistencia | C2 (balance de operados), W3 (duración ≤ 0 o > 19,5 h) | La duración imposible estaba en Exactitud, pero es una regla entre campos. Ahora cuenta también la duración ≤ 0. |
+  | Validez | C1 (zona horaria), W6 y W10 (prevalencia entre 10 % y 40 %) | Los recortes de visibilidad y techo se cuentan en el registro de transformaciones. |
+  | Exactitud | W8: la duración en UTC coincide con `CRSElapsedTime` (tolerancia 1 min) en al menos el 99,9 % | Es un contraste con una referencia independiente: BTS publica la duración y la conversión no la usa (H6). Antes se llamaba Exactitud a la duración imposible. |
+  | Puntualidad | W9: P99 de la antigüedad del METAR de origen en T_corte ≤ 120 min | Sustituye a «Actualidad», que mezclaba la puntualidad con la ausencia de fuga. El informe añade la latencia de publicación de BTS (49–52 días) para I6. |
+  | Cobertura | Tabla por tamaño FAA del origen (vuelos y aeropuertos de BTS frente a los congelados) y aerolíneas | Antes solo era la cobertura del clima. |
+  | Representatividad | Representación relativa = % en lo congelado / % en BTS, por tamaño FAA del origen y por mes (S01) | Antes era un único porcentaje. Con los 20 hubs, medium, small y nonhub salen en 0 (D17). |
+
+- **Registro de transformaciones** (`results/decision_log.csv`): esquema del Playbook §5.2 (`step, policy, affected_rows, result`) más `mes`. Además de los vuelos que salen cada mes (las dos cuarentenas, población, cancelados y desviados), registra los pronósticos de destino anulados tras el corte y, con mes «todos», la lluvia reconstruida, los METAR duplicados, las trazas y los recortes de visibilidad, techo y racha. Las filas cuyo `result` empieza por «excluidas» cuadran con leídos − congelados.
+- **Idempotencia** (Playbook §5.3): `python -m src.freeze` construye el primer mes dos veces y compara las firmas (`frame_signature`: SHA-256 del contenido, columnas y tipos), y aplica `reconstruct_rain()` dos veces sobre el pronóstico. Al hacerlo apareció un error: la segunda pasada ponía `rain_reconstructed` a 0 en todas las horas. Ya está corregido y tiene prueba. El resultado va a `run_manifest.json` (`checks.idempotent`) y al informe.
+- **Manifiesto de ejecución:** añade `contract_version` (`config.CONTRACT_VERSION`, «2.0», que el contrato tiene que alcanzar en P1), la URL, la consulta y la fecha de extracción de cada crudo, y el SHA-256 de cada archivo de `data/reference/`.
+- **No cambia los datos:** solo cambian los controles, el informe, el registro y el manifiesto. Los Parquet y `quarantine.parquet` salen con los mismos SHA-256 que la congelación de D22.
+- **Coste si es un error:** los umbrales nuevos (99,9 % en W8, 120 min en W9) son elecciones. Si avisan demasiado, se cambian en `src/quality.py` con una entrada nueva aquí.
 
 ---
 
