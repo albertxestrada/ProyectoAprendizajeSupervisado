@@ -16,6 +16,8 @@ AIRPORTS_REF_PATH = REFERENCE_DIR / "airports.csv"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 SPLITS_DIR = PROCESSED_DIR / "splits"
+# Filas retiradas del consumo, con clave y motivo (P14, D22): fuera de splits/.
+QUARANTINE_PATH = PROCESSED_DIR / "quarantine.parquet"
 MODELS_DIR = PROJECT_ROOT / "models"
 RESULTS_DIR = PROJECT_ROOT / "results"
 FIGURES_DIR = RESULTS_DIR / "figures"
@@ -46,6 +48,11 @@ DEV_SPLIT = "desarrollo"
 TEST_SPLIT = "test"
 # Version de data/data_contract.md con la que se congela (P1, P14): va al run_manifest.
 CONTRACT_VERSION = "2.0"
+
+# Clave de negocio de un vuelo (PLAN §9, contrato de datos, D22). OriginAirportID
+# y no Origin: los codigos IATA cambian y se reutilizan entre años. Es la clave
+# de unicidad de P14 y la de union de C7 (oof_probs.parquet).
+FLIGHT_KEY = ["Reporting_Airline", "Flight_Number_Reporting_Airline", "FlightDate", "OriginAirportID"]
 
 # P13: los niveles de una categoria con menos de esta fraccion de las filas de
 # entrenamiento se agrupan en «otros» (OneHotEncoder(min_frequency=...), D14).
@@ -233,8 +240,9 @@ LEAKAGE_COLUMNS = [
 # claves y horas locales de las que se derivan las variables.
 # =============================================================================
 BTS_PRE_CUTOFF_COLUMNS = {
-    "FlightDate", "Reporting_Airline", "Origin", "OriginCityName", "OriginStateName",
-    "Dest", "DestCityName", "DestStateName", "CRSDepTime", "CRSArrTime",
+    "FlightDate", "Reporting_Airline", "Flight_Number_Reporting_Airline",
+    "Origin", "OriginAirportID", "OriginCityName", "OriginStateName",
+    "Dest", "DestAirportID", "DestCityName", "DestStateName", "CRSDepTime", "CRSArrTime",
     "CRSElapsedTime", "Flights", "Distance",
 }
 

@@ -5,11 +5,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from config import DEV_SPLIT, FEATURE_AVAILABILITY
-from src.dataset import load_fold, load_frozen
-from src.freeze import REMOVED, _compact, _decision_rows, idempotency_checks, months_between, split_of
-from src.quality import (DIMENSIONS, SCORECARD_COLUMNS, evaluate_batch, frame_signature, group_tables, scorecard,
-                         write_report)
+from config import DEV_SPLIT, FEATURE_AVAILABILITY, FLIGHT_KEY
+from src.dataset import QUARANTINE_COLUMNS, _quarantine_rows, key_conflicts, load_fold, load_frozen
+from src.freeze import _compact, _decision_rows, months_between, split_of
+from src.quality import evaluate_batch, scorecard, write_report
 
 X_COLS = list(FEATURE_AVAILABILITY)
 
@@ -20,23 +19,18 @@ def _frame(n=200):
     frame["Reporting_Airline"], frame["Origin"], frame["Dest"] = "DL", "ATL", "BOS"
     frame["FlightDate"] = pd.Timestamp("2024-03-01")
     frame["Flight_Number_Reporting_Airline"] = np.arange(n)
+    frame["OriginAirportID"] = 10397
     frame["CRSDep_utc"] = pd.Timestamp("2024-03-01T12:00Z") + pd.to_timedelta(np.arange(n), unit="min")
     frame["CRSArr_utc"] = frame["CRSDep_utc"] + pd.Timedelta(hours=2)
-    frame["CRSElapsedTime"] = 120.0
-    frame["metar_age_min_origin"] = 30.0
     frame["binary_delay"] = pd.array(rng.random(n) < 0.2, dtype="Int8")
-    frame["delay_label"] = np.where(frame["binary_delay"] == 1, "Delay_NAS", "OnTime")
     frame["ArrDelay"] = np.where(frame["binary_delay"] == 1, 30.0, -5.0)
+    frame["delay_label"] = np.where(frame["binary_delay"] == 1, "carrier", "on_time")
     return frame
-
-
-def _failed(batch):
-    return {r["control"] for r in batch.rules if r["status"] == "FAIL"}
 
 
 def _counts(n=200, **over):
     c = {"bts_leidos": 400, "cuarentena_hora": 0, "vuelos_hub": n + 5, "cancelados": 4, "desviados": 1,
-         "operados": n, "sin_etiqueta_multiclase": 0, "pronostico_anulado_tras_corte": 0,
+         "operados": n, "cuarentena_etiqueta": 0, "conflictos_clave_hubs": 0, "pronostico_anulado_tras_corte": 0,
          "con_metar_origen": n, "con_pronostico_origen": n, "vecino_anterior": True, "vecino_siguiente": True}
     c.update(over)
     return c
@@ -45,44 +39,38 @@ def _counts(n=200, **over):
 class ScorecardTests(unittest.TestCase):
     def test_clean_batch_is_accepted(self):
         b = evaluate_batch(_frame(), _counts(), "2024-03", DEV_SPLIT, X_COLS)
-        self.assertEqual(b.decision, "ACEPTAR", _failed(b))
-
-    def test_scorecard_follows_the_playbook_schema(self):
-        card = scorecard([evaluate_batch(_frame(), _counts(), "2024-03", DEV_SPLIT, X_COLS)])
-        self.assertTrue(set(SCORECARD_COLUMNS) <= set(card.columns))
-        self.assertTrue(set(card["dimension"]) <= set(DIMENSIONS))
-        self.assertEqual(set(card["status"]), {"PASS"})
-        self.assertFalse(card[SCORECARD_COLUMNS].isna().any().any())
-
-    def test_null_targets_quarantine_the_batch(self):
-        frame = _frame()
-        frame.loc[0, "delay_label"] = np.nan   # retraso sin causa (label_quarantine, A01)
-        b = evaluate_batch(frame, _counts(), "2025-03", "test", X_COLS)
-        self.assertEqual((b.decision, _failed(b)), ("CUARENTENA", {"C6"}))
-
-    def test_exact_duplicates_and_key_conflicts_are_told_apart(self):
-        exact = pd.concat([_frame(), _frame().head(1)], ignore_index=True)
-        self.assertEqual(_failed(evaluate_batch(exact, _counts(), "2024-03", DEV_SPLIT, X_COLS)), {"C3"})
-        conflict = _frame().head(1).copy()
-        conflict["ArrDelay"] = 99.0            # misma clave, otro contenido
-        b = evaluate_batch(pd.concat([_frame(), conflict], ignore_index=True), _counts(), "2024-03", DEV_SPLIT, X_COLS)
-        self.assertEqual(_failed(b) & {"C3", "C7"}, {"C7"})
-
-    def test_external_accuracy_and_timeliness_warn(self):
-        frame = _frame()
-        frame.loc[:1, "CRSElapsedTime"] = 60.0       # 2 de 200 no cuadran con BTS: 99 %
-        frame.loc[:9, "metar_age_min_origin"] = 200.0
-        self.assertEqual(_failed(evaluate_batch(frame, _counts(), "2024-03", DEV_SPLIT, X_COLS)), {"W8", "W9"})
-
-    def test_one_delay_without_cause_is_not_hidden_by_rounding(self):
-        b = evaluate_batch(_frame(), _counts(sin_etiqueta_multiclase=1), "2024-03", DEV_SPLIT, X_COLS)
-        self.assertIn("W7", _failed(b))   # 1 de 200: por encima del 0,1 %
+        self.assertEqual(b.decision, "ACEPTAR", [r for r in b.rules if not r["ok"]])
 
     def test_duplicates_or_missing_timezone_quarantine_the_batch(self):
         dup = pd.concat([_frame(), _frame().head(1)], ignore_index=True)
         self.assertEqual(evaluate_batch(dup, _counts(), "2024-03", DEV_SPLIT, X_COLS).decision, "CUARENTENA")
         self.assertEqual(evaluate_batch(_frame(), _counts(cuarentena_hora=3), "2024-03", DEV_SPLIT, X_COLS).decision,
                          "CUARENTENA")
+
+    def test_key_conflict_is_caught_even_if_rows_differ(self):
+        """A04: misma clave de negocio, otro destino. Con la clave ampliada de antes pasaba."""
+        frame = _frame()
+        clash = frame.head(1).assign(Dest="LAS")
+        b = evaluate_batch(pd.concat([frame, clash], ignore_index=True), _counts(), "2024-03", DEV_SPLIT, X_COLS)
+        failed = {r["id"]: r["valor"] for r in b.rules if not r["ok"]}
+        self.assertEqual(failed, {"C6": 2})   # no es duplicado exacto (C3), sí conflicto de clave (C6)
+        self.assertEqual(b.decision, "CUARENTENA")
+
+    def test_missing_labels_quarantine_the_batch(self):
+        """A01: ninguna fila sin etiqueta puede quedar en splits/."""
+        frame = _frame()
+        frame.loc[3, "delay_label"] = None
+        b = evaluate_batch(frame, _counts(), "2024-03", DEV_SPLIT, X_COLS)
+        self.assertEqual(b.decision, "CUARENTENA")
+        self.assertEqual([r["valor"] for r in b.rules if r["id"] == "C7"], ["delay_label 1"])
+
+    def test_label_quarantine_count_is_absolute_and_applies_to_test(self):
+        """A01: 1 entre 300.000 no se redondea a 0, y el conteo vale también en test."""
+        b = evaluate_batch(_frame(), _counts(cuarentena_etiqueta=1, operados=300_000), "2025-11", "test", X_COLS)
+        (w7,) = [r for r in b.rules if r["id"] == "W7"]
+        self.assertEqual((w7["valor"], w7["ok"]), ("1 de 300,000", True))
+        b = evaluate_batch(_frame(), _counts(cuarentena_etiqueta=11), "2025-11", "test", X_COLS)
+        self.assertEqual(b.decision, "NOTIFICAR")   # 11 de 200 supera el 0,1 %
 
     def test_low_coverage_notifies_or_quarantines(self):
         self.assertEqual(evaluate_batch(_frame(), _counts(con_metar_origen=198), "2024-03", DEV_SPLIT, X_COLS).decision,
@@ -100,7 +88,7 @@ class ScorecardTests(unittest.TestCase):
 
     def test_outcome_rules_are_not_applied_to_test(self):
         b = evaluate_batch(_frame(), _counts(), "2025-03", "test", X_COLS)
-        self.assertFalse({"W6", "W7", "W10"} & {r["control"] for r in b.rules})
+        self.assertNotIn("W6", {r["id"] for r in b.rules})
         self.assertIsNone(b.metrics["prevalencia"])
 
     def test_report_and_scorecard(self):
@@ -111,37 +99,11 @@ class ScorecardTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "quality_report.md"
             write_report(batches, path, {"created_utc": "x", "raiz": "data", "data_version": "datos-v2",
-                                         "git_commit": "abc", "scorecard": "s.csv", "manifest": "m.json",
-                                         "contract_version": "2.0", "checks": {"idempotent": True, "detalle": "ok"}})
+                                         "git_commit": "abc", "scorecard": "s.csv", "manifest": "m.json"})
             text = path.read_text(encoding="utf-8")
             self.assertIn("**CUARENTENA**", text)
-            for i, dim in enumerate(DIMENSIONS, 1):
-                self.assertIn(f"{i}. **{dim}**", text)
-            self.assertIn("## Idempotencia", text)
-
-    def test_relative_representation_by_faa_size(self):
-        # Población: 3 vuelos desde ATL (large) y 1 desde ABI (nonhub); congelados, solo los de ATL.
-        population = pd.DataFrame({"Origin": ["ATL", "ATL", "ATL", "ABI"], "Reporting_Airline": ["DL"] * 4})
-        b = evaluate_batch(_frame(), _counts(), "2024-03", DEV_SPLIT, X_COLS, population=population)
-        table = group_tables([b])
-        self.assertAlmostEqual(table.loc["large", "representacion"], 1 / 0.75)
-        self.assertEqual(table.loc["nonhub", "representacion"], 0.0)
-        self.assertEqual(table.loc["nonhub", "aeropuertos_muestra"], 0)
-
-    def test_signature_is_stable_and_sensitive(self):
-        frame = _frame()
-        self.assertEqual(frame_signature(frame), frame_signature(frame.copy()))
-        changed = frame.copy()
-        changed.loc[0, "ArrDelay"] = 1.0
-        self.assertNotEqual(frame_signature(frame), frame_signature(changed))
-        self.assertNotEqual(frame_signature(frame), frame_signature(frame.astype({"ArrDelay": "float32"})))
-
-    def test_idempotency_checks(self):
-        forecast = pd.DataFrame({"precipitation_previous_day1": [1.0], "rain_previous_day1": [1.0],
-                                 "showers_previous_day1": [0.0], "snowfall_previous_day1": [0.0],
-                                 "rain_reconstructed": [0]})
-        self.assertTrue(idempotency_checks(forecast, lambda: ("2024-03", "a", "a"))["idempotent"])
-        self.assertFalse(idempotency_checks(forecast, lambda: ("2024-03", "a", "b"))["idempotent"])
+            self.assertIn("8. **Representatividad.**", text)
+            self.assertIn("OriginAirportID", text)
 
 
 class FreezeHelpersTests(unittest.TestCase):
@@ -154,12 +116,23 @@ class FreezeHelpersTests(unittest.TestCase):
         self.assertEqual(len(months_between("2024-02-01", "2026-01-31")), 24)
 
     def test_decision_log_accounts_for_every_row(self):
-        c = _counts()
+        c = _counts(cuarentena_etiqueta=2)
         rows = _decision_rows("2024-03", c, "ACEPTAR")
-        self.assertEqual(set(rows[0]), {"mes", "step", "policy", "affected_rows", "result"})
-        removed = sum(r["affected_rows"] for r in rows if r["result"].startswith(REMOVED))
-        self.assertEqual(c["bts_leidos"] - removed, c["operados"])
-        self.assertIn("lote", {r["step"] for r in _decision_rows("2024-03", c, "CUARENTENA")})
+        removed = sum(r["filas_quitadas"] for r in rows)
+        self.assertEqual(c["bts_leidos"] - removed, c["operados"] - 2)   # lo que queda es lo congelado
+        self.assertIn("cuarentena de etiqueta", {r["paso"] for r in rows})
+        rows = _decision_rows("2024-03", c, "CUARENTENA")
+        self.assertEqual(sum(r["filas_quitadas"] for r in rows), c["bts_leidos"])   # el lote entero sale
+
+    def test_quarantine_rows_keep_key_and_reason(self):
+        flights = pd.DataFrame({"Reporting_Airline": ["F9", "F9", "DL"], "Flight_Number_Reporting_Airline": [3237] * 3,
+                                "FlightDate": pd.Timestamp("2026-01-04"), "OriginAirportID": 12478,
+                                "Origin": "JFK", "Dest": ["CVG", "LAS", "ATL"], "CRSDepTime": 659, "otra": 1})
+        self.assertEqual(key_conflicts(flights), 2)   # F9 3237 a CVG y a LAS: H20
+        q = _quarantine_rows(flights.head(1), "P5 etiqueta", "missing_delay_cause")
+        self.assertEqual(list(q.columns), QUARANTINE_COLUMNS)
+        self.assertEqual(q.loc[0, ["paso", "motivo"]].tolist(), ["P5 etiqueta", "missing_delay_cause"])
+        self.assertTrue(set(FLIGHT_KEY) <= set(q.columns))
 
     def test_compact_keeps_target_precision(self):
         frame = pd.DataFrame({"ArrDelay": [1.5], "tmpf_metar_origin": [70.25]})

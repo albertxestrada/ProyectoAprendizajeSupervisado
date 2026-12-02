@@ -1,7 +1,7 @@
 {
-  "created_utc": "2026-12-02T08:05:17Z",
-  "finished_utc": "2026-12-02T08:10:19Z",
-  "git_commit": "5599bdf217a9ae9bdb6181686924c3d4f034b28c",
+  "created_utc": "2026-12-02T16:51:38Z",
+  "finished_utc": "2026-12-02T16:56:53Z",
+  "git_commit": "65bd8cba4875ba46b84bc51a2e62e1147baf70cd",
   "git_cambios_sin_confirmar": false,
   "raiz": "data",
   "data_version": "datos-v2",
@@ -470,218 +470,228 @@
       "mes": "2024-02",
       "conjunto": "desarrollo",
       "filas": 259945,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "NOTIFICAR",
-      "sha256": "82acd77a5fed0f5cd5e19c23f3042223d7ac839b028ac60fa0a64ee0810a9470"
+      "sha256": "5bfb41e59fb5824881c21e3229ec70e45688c9e035406dc738bc9ecfd012411c"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-03.parquet",
       "mes": "2024-03",
       "conjunto": "desarrollo",
       "filas": 293855,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "209048d72e5dc8e851c565fb200de956aa07a2c1ece40fca4d34575348b94063"
+      "sha256": "053f60a88368f86a28d72696a4aae5184626c21eaef5062d39a564a115376c53"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-04.parquet",
       "mes": "2024-04",
       "conjunto": "desarrollo",
       "filas": 291281,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "b17977edb8035813cbbfe51397bddb86aa9a699fdc1fdc43e0811165bf0bd34b"
+      "sha256": "92d39e739aa5bdd076cad5aff2f9a0aa4ff61fdbe99dbe1c2ba3ed7d73f7927b"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-05.parquet",
       "mes": "2024-05",
       "conjunto": "desarrollo",
       "filas": 303752,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "145aa97067e0074dae03569591456965b8097a412397cd6bc7bc9fd7059f6bb9"
+      "sha256": "bec829a72f5ade4146a283820adefb4f5654302d12ed8e298d4eae3a6e1c3530"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-06.parquet",
       "mes": "2024-06",
       "conjunto": "desarrollo",
       "filas": 300269,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "e5a3829d183022674338b76211e4876b367bd1394c1de00dddfb5d1391387fd6"
+      "sha256": "0e97a7527000256c2eff2db74cde4e2be248199c8925b8ee94c8d0e3d1ab1af2"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-07.parquet",
       "mes": "2024-07",
       "conjunto": "desarrollo",
-      "filas": 305748,
-      "columnas": 119,
+      "filas": 305747,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "0a76d7813d927b9a759a97b95e0571b5aaa87d2146fea2473a054eb937d2a934"
+      "sha256": "e5722129c37941f4e932a4c18646edb52e852a66d12f21c1fe45362bc3fe4328"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-08.parquet",
       "mes": "2024-08",
       "conjunto": "desarrollo",
       "filas": 305314,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "1667f216eace5cb25ebbfaea9a881037442be2ee83098e4b29581831ae8f0da5"
+      "sha256": "d08634a8611ac38f1e33452588361bbbd0ee0455be9edb83f5e75da306b744ae"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-09.parquet",
       "mes": "2024-09",
       "conjunto": "desarrollo",
       "filas": 293560,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "24d0e7888f19abad9d8d8e500e367d9075ce752edff9ce63da698833903f3ea6"
+      "sha256": "d9d499968ccc3652c774ace30e8d87cd268eb8cfd0872a4d2f99317f330434bd"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-10.parquet",
       "mes": "2024-10",
       "conjunto": "desarrollo",
       "filas": 308634,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "4520e0bb311e652a5fec08321cd2f78d6d446641c97e2e9e9cc339a4edf51238"
+      "sha256": "e0a6337f8bce0241e91ad17430d115dd5caef89b58a13adf2b725cb7ebbc6a24"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-11.parquet",
       "mes": "2024-11",
       "conjunto": "desarrollo",
       "filas": 289405,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "0df7eb708fd626b8d7e18f0a007c4b57c5fc81a7acc6cf631117b5710a0fff70"
+      "sha256": "532d5cdb1b0ffdde3d1e174b534698c3f770882e406a98cbea08c1a8a10e98f2"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-12.parquet",
       "mes": "2024-12",
       "conjunto": "desarrollo",
       "filas": 295890,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "72f6b07af36e732a1550a4c1d27d7353f0e6cbd82af03b724dedec87a98317e3"
+      "sha256": "f94e04a50f3974649893c3175969143057699a8032681230290f36db5e0e0a25"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2025-01.parquet",
       "mes": "2025-01",
       "conjunto": "desarrollo",
       "filas": 267203,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "efe8a4c441606e91f6f6ac3b63244724b39b0aa497235f4676757aa561722727"
+      "sha256": "c52658ef05fffbcee32d9db3e233a76dc06607d96862aca298006ecca73f16fa"
     },
     {
       "archivo": "data/processed/splits/test_2025-02.parquet",
       "mes": "2025-02",
       "conjunto": "test",
       "filas": 252576,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "6abe40bca3e292629cf29bfe94a1274b25739d81736d7b83205ecf10ffd88596"
+      "sha256": "fb3bd3fd4cf95a77385dafbf281d9965a292b071a7252210445543d52263de43"
     },
     {
       "archivo": "data/processed/splits/test_2025-03.parquet",
       "mes": "2025-03",
       "conjunto": "test",
       "filas": 298965,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "NOTIFICAR",
-      "sha256": "b034742a270037fb6b357995c7f9ae30ab97628270bce434db73b3dc9d8c3ad6"
+      "sha256": "583dc8fc5b305507aa006595c4f01ca69c8149be90744c7d458be64d21939291"
     },
     {
       "archivo": "data/processed/splits/test_2025-04.parquet",
       "mes": "2025-04",
       "conjunto": "test",
       "filas": 291324,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "90c84169dda2055cdb3b834722703243d602100304004368b046f1e4111e29c2"
+      "sha256": "3067730af2acbf372374ab565cacda4b46cd189f2c16817b134031b886f2518c"
     },
     {
       "archivo": "data/processed/splits/test_2025-05.parquet",
       "mes": "2025-05",
       "conjunto": "test",
       "filas": 301438,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "9f9e11641da88defdda13e25a489a32f14d0aedeaac481ca2b981fef2b55bb49"
+      "sha256": "818c74736b4b3d93bd54ab8d272903447b511486de2c9d5552e811d151710ebb"
     },
     {
       "archivo": "data/processed/splits/test_2025-06.parquet",
       "mes": "2025-06",
       "conjunto": "test",
       "filas": 299446,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "c3ca3e611312d6e8d3f15573ceec419c20ed8ab57a12205cb082374fcf5e7e24"
+      "sha256": "96d1d883ab1945195dfbc4749ecc184aa23d40cd182674916766d18f2d7315d5"
     },
     {
       "archivo": "data/processed/splits/test_2025-07.parquet",
       "mes": "2025-07",
       "conjunto": "test",
       "filas": 306508,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "7d39ab868873333edc1c1740bdcf6407c8e83b5e6cf21156954ce26f2eda7b3b"
+      "sha256": "277c371ea63ea08cd5d0ef3813adefdbd6e9cf0d078074431cd5f6516aa4e470"
     },
     {
       "archivo": "data/processed/splits/test_2025-08.parquet",
       "mes": "2025-08",
       "conjunto": "test",
       "filas": 298570,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "NOTIFICAR",
-      "sha256": "ddd96ce424385b9bb431d90bc220098b4ca2172502e5cf809940e0e451f41322"
+      "sha256": "9151f6b608fff032ed9c2c7762de2d51d06a4f294e54f3804c059a9094cbd305"
     },
     {
       "archivo": "data/processed/splits/test_2025-09.parquet",
       "mes": "2025-09",
       "conjunto": "test",
-      "filas": 281616,
-      "columnas": 119,
+      "filas": 281614,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "a48bbd0f2f709ac65e2c159844d9bdff9f6e7e772f908ad98a0add7684699d4b"
+      "sha256": "fd6c23fc4d6e55112ab8d51e144ed09d31acd5598c872c8fccc1c24fc1e9c114"
     },
     {
       "archivo": "data/processed/splits/test_2025-10.parquet",
       "mes": "2025-10",
       "conjunto": "test",
-      "filas": 303351,
-      "columnas": 119,
+      "filas": 303350,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "3323887ad2a55585438880e67539d868fb2de0a23a804b4708e7accd9035d2bd"
+      "sha256": "fc22cf5d955ee445a646b381d294ac93be9ca3c2c464640fa2675f591309845d"
     },
     {
       "archivo": "data/processed/splits/test_2025-11.parquet",
       "mes": "2025-11",
       "conjunto": "test",
-      "filas": 279987,
-      "columnas": 119,
+      "filas": 279980,
+      "columnas": 120,
       "decision": "NOTIFICAR",
-      "sha256": "43775b65591c7d21fd5fc302aa7569c21cfd05fc7b707e56ae38142771ece873"
+      "sha256": "5d9fb3979c3d63593c08e4100a42ff3adc946ab28c25f50e1a2873b878597a55"
     },
     {
       "archivo": "data/processed/splits/test_2025-12.parquet",
       "mes": "2025-12",
       "conjunto": "test",
       "filas": 288736,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "ACEPTAR",
-      "sha256": "a10c617b99427713436dcb4c7dd8a33787d1b5762a7b86494039ad7f37398f7b"
+      "sha256": "ec5430b7546bf6918e4486199cd5402e6c5ad33ca004937615389e15f5d1ee8a"
     },
     {
       "archivo": "data/processed/splits/test_2026-01.parquet",
       "mes": "2026-01",
       "conjunto": "test",
       "filas": 262722,
-      "columnas": 119,
+      "columnas": 120,
       "decision": "NOTIFICAR",
-      "sha256": "e9a99acaf6bb190d478ddabcbc3e7ff5cb1977f7f9a80992fad1fea97c80da54"
+      "sha256": "e5fb6f0490feac5c9280708b30f36fdc485c98f9a2e05cdfcf6690a0c8111ca3"
+    },
+    {
+      "archivo": "data/processed/quarantine.parquet",
+      "mes": "todos",
+      "conjunto": "cuarentena",
+      "filas": 11,
+      "columnas": 11,
+      "decision": "—",
+      "sha256": "ec3a17af72a28716b10c23c9fe03f4fc465cf6577c9fb8c88d2fd3206932ed26"
     }
   ],
+  "cuarentena": "data/processed/quarantine.parquet",
   "scorecard": "results/tables/p14_scorecard.csv",
   "decision_log": "results/decision_log.csv",
   "manifest": "results/run_manifest.json"
