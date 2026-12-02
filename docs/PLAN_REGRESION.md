@@ -262,8 +262,16 @@ notebooks/
 4. **`R3` · Cola larga y métricas por tramos:** análisis en los 5 tramos de retraso real y fracción de `MSE` aportada (`H27`).
 5. **`R4` · Residuos y capacidad:** gráficos de residuos (predicción, hora local IANA desde `airports.csv`, mes, `faa_size_dest` y hub de origen `Origin`), top-10 peores errores y curva de aprendizaje cronológica (`H28`, `H29`).
 6. **`I4` · Interpretación:** coeficientes de `Ridge`/`Lasso` (con `77,5 %` de ceros) e importancias por impureza y permutación en `LightGBM`, verificando `prediccion_control` del modelo guardado para `06_hierarchical_pipeline.ipynb` (`I1`–`I2`).
+7. **Ronda experimental de mejoras (hipótesis por comprobar, no asumidas):**
+   - **Comparación controlada:** contrastar `ridge_tuned`, `lightgbm_tuned` L2 y `lightgbm_l1` con los mismos vuelos, semilla y cortes oficiales, incluyendo `train_mean` y `zero` como referencias. No comparar directamente los baselines R1 sobre los `3,51 M` vuelos con los candidatos R2 evaluados en la muestra estratificada de `180.000`.
+   - **Diagnóstico dirigido:** desglosar residuos por corte, mes, tramo de retraso real, hora local, origen y tamaño FAA del destino; investigar especialmente los cortes con mayor RMSE. Probar nuevas variables solo si el diagnóstico lo justifica y si estaban disponibles en `T_corte`.
+   - **Probabilidades OOF:** cuando `C7` entregue `oof_probs.parquet`, comparar `none`, `binary_only` y `all_causes` sobre exactamente las mismas filas y cortes activos, registrando $\Delta_k$ pareados para RMSE y MedAE.
+   - **Decisión:** informar RMSE, MedAE, MAE, $R^2$, sesgo y resultados por corte. En los candidatos directos, aplicar el criterio del proyecto (superar a `train_mean` en RMSE y a `zero` en MedAE en los cuatro cortes). Para I1, comparar contra `none` en los mismos cortes con cobertura OOF. No adoptar una variante por anticipado: si no mejora de forma consistente la métrica principal o empeora de forma relevante la secundaria, conservar el modelo más sencillo y registrar el resultado negativo.
+   - **Confirmación:** tras seleccionar una variante, repetir la evaluación con el desarrollo completo; mantener `test` intacto hasta la evaluación final única.
 
 - [x] **Paso 1:** construir `notebooks/05_regression.ipynb` y ejecutarlo de principio a fin sobre `data/processed/splits/desarrollo_*.parquet`, registrando cada corrida en [`results/experiment_log.md`](../results/experiment_log.md) y `results/candidates/*.json`.
 - [ ] **Paso 2:** integrar `I1` en `notebooks/06_hierarchical_pipeline.ipynb` cuando `C7` publique `oof_probs.parquet`.
 - [x] **Paso 3 (Documentación de cierre Fase 3):** actualizar [`docs/ESTADO.md`](ESTADO.md) y [`docs/DECISIONES.md`](DECISIONES.md) con las decisiones (`D31`–`D32`) y hallazgos empíricos (`H27`–`H29`).
-- [ ] **Paso 4 (Commit sugerido):** `exp: cuaderno 05_regression ejecutado sobre parquets congelados de P14`.
+- [ ] **Paso 4:** ejecutar la ronda experimental del punto 7, comparar sobre muestras y cortes idénticos, y registrar parámetros, semilla, cobertura, métricas por corte y $\Delta_k$ en [`results/experiment_log.md`](../results/experiment_log.md) y `results/candidates/*.json`.
+- [ ] **Paso 5:** actualizar las decisiones y conclusiones solo con las mejoras observadas; documentar también las variantes que no mejoren.
+- [ ] **Paso 6 (Commit sugerido):** `exp: cuaderno 05_regression ejecutado sobre parquets congelados de P14`.
