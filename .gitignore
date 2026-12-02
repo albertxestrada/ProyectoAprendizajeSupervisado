@@ -1,0 +1,63 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Datos descargados y procesados: viven en la publicación datos-vN, no en git
+*.csv
+*.parquet
+*.part
+data/raw/*/*
+!data/raw/*/.gitkeep
+data/curated/
+data/_staging/
+data/_publicacion/
+# Excepciones: el manifiesto (mount lo lee del repo) y las tablas de referencia
+!data/manifest.csv
+!data/reference/*.csv
+
+# Modelos entrenados
+models/**/*.joblib
+models/**/*.pkl
+models/**/*.pickle
+models/**/*.model
+
+# Resultados generados
+results/figures/*
+!results/figures/.gitkeep
+results/tables/*
+!results/tables/.gitkeep
+# Evidencia de las auditorías y de P14: pequeña y citada en DECISIONES
+!results/tables/p4_*.csv
+!results/tables/p5_*.csv
+!results/tables/p6_*.csv
+!results/tables/p7_*.csv
+!results/tables/p8_*.csv
+!results/tables/p9_*.csv
+!results/tables/p12_*.csv
+!results/tables/p14_*.csv
+!results/decision_log.csv
+# Tablas de modelado y equidad (C*, R*, I*): pequeñas y citadas en la memoria
+!results/tables/c[0-9]*_*.csv
+!results/tables/r[0-9]*_*.csv
+!results/tables/i[0-9]*_*.csv
+# Resúmenes de candidatos y selección final (C3/R2, I2): JSON, ya versionados por defecto
+
+# Configuracion local y secretos
+.env
+.env.*
+!.env.example
+
+# IDE y sistema operativo
+.idea/
+.vscode/
+.DS_Store
