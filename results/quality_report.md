@@ -1,7 +1,7 @@
 # Informe de calidad (P14)
 
-Generado por `python -m src.freeze` el 2026-12-01T20:30:32Z, sobre `data` (datos-v2),
-meses 2024-02 a 2026-01. Commit `51031ffc38ba485d7ed1f9a15f5bc506c2ad9584`.
+Generado por `python -m src.freeze` el 2026-12-02T08:05:17Z, sobre `data` (datos-v2),
+meses 2024-02 a 2026-01. Commit `5599bdf217a9ae9bdb6181686924c3d4f034b28c`.
 Reglas y decisión por lote en `results/tables/p14_scorecard.csv`; manifiesto de ejecución en `results/run_manifest.json`.
 
 > Las ocho dimensiones son las habituales en calidad de datos; falta cotejarlas con el Playbook §1.4 (D15).
@@ -10,18 +10,18 @@ Reglas y decisión por lote en `results/tables/p14_scorecard.csv`; manifiesto de
 
 | Mes | Conjunto | Vuelos operados | Decisión | Reglas que fallan |
 |---|---|---|---|---|
-| 2024-02 | train | 259,945 | **NOTIFICAR** | W4 (anterior) |
-| 2024-03 | train | 293,855 | **ACEPTAR** | — |
-| 2024-04 | train | 291,281 | **ACEPTAR** | — |
-| 2024-05 | train | 303,752 | **ACEPTAR** | — |
-| 2024-06 | train | 300,269 | **ACEPTAR** | — |
-| 2024-07 | train | 305,748 | **ACEPTAR** | — |
-| 2024-08 | train | 305,314 | **ACEPTAR** | — |
-| 2024-09 | train | 293,560 | **ACEPTAR** | — |
-| 2024-10 | train | 308,634 | **ACEPTAR** | — |
-| 2024-11 | train | 289,405 | **ACEPTAR** | — |
-| 2024-12 | train | 295,890 | **ACEPTAR** | — |
-| 2025-01 | train | 267,203 | **ACEPTAR** | — |
+| 2024-02 | desarrollo | 259,945 | **NOTIFICAR** | W4 (anterior) |
+| 2024-03 | desarrollo | 293,855 | **ACEPTAR** | — |
+| 2024-04 | desarrollo | 291,281 | **ACEPTAR** | — |
+| 2024-05 | desarrollo | 303,752 | **ACEPTAR** | — |
+| 2024-06 | desarrollo | 300,269 | **ACEPTAR** | — |
+| 2024-07 | desarrollo | 305,748 | **ACEPTAR** | — |
+| 2024-08 | desarrollo | 305,314 | **ACEPTAR** | — |
+| 2024-09 | desarrollo | 293,560 | **ACEPTAR** | — |
+| 2024-10 | desarrollo | 308,634 | **ACEPTAR** | — |
+| 2024-11 | desarrollo | 289,405 | **ACEPTAR** | — |
+| 2024-12 | desarrollo | 295,890 | **ACEPTAR** | — |
+| 2025-01 | desarrollo | 267,203 | **ACEPTAR** | — |
 | 2025-02 | test | 252,576 | **ACEPTAR** | — |
 | 2025-03 | test | 298,965 | **NOTIFICAR** | W3 (1) |
 | 2025-04 | test | 291,324 | **ACEPTAR** | — |

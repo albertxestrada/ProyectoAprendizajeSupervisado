@@ -184,7 +184,8 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 **2026-12-01 · decide Camilo con el equipo, en [P14](PLAN.md#p14--calidad-y-congelación-de-datos) (responsable Emilio: coteja las dimensiones con el Playbook)**
 
-- **Qué:** `python -m src.freeze` recorre los meses. Para cada uno construye la tabla con la cadena P4–P10 (`src/dataset.py`, con los meses vecinos que piden P6 y P7), la evalúa y, si no queda en cuarentena, escribe `data/processed/splits/{train|test}_{AAAA-MM}.parquet` con claves, etiquetas y las variables de X en `float32`.
+- **Qué:** `python -m src.freeze` recorre los meses. Para cada uno construye la tabla con la cadena P4–P10 (`src/dataset.py`, con los meses vecinos que piden P6 y P7), la evalúa y, si no queda en cuarentena, escribe `data/processed/splits/{desarrollo|test}_{AAAA-MM}.parquet` con claves, etiquetas y las variables de X en `float32`.
+- **Por qué `desarrollo` y no `train`:** ese año contiene los cuatro cortes, con sus meses de validación y sus días de pausa. Llamarlo `train` invitaba a entrenar con él entero. Los cortes no se guardan aparte, porque duplicarían los datos unas cinco veces. `src.dataset.load_fold()` los saca por fecha con `split_fold()`, y el test solo se abre con `abrir_test=True` (cambio del 2-dic-2026).
 - **Lote = mes.** Cinco reglas CRITICAL (zona horaria, balance de operados, cancelados y desviados, duplicados, y pronóstico y METAR en origen para al menos el 95 %) y siete WARNING (cobertura por debajo del 99,5 %, duraciones imposibles, meses vecinos que faltan, vacíos inesperados en X, prevalencia fuera de 10–40 % y retrasos sin causa). CUARENTENA si falla una CRITICAL, NOTIFICAR si solo fallan WARNING, ACEPTAR si no falla ninguna. Las reglas que miran resultados del vuelo solo se aplican a train.
 - **Salidas:** `results/quality_report.md` (decisión por lote y ocho dimensiones), `results/tables/p14_scorecard.csv`, `results/decision_log.csv` (filas que quita cada paso, mes a mes) y `results/run_manifest.json` (commit, versión de datos, parámetros, entorno, y SHA-256 de entradas y salidas).
 - **Ocho dimensiones:** completitud, validez, unicidad, consistencia, exactitud, actualidad, cobertura y representatividad. Son las habituales; falta cotejarlas con el Playbook §1.4, que no está en el repositorio.
@@ -443,7 +444,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 **2026-12-01 · `python -m src.freeze` sobre `data/raw` (datos-v2, 20 hubs); detalle en [results/quality_report.md](../results/quality_report.md)**
 
-- **Salida:** 24 Parquet (12 de train, feb-2024 a ene-2025; 12 de test, feb-2025 a ene-2026), 397 MB, con claves, etiquetas y las 109 variables de X. Son 6.980.095 vuelos operados de 7.098.968 que salen de hubs: fuera quedan 99.735 cancelados y 19.138 desviados.
+- **Salida:** 24 Parquet (12 del año de desarrollo, feb-2024 a ene-2025; 12 de test, feb-2025 a ene-2026), 397 MB, con claves, etiquetas y las 109 variables de X. Son 6.980.095 vuelos operados de 7.098.968 que salen de hubs: fuera quedan 99.735 cancelados y 19.138 desviados.
 - **Decisión por lote:** 19 ACEPTAR y 5 NOTIFICAR, todos esperados:
   - feb-2024 no tiene mes anterior para los bordes de P6 y P7, y ene-2026 no tiene mes siguiente;
   - en mar, ago y nov de 2025 hay un vuelo con más de 19,5 h programadas (H9);

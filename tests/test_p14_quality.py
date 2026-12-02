@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from config import FEATURE_AVAILABILITY
+from config import DEV_SPLIT, FEATURE_AVAILABILITY
+from src.dataset import load_fold, load_frozen
 from src.freeze import _compact, _decision_rows, months_between, split_of
 from src.quality import evaluate_batch, scorecard, write_report
 
@@ -34,28 +35,28 @@ def _counts(n=200, **over):
 
 class ScorecardTests(unittest.TestCase):
     def test_clean_batch_is_accepted(self):
-        b = evaluate_batch(_frame(), _counts(), "2024-03", "train", X_COLS)
+        b = evaluate_batch(_frame(), _counts(), "2024-03", DEV_SPLIT, X_COLS)
         self.assertEqual(b.decision, "ACEPTAR", [r for r in b.rules if not r["ok"]])
 
     def test_duplicates_or_missing_timezone_quarantine_the_batch(self):
         dup = pd.concat([_frame(), _frame().head(1)], ignore_index=True)
-        self.assertEqual(evaluate_batch(dup, _counts(), "2024-03", "train", X_COLS).decision, "CUARENTENA")
-        self.assertEqual(evaluate_batch(_frame(), _counts(cuarentena_hora=3), "2024-03", "train", X_COLS).decision,
+        self.assertEqual(evaluate_batch(dup, _counts(), "2024-03", DEV_SPLIT, X_COLS).decision, "CUARENTENA")
+        self.assertEqual(evaluate_batch(_frame(), _counts(cuarentena_hora=3), "2024-03", DEV_SPLIT, X_COLS).decision,
                          "CUARENTENA")
 
     def test_low_coverage_notifies_or_quarantines(self):
-        self.assertEqual(evaluate_batch(_frame(), _counts(con_metar_origen=198), "2024-03", "train", X_COLS).decision,
+        self.assertEqual(evaluate_batch(_frame(), _counts(con_metar_origen=198), "2024-03", DEV_SPLIT, X_COLS).decision,
                          "NOTIFICAR")
-        self.assertEqual(evaluate_batch(_frame(), _counts(con_metar_origen=150), "2024-03", "train", X_COLS).decision,
+        self.assertEqual(evaluate_batch(_frame(), _counts(con_metar_origen=150), "2024-03", DEV_SPLIT, X_COLS).decision,
                          "CUARENTENA")
 
     def test_expected_missing_values_do_not_warn(self):
         frame = _frame()
         frame["temperature_2m_previous_day1_dest"] = np.nan   # destino fuera de los hubs (H5)
         frame["recent_delay_median"] = np.nan                  # ventana vacía (H7)
-        self.assertEqual(evaluate_batch(frame, _counts(), "2024-03", "train", X_COLS).decision, "ACEPTAR")
+        self.assertEqual(evaluate_batch(frame, _counts(), "2024-03", DEV_SPLIT, X_COLS).decision, "ACEPTAR")
         frame["tmpf_metar_origin"] = np.nan
-        self.assertEqual(evaluate_batch(frame, _counts(), "2024-03", "train", X_COLS).decision, "NOTIFICAR")
+        self.assertEqual(evaluate_batch(frame, _counts(), "2024-03", DEV_SPLIT, X_COLS).decision, "NOTIFICAR")
 
     def test_outcome_rules_are_not_applied_to_test(self):
         b = evaluate_batch(_frame(), _counts(), "2025-03", "test", X_COLS)
@@ -63,7 +64,7 @@ class ScorecardTests(unittest.TestCase):
         self.assertIsNone(b.metrics["prevalencia"])
 
     def test_report_and_scorecard(self):
-        batches = [evaluate_batch(_frame(), _counts(), "2024-03", "train", X_COLS),
+        batches = [evaluate_batch(_frame(), _counts(), "2024-03", DEV_SPLIT, X_COLS),
                    evaluate_batch(_frame(), _counts(cuarentena_hora=1), "2025-03", "test", X_COLS)]
         card = scorecard(batches)
         self.assertEqual(set(card["decision"]), {"ACEPTAR", "CUARENTENA"})
@@ -78,8 +79,8 @@ class ScorecardTests(unittest.TestCase):
 
 class FreezeHelpersTests(unittest.TestCase):
     def test_each_month_goes_to_its_split(self):
-        self.assertEqual(split_of("2024-02"), "train")
-        self.assertEqual(split_of("2025-01"), "train")
+        self.assertEqual(split_of("2024-02"), "desarrollo")
+        self.assertEqual(split_of("2025-01"), "desarrollo")
         self.assertEqual(split_of("2025-02"), "test")
         self.assertEqual(split_of("2026-01"), "test")
         self.assertIsNone(split_of("2026-02"))
@@ -97,6 +98,53 @@ class FreezeHelpersTests(unittest.TestCase):
         out = _compact(frame)
         self.assertEqual(out["ArrDelay"].dtype, np.float64)
         self.assertEqual(out["tmpf_metar_origin"].dtype, np.float32)
+
+
+class LoadFrozenTests(unittest.TestCase):
+    """Parquet de juguete: un vuelo por día, con su fecha, en cada mes de los dos conjuntos."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        for conjunto, start, end in (("desarrollo", "2024-02-01", "2025-01-31"), ("test", "2025-02-01", "2026-01-31")):
+            days = pd.date_range(start, end, freq="D")
+            frame = pd.DataFrame({"FlightDate": days, "x": np.arange(len(days), dtype=np.float32)})
+            for month, part in frame.groupby(frame["FlightDate"].dt.strftime("%Y-%m")):
+                part.to_parquet(self.dir / f"{conjunto}_{month}.parquet", index=False)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_reads_a_whole_split_in_month_order(self):
+        dev = load_frozen("desarrollo", splits_dir=self.dir)
+        self.assertEqual(len(dev), 366)   # feb-2024 a ene-2025, con el 29 de febrero
+        self.assertTrue(dev["FlightDate"].is_monotonic_increasing)
+        self.assertEqual(list(load_frozen("test", months=["2025-03"], columns=["x"], splits_dir=self.dir).columns),
+                         ["x"])
+
+    def test_missing_or_foreign_months_fail(self):
+        (self.dir / "desarrollo_2024-07.parquet").unlink()
+        with self.assertRaises(FileNotFoundError):
+            load_frozen("desarrollo", splits_dir=self.dir)
+        with self.assertRaises(ValueError):
+            load_frozen("desarrollo", months=["2025-03"], splits_dir=self.dir)
+        with self.assertRaises(ValueError):
+            load_frozen("train", splits_dir=self.dir)
+
+    def test_fold_matches_the_plan_and_skips_the_gap_day(self):
+        train, val = load_fold("corte_1", columns=["x"], splits_dir=self.dir)
+        self.assertEqual((train["FlightDate"].min(), train["FlightDate"].max()),
+                         (pd.Timestamp("2024-02-01"), pd.Timestamp("2024-03-30")))
+        self.assertEqual((val["FlightDate"].min(), val["FlightDate"].max()),
+                         (pd.Timestamp("2024-04-01"), pd.Timestamp("2024-04-30")))
+        self.assertNotIn(pd.Timestamp("2024-03-31"), set(train["FlightDate"]) | set(val["FlightDate"]))
+
+    def test_test_set_needs_explicit_opening(self):
+        with self.assertRaises(PermissionError):
+            load_fold("final", splits_dir=self.dir)
+        train, test = load_fold("final", abrir_test=True, splits_dir=self.dir)
+        self.assertEqual(train["FlightDate"].max(), pd.Timestamp("2025-01-30"))
+        self.assertEqual((test["FlightDate"].min(), len(test)), (pd.Timestamp("2025-02-01"), 365))
 
 
 if __name__ == "__main__":

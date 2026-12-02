@@ -1,148 +1,148 @@
 mes,conjunto,decision,id,nivel,regla,valor,ok
-2024-02,train,NOTIFICAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-02,train,NOTIFICAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-02,train,NOTIFICAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-02,train,NOTIFICAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-02,train,NOTIFICAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-02,train,NOTIFICAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-02,train,NOTIFICAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-02,train,NOTIFICAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-02,train,NOTIFICAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,anterior,False
-2024-02,train,NOTIFICAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-02,train,NOTIFICAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1733,True
-2024-02,train,NOTIFICAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-03,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-03,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-03,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-03,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-03,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-03,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-03,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-03,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-03,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-03,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-03,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2303,True
-2024-03,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-04,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-04,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-04,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-04,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-04,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-04,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-04,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-04,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-04,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-04,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-04,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2092,True
-2024-04,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-05,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-05,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-05,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-05,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-05,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-05,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-05,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-05,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-05,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-05,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-05,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2877,True
-2024-05,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-06,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-06,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-06,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-06,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-06,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-06,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-06,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-06,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-06,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-06,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-06,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2769,True
-2024-06,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-07,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-07,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-07,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-07,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-07,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-07,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-07,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-07,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-07,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-07,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-07,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.3239,True
-2024-07,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-08,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-08,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-08,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-08,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-08,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-08,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-08,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-08,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-08,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-08,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-08,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2627,True
-2024-08,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-09,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-09,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-09,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-09,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-09,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-09,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-09,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-09,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-09,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-09,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-09,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1688,True
-2024-09,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-10,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-10,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-10,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-10,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-10,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-10,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-10,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-10,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-10,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-10,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-10,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1399,True
-2024-10,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-11,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-11,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-11,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-11,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-11,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-11,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-11,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-11,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-11,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-11,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-11,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1586,True
-2024-11,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2024-12,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2024-12,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-12,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2024-12,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2024-12,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2024-12,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2024-12,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2024-12,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2024-12,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2024-12,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2024-12,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2167,True
-2024-12,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
-2025-01,train,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
-2025-01,train,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-01,train,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
-2025-01,train,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
-2025-01,train,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
-2025-01,train,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
-2025-01,train,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
-2025-01,train,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
-2025-01,train,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
-2025-01,train,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
-2025-01,train,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1958,True
-2025-01,train,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-02,desarrollo,NOTIFICAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-02,desarrollo,NOTIFICAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-02,desarrollo,NOTIFICAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-02,desarrollo,NOTIFICAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-02,desarrollo,NOTIFICAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-02,desarrollo,NOTIFICAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-02,desarrollo,NOTIFICAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-02,desarrollo,NOTIFICAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-02,desarrollo,NOTIFICAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,anterior,False
+2024-02,desarrollo,NOTIFICAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-02,desarrollo,NOTIFICAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1733,True
+2024-02,desarrollo,NOTIFICAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-03,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-03,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-03,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-03,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-03,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-03,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-03,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-03,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-03,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-03,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-03,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2303,True
+2024-03,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-04,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-04,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-04,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-04,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-04,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-04,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-04,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-04,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-04,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-04,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-04,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2092,True
+2024-04,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-05,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-05,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-05,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-05,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-05,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-05,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-05,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-05,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-05,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-05,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-05,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2877,True
+2024-05,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-06,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-06,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-06,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-06,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-06,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-06,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-06,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-06,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-06,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-06,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-06,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2769,True
+2024-06,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-07,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-07,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-07,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-07,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-07,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-07,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-07,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-07,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-07,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-07,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-07,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.3239,True
+2024-07,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-08,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-08,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-08,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-08,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-08,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-08,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-08,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-08,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-08,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-08,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-08,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2627,True
+2024-08,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-09,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-09,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-09,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-09,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-09,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-09,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-09,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-09,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-09,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-09,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-09,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1688,True
+2024-09,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-10,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-10,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-10,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-10,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-10,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-10,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-10,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-10,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-10,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-10,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-10,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1399,True
+2024-10,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-11,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-11,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-11,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-11,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-11,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-11,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-11,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-11,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-11,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-11,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-11,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1586,True
+2024-11,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2024-12,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2024-12,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2024-12,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-12,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2024-12,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2024-12,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2024-12,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2024-12,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2024-12,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2024-12,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-12,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2167,True
+2024-12,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
+2025-01,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
+2025-01,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
+2025-01,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-01,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
+2025-01,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
+2025-01,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
+2025-01,desarrollo,ACEPTAR,W2,WARNING,"METAR en origen para ≥ 99,5 %",1.0,True
+2025-01,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
+2025-01,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
+2025-01,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-01,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1958,True
+2025-01,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2025-02,test,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-02,test,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
 2025-02,test,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True

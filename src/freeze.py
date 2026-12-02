@@ -7,8 +7,10 @@ Uso, desde la raíz:
 
 Mes a mes: construye la tabla con src.dataset (P4–P10, con los meses vecinos),
 la evalúa con src.quality, y si el lote no está en CUARENTENA la escribe en
-{dest}/{train|test}_{AAAA-MM}.parquet. Los meses del año de entrenamiento
-(TRAIN_START a EDA_END) son train; los de TEST_START a TEST_END, test.
+{dest}/{desarrollo|test}_{AAAA-MM}.parquet. Los meses del año de desarrollo
+(TRAIN_START a EDA_END: los cuatro cortes y el entrenamiento final) son
+desarrollo; los de TEST_START a TEST_END, test. Se leen con src.dataset.load_frozen()
+y load_fold().
 Escribe además:
     results/quality_report.md      decisión por lote y las ocho dimensiones
     results/tables/p14_scorecard.csv
@@ -48,12 +50,12 @@ def months_between(start: str, end: str) -> list[str]:
 
 
 def split_of(month: str) -> str | None:
-    """train si el mes cae en el año de entrenamiento, test si en el test; None si en ninguno."""
+    """desarrollo si el mes cae en el año de desarrollo, test si en el test; None si en ninguno."""
     first = pd.Period(month, freq="M").start_time
     if pd.Timestamp(config.TRAIN_START) <= first <= pd.Timestamp(config.EDA_END):
-        return "train"
+        return config.DEV_SPLIT
     if pd.Timestamp(config.TEST_START) <= first <= pd.Timestamp(config.TEST_END):
-        return "test"
+        return config.TEST_SPLIT
     return None
 
 
@@ -137,6 +139,9 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
     dest.mkdir(parents=True, exist_ok=True)
     (informes / "tables").mkdir(parents=True, exist_ok=True)
     started = utc_now()
+    # Al empezar, antes de escribir nada: las salidas que están en git (results/) no
+    # deben contar como cambios del código que las produce.
+    commit, dirty = _git_commit(), _git_dirty()
 
     forecast = reconstruct_rain(load_open_meteo(raiz))
     metar = prepare_metar(load_iem(raiz))
@@ -187,8 +192,8 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
     run_info = {
         "created_utc": started,
         "finished_utc": utc_now(),
-        "git_commit": _git_commit(),
-        "git_cambios_sin_confirmar": _git_dirty(),
+        "git_commit": commit,
+        "git_cambios_sin_confirmar": dirty,
         "raiz": _rel(raiz),
         "data_version": ", ".join(versions) or "sin manifiesto",
         "entradas": [{"ruta": r.ruta_local, "sha256": r.sha256, "bytes": r.bytes} for r in manifest_rows if r.capa == "raw"],

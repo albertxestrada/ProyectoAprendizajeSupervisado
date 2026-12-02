@@ -370,7 +370,11 @@ entre ellas una que comprueba que nada se aprende de validación.
 `python -m src.freeze` construye cada mes con la cadena P4–P10
 ([src/dataset.py](../src/dataset.py), con los meses vecinos), lo evalúa
 ([src/quality.py](../src/quality.py)) y, si no queda en cuarentena, lo escribe en
-`data/processed/splits/{train|test}_AAAA-MM.parquet` (D15).
+`data/processed/splits/{desarrollo|test}_AAAA-MM.parquet` (D15). El año de
+desarrollo no se parte en archivos por corte: `load_fold("corte_k")` lee los
+meses que necesita y los parte con `split_fold()`, sin los días de pausa, y
+`load_frozen()` lee un conjunto entero para `cv_splits()`. El test solo se abre
+con `load_fold("final", abrir_test=True)`.
 
 - **Lote = mes.** Reglas CRITICAL (zona horaria, balance de operados, cancelados
   y desviados, duplicados, cobertura de clima en origen ≥ 95 %) y WARNING
@@ -382,7 +386,7 @@ entre ellas una que comprueba que nada se aprende de validación.
   `results/run_manifest.json` (commit, versión de datos, parámetros, entorno y
   SHA-256 de entradas y salidas).
 
-Resultado con `datos-v2` y los 20 hubs (H18): 24 Parquet (12 de train y 12 de
+Resultado con `datos-v2` y los 20 hubs (H18): 24 Parquet (12 de desarrollo y 12 de
 test, 397 MB) con 6.980.095 vuelos operados; 19 ACEPTAR, 5 NOTIFICAR esperados y
 ninguno en cuarentena. Los Parquet no van en git: cada uno los regenera con el
 comando y los comprueba con el manifiesto (pasos en el [README](../README.md)).

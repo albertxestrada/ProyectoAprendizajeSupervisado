@@ -21,7 +21,9 @@ from pathlib import Path
 
 import pandas as pd
 
-KEY = ["FlightDate", "Reporting_Airline", "Flight_Number_Reporting_Airline", "Origin", "Dest", "CRSDep_utc"]
+from config import DEV_SPLIT
+
+KEY =["FlightDate", "Reporting_Airline", "Flight_Number_Reporting_Airline", "Origin", "Dest", "CRSDep_utc"]
 # Variables cuyo vacío es esperable y no es un problema de calidad: el destino
 # fuera de los hubs (H5), la ventana de retrasos vacía (H7) y el viento de
 # dirección variable, VRB (H10). Todas tienen su indicador.
@@ -78,7 +80,7 @@ def evaluate_batch(frame: pd.DataFrame, counts: dict, month: str, split: str, x_
           ", ".join(f"{c} {v:.1%}" for c, v in unexpected.items()) or "ninguna", unexpected.empty)
 
     prevalence = None
-    if split == "train":
+    if split == DEV_SPLIT:
         operated = frame["binary_delay"].notna()
         prevalence = float(frame.loc[operated, "binary_delay"].astype(float).mean())
         no_cause = counts["sin_etiqueta_multiclase"] / max(counts["operados"], 1)
@@ -112,7 +114,7 @@ def write_report(batches: list[Batch], path: Path, run: dict) -> None:
     vacios = pd.concat([b.metrics["vacios"] * b.metrics["filas"] for b in batches], axis=1).sum(axis=1) / max(total, 1)
     dest_cols = [c for c in vacios.index if c.endswith("_dest")]
     other = vacios.drop(dest_cols).sort_values(ascending=False)
-    train = [b for b in batches if b.split == "train" and b.metrics["prevalencia"] is not None]
+    train = [b for b in batches if b.split == DEV_SPLIT and b.metrics["prevalencia"] is not None]
 
     lote = "\n".join(
         f"| {b.month} | {b.split} | {b.metrics['filas']:,} | **{b.decision}** | "
