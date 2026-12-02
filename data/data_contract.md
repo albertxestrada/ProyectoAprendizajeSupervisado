@@ -1,144 +1,216 @@
-# Data Contract — Anticipando el Caos Aéreo
+# Data Contract — Anticipando el caos aéreo
 
-> Documento de trazabilidad para garantizar reproducibilidad del pipeline de datos.
+Este documento define qué datos usa el proyecto, cuándo están disponibles, cómo se
+identifican y cómo se reproducen. La fuente autoritativa de integridad es
+`data/manifest.csv`; sus rutas son relativas al directorio `data/`.
 
-## Fuentes de Datos
+## 1. Identidad
 
-### 1. BTS On-Time Performance (T_ONTIME_REPORTING)
+| Campo | Valor |
+|---|---|
+| **Proyecto** | Anticipando el caos aéreo mediante Machine Learning |
+| **Unidad de observación** | Un vuelo nacional sin escala, programado en EE. UU. |
+| **Clave propuesta** | `Reporting_Airline`, `Flight_Number_Reporting_Airline`, `FlightDate`, `OriginAirportID` |
+| **Momento de corte** | T−4 h respecto a `CRSDepTime` en UTC |
+| **Periodo disponible** | 2024-02-01 a 2025-12-31 |
+| **Responsable de datos** | Juan Camilo Bolaños Aldana |
+| **Objetivo inmediato** | Preprocesamiento auditable y protección frente a fuga temporal |
+| **Archivo de integridad** | `data/manifest.csv` |
+
+El periodo real disponible comienza en febrero de 2024. La documentación anterior
+que incluía enero de 2024 no corresponde a una extracción presente en el repositorio.
+
+## 2. Propósito
+
+El pasajero decide antes de acudir al aeropuerto si modifica su recogida, conexión
+o agenda. El corte es T−4 h: el modelo no puede usar información conocida
+posteriormente, incluidos tiempos reales, cancelación efectiva, matrícula real,
+tiempos en pista, causas en minutos o datos meteorológicos observados después del corte.
+
+Las variables de destino se construyen separadamente y no pueden regresar a `X`:
+`ArrDelay`, `ArrDelayMinutes`, `ArrDel15`, causas de demora, cancelación y columnas
+operativas reales.
+
+## 3. Esquema
+
+### BTS On-Time Performance
 
 | Campo | Valor |
 |---|---|
 | **Proveedor** | Bureau of Transportation Statistics (BTS) |
-| **URL** | https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoession_VQ=FGJ |
-| **Periodo** | Enero 2024 — Diciembre 2024 |
-| **Granularidad** | 1 archivo CSV por mes |
-| **Registros aprox.** | ~1,490,000 vuelos domesticos |
-| **Fecha de extraccion** | `PENDIENTE — Registrar al descargar` |
-| **Formato** | CSV (separado por coma) |
-| **Encoding** | UTF-8 |
+| **URL** | https://transtats.bts.gov/PREZIP/ |
+| **Archivos** | `raw/bts/on_time_2024_02.csv` a `raw/bts/on_time_2025_12.csv` |
+| **Frecuencia** | Una extracción CSV por mes |
+| **Formato** | CSV separado por comas |
+| **Zona horaria** | Horas locales originales; normalizar a UTC en preprocesamiento |
+| **Fecha/hora de extracción** | Incluidas por cada archivo en `data/manifest.csv` |
+| **Uso previsto** | Vuelo, ruta, horario programado, aerolínea y etiquetas de resultado |
 
-**Campos seleccionados (pre-leakage removal):**
-FlightDate, Reporting_Airline, Origin, Dest, CRSDepTime, CRSArrTime, CRSElapsedTime,
-DepDelay, ArrDelay, AirTime, Distance, CarrierDelay, WeatherDelay, NASDelay,
-SecurityDelay, LateAircraftDelay, Cancelled, CancellationCode, Diverted,
-Marketing_Airline_Network, OriginCityName, DestCityName, OriginState, DestState
+Campos esperados de entrada antes de quitar fuga:
+`FlightDate`, `Reporting_Airline`, `Flight_Number_Reporting_Airline`,
+`Origin`, `OriginAirportID`, `Dest`, `CRSDepTime`, `CRSArrTime`,
+`CRSElapsedTime`, `Distance`, `DepDelay`, `ArrDelay`, `ArrDelayMinutes`,
+`ArrDel15`, `AirTime`, `Cancelled`, `CancellationCode`, `Diverted`,
+`CarrierDelay`, `WeatherDelay`, `NASDelay`, `SecurityDelay`,
+`LateAircraftDelay`, `Tail_Number`.
 
-**Hashes SHA-256:**
+Los tiempos reales, cancelación efectiva, matrícula real, causas y métricas
+posteriores al vuelo son etiquetas o variables prohibidas. Se usan únicamente
+después de construir las etiquetas y antes de eliminar las columnas del dataset
+de modelado.
 
-| Archivo | SHA-256 |
-|---|---|
-| `bts/on_time_2024_01.csv` | `PENDIENTE` |
-| `bts/on_time_2024_02.csv` | `PENDIENTE` |
-| `bts/on_time_2024_03.csv` | `PENDIENTE` |
-| `bts/on_time_2024_04.csv` | `PENDIENTE` |
-| `bts/on_time_2024_05.csv` | `PENDIENTE` |
-| `bts/on_time_2024_06.csv` | `PENDIENTE` |
-| `bts/on_time_2024_07.csv` | `PENDIENTE` |
-| `bts/on_time_2024_08.csv` | `PENDIENTE` |
-| `bts/on_time_2024_09.csv` | `PENDIENTE` |
-| `bts/on_time_2024_10.csv` | `PENDIENTE` |
-| `bts/on_time_2024_11.csv` | `PENDIENTE` |
-| `bts/on_time_2024_12.csv` | `PENDIENTE` |
-
----
-
-### 2. Open-Meteo Previous Runs API (Jet Stream 250 hPa)
+### Open-Meteo Previous Runs
 
 | Campo | Valor |
 |---|---|
-| **Proveedor** | Open-Meteo (open-source weather API) |
-| **API** | Previous Runs API (datos reanálisis) |
-| **Variable** | `wind_speed_250hPa`, `wind_direction_250hPa` |
-| **Nivel de presion** | 250 hPa (~10,000 m / FL340) |
-| **Periodo** | Enero 2024 — Diciembre 2024 |
-| **Granularidad temporal** | Horaria |
-| **Coordenadas** | 20 Core Hubs FAA (ver lista abajo) |
-| **Fecha de extraccion** | `PENDIENTE — Registrar al descargar` |
-| **Formato** | JSON / CSV |
+| **Proveedor** | Open-Meteo |
+| **API** | Previous Runs API |
+| **Endpoint** | `https://previous-runs-api.open-meteo.com/v1/forecast` |
+| **Variables** | 17 de superficie con sufijo `_previous_day1` (lista en `OPEN_METEO_DAY1`, `src/data/sources.py`) y `wind_speed_250hPa` / `wind_direction_250hPa` del mismo día |
+| **Modelo** | `best_match` (sin parámetro `models`) |
+| **Granularidad** | Horaria |
+| **Coordenadas** | Los 20 hubs (`HUB_COORDS`, `src/data/sources.py`) |
+| **Zona horaria** | UTC |
+| **Formato** | CSV, un archivo por hub: `raw/open_meteo/open_meteo_{IATA}_2024-02_2026-01.csv` |
+| **Fecha/hora de extracción** | Incluidas en `data/manifest.csv` |
 
-**Estadisticas esperadas (jet stream):**
-- Media: ~57 kt
-- Picos: hasta ~213 kt
-- Componente headwind/tailwind significativa para AirTime
+La fuente se denomina **pronóstico archivado**. `Previous Runs` conserva ejecuciones
+pasadas del pronóstico: no debe describirse como reanálisis ni como observación
+meteorológica posterior al vuelo.
 
-**Hashes SHA-256:**
+**Qué corrida se usa y con qué antelación (P8).** Según la documentación de
+Open-Meteo, `_previous_day1` es «el valor predicho 24 horas antes de la hora
+válida» (`FORECAST_LEAD_H = 24` en `config.py`). `join_forecast()` cruza el origen a
+la hora de salida programada y el destino a la hora de llegada programada,
+redondeadas a la hora más cercana. Las dos son posteriores a T_corte = salida − 4 h,
+así que la corrida usada se emitió al menos 24 − 4 − 0,5 = 19,5 h antes del corte
+(la función falla si `FORECAST_LEAD_H` no supera al horizonte). La auditoría
+`python -m auditorias.audit_p8` lo comprueba vuelo a vuelo (`results/p8_audit.md`).
 
-| Archivo | SHA-256 |
-|---|---|
-| `open_meteo/wind_250hPa_2024.csv` | `PENDIENTE` |
+- Variables instantáneas a la hora indicada; `precipitation`, `rain`, `showers` y
+  `snowfall` son la suma de la hora anterior; `wind_gusts_10m`, el máximo de la hora anterior.
+- `rain_previous_day1` está vacía hasta el 6-dic-2024 (H1). `reconstruct_rain()` la
+  rellena con `precipitation − showers − snowfall × 10/7` y marca esas horas en
+  `rain_reconstructed`.
+- El viento a 250 hPa no existe con `_previous_day1`; el del mismo día puede ser
+  posterior a T_corte. Queda **excluido del cruce** hasta que se cierre D4
+  (quitarlo o pedir corridas concretas a *Single Runs*).
+- Destino fuera de los 20 hubs: sin pronóstico (NaN), no se borra la fila (H5).
 
----
-
-### 3. IEM ASOS/METAR (Ceiling & Visibility)
+### IEM ASOS/METAR
 
 | Campo | Valor |
 |---|---|
 | **Proveedor** | Iowa Environmental Mesonet (IEM) |
-| **URL** | https://mesonet.agron.iastate.edu/request/download.phtml |
-| **Estaciones** | ASOS/METAR en 20 Core Hubs FAA |
-| **Variables** | `skyc1` (ceiling), `vsby` (visibility en millas) |
-| **Periodo** | Enero 2024 — Diciembre 2024 |
-| **Granularidad temporal** | Observaciones (~cada 20-60 min) |
-| **Fecha de extraccion** | `PENDIENTE — Registrar al descargar` |
-| **Formato** | CSV |
-| **Sentinels** | "M" = Missing → NaN |
+| **Endpoint** | `https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py` |
+| **Estaciones** | 20 aeropuertos Core Hub FAA |
+| **Variables** | Los 28 campos de `asos.py` (`IEM_VARIABLES`, `src/data/sources.py`); `report_type` 3 y 4 (METAR rutinario y SPECI, D3) |
+| **Granularidad** | Un METAR por hora (mediana y P99 de 60 min entre reportes), más los SPECI |
+| **Zona horaria** | UTC |
+| **Formato** | CSV, un archivo por hub: `raw/iem/iem_{IATA}_2024-02_2026-01.csv` |
+| **Centinelas** | `M` es ausente (NA); la traza `T` vale 0,0001 (D3). En `gust`, `wxcodes` y `skyl*`, `M` suele significar «no ocurrió» (H2) |
+| **Fecha/hora de extracción** | Incluida en `data/manifest.csv` |
 
-**Hashes SHA-256:**
+**Qué observación se usa (P9).** `join_metar()` toma, en origen y en destino, el último
+reporte **estrictamente anterior** a T_corte (no el de la hora de llegada), como mucho
+4 h antes (`METAR_TOLERANCE_H`), y falla si alguno usado no lo es. Variables (D11):
+`tmpf`, `dwpf`, `relh`, `sknt`, `drct`, `alti` (no `mslp`, H3), `vsby` (recortada a 10
+millas) y `p01i`, cada una con su indicador `_was_missing`; además `gust` (sin racha
+informada, el viento sostenido), `ceiling_ft` (capa más baja BKN/OVC/VV; sin ella,
+30.000 ft), `sky_cover` (ordinal CLR…VV), cinco indicadores de fenómenos sacados de
+`wxcodes` y `metar_age_min`.
 
-| Archivo | SHA-256 |
+### Referencia de aeropuertos
+
+`data/reference/airports.csv` (versionada en git): IATA, ICAO, zona horaria IANA,
+latitud, longitud, tamaño FAA, estado y ciudad de los 356 aeropuertos de BTS. La
+genera `python -m src.data.reference`. ICAO y coordenadas vienen de OurAirports
+(dominio público); el tamaño FAA aplica los umbrales de 49 U.S.C. § 47102 a la cuota
+de salidas en BTS de feb-2024 a ene-2025 (D12). Es la única fuente de coordenadas y
+zonas horarias del código (B3).
+
+## 4. Calidad
+
+- Los hashes SHA-256 se calculan con `src/utils.file_sha256()`.
+- Los tamaños y hashes de los 26 archivos inventariados coinciden con el manifiesto.
+- Se debe comprobar la existencia de archivos antes de concatenar BTS, IEM u Open-Meteo.
+- Los vuelos cancelados se mantienen temporalmente para calcular retrasos recientes
+  y se excluyen después de la construcción de las etiquetas.
+- Los CSV meteorológicos pueden contener distintos esquemas de columnas; las cargas
+  deben normalizar nombres y tipos de forma explícita.
+- El valor `M` de IEM se trata como dato ausente, no como cadena.
+- Toda hora fuente debe conservarse junto con su hora UTC normalizada.
+- Las muestras sin zona horaria válida quedan sujetas a cuarentena hasta P4.
+
+## 5. Servicio
+
+- El repositorio entrega los datos crudos en `data/raw/` para reproducir el
+  preprocesamiento local.
+- `python -m src.data capture` reproduce la descarga de las tres fuentes (BTS por
+  `PREZIP`, Open-Meteo e IEM) y escribe el manifiesto; `python -m src.data mount`
+  trae la publicación `datos-vN`. La carga es `src/data/load.py` (D9).
+- Cada ejecución que use datos crudos debe registrar:
+  - versión o commit del código;
+  - rutas de entrada;
+  - parámetros de partición;
+  - tamaño y SHA-256;
+  - fecha UTC de ejecución;
+  - outputs generados.
+- Las variables modelables se validan frente a la lista blanca `FEATURES_ALLOWED`
+  de `config.py`. `FEATURE_AVAILABILITY` da el momento de disponibilidad de cada
+  una, y los nombres siguen la convención de D10 (`docs/DECISIONES.md`).
+- `FEATURES_ALLOWED` sustituye la exclusión por listas negras de fuga. Un DataFrame
+  de características pasa la comprobación `validate_features()` (`src/data/load.py`)
+  antes de modelar.
+
+## 6. Evolución
+
+- Una nueva fuente o archivo debe actualizar `data/manifest.csv` y este contrato.
+- Si cambia el periodo, la población o el momento de corte, se debe versionar el
+  contrato y conservar el manifiesto anterior.
+- Los cambios de esquema requieren un diagnóstico de compatibilidad y una prueba
+  en P2-P4.
+- Los datos crudos no se sobrescriben: una extracción nueva recibe otra copia,
+  una fila nueva en el manifiesto y una fecha UTC registrada.
+- Los periodos meteorológicos e históricos deben ampliar o cambiar solo cuando su
+  disponibilidad respete T−4 h.
+
+## Política de acceso y términos de uso
+
+Los datos proceden de proveedores públicos. Antes de redistribuirlos fuera del
+entorno académico, se deben revisar las condiciones vigentes de BTS, Open-Meteo
+e IEM. Este contrato registra sus endpoints, pero no constituye una licencia
+explícita del proveedor.
+
+## 20 Core Hubs actuales
+
+| IATA | Zona IANA |
 |---|---|
-| `iem/asos_metar_2024.csv` | `PENDIENTE` |
+| ATL | America/New_York |
+| DFW | America/Chicago |
+| DEN | America/Denver |
+| ORD | America/Chicago |
+| LAX | America/Los_Angeles |
+| CLT | America/New_York |
+| MCO | America/New_York |
+| LAS | America/Los_Angeles |
+| PHX | America/Phoenix |
+| MIA | America/New_York |
+| SEA | America/Los_Angeles |
+| IAH | America/Chicago |
+| JFK | America/New_York |
+| EWR | America/New_York |
+| SFO | America/Los_Angeles |
+| MSP | America/Chicago |
+| BOS | America/New_York |
+| DTW | America/New_York |
+| FLL | America/New_York |
+| PHL | America/New_York |
 
----
+## Cierre P1
 
-## 20 Core Hubs FAA
-
-| # | IATA | Nombre | Timezone (IANA) |
-|---|---|---|---|
-| 1 | ATL | Atlanta Hartsfield-Jackson | America/New_York |
-| 2 | DFW | Dallas/Fort Worth | America/Chicago |
-| 3 | DEN | Denver International | America/Denver |
-| 4 | ORD | Chicago O'Hare | America/Chicago |
-| 5 | LAX | Los Angeles International | America/Los_Angeles |
-| 6 | CLT | Charlotte Douglas | America/New_York |
-| 7 | MCO | Orlando International | America/New_York |
-| 8 | LAS | Las Vegas McCarran | America/Los_Angeles |
-| 9 | PHX | Phoenix Sky Harbor | America/Phoenix |
-| 10 | MIA | Miami International | America/New_York |
-| 11 | SEA | Seattle-Tacoma | America/Los_Angeles |
-| 12 | IAH | Houston Bush | America/Chicago |
-| 13 | JFK | New York JFK | America/New_York |
-| 14 | EWR | Newark Liberty | America/New_York |
-| 15 | SFO | San Francisco International | America/Los_Angeles |
-| 16 | MSP | Minneapolis-St. Paul | America/Chicago |
-| 17 | BOS | Boston Logan | America/New_York |
-| 18 | DTW | Detroit Metropolitan | America/New_York |
-| 19 | FLL | Fort Lauderdale-Hollywood | America/New_York |
-| 20 | PHL | Philadelphia International | America/New_York |
-
----
-
-## Reglas de Reproducibilidad
-
-1. **RANDOM_STATE = 42** en todo el pipeline
-2. **Split temporal** (sin shuffle): Train ene-ago, Val sep-oct, Test nov-dic 2024
-3. Los hashes SHA-256 se calculan con `src/utils.py::file_sha256()` al momento de descarga
-4. Registrar fecha exacta de cada descarga en este documento
-5. Las 22 columnas de leakage se eliminan ANTES de cualquier modelado (ver `config.py::LEAKAGE_COLUMNS`)
-
----
-
-## Instrucciones para Registrar Hashes
-
-```python
-from src.utils import file_sha256
-
-# Ejemplo: registrar hash de un archivo BTS
-hash_val = file_sha256("data/raw/bts/on_time_2024_01.csv")
-print(f"SHA-256: {hash_val}")
-# Copiar el hash a la tabla correspondiente en este documento
-```
-
----
-
-*Ultima actualizacion: PENDIENTE*
+- Estado: completado.
+- Evidencia: todas las rutas y hashes del manifiesto se verificaron contra
+  `data/raw/` el 2026-11-27.
+- Pendiente deliberado para P2-P6: lista blanca, correcciones de carga,
+  UTC por aeropuerto, etiquetas y ventana temporal.

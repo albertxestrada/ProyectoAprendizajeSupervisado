@@ -1,0 +1,234 @@
+"""
+Congelación de los datos preparados (P14, D15).
+
+Uso, desde la raíz:
+    python -m src.freeze                                   # los 24 meses, a data/processed/splits/
+    python -m src.freeze --start 2024-03 --end 2024-03 --dest <carpeta> --informes <carpeta>   # prueba
+
+Mes a mes: construye la tabla con src.dataset (P4–P10, con los meses vecinos),
+la evalúa con src.quality, y si el lote no está en CUARENTENA la escribe en
+{dest}/{desarrollo|test}_{AAAA-MM}.parquet. Los meses del año de desarrollo
+(TRAIN_START a EDA_END: los cuatro cortes y el entrenamiento final) son
+desarrollo; los de TEST_START a TEST_END, test. Se leen con src.dataset.load_frozen()
+y load_fold().
+Escribe además:
+    results/quality_report.md      decisión por lote y las ocho dimensiones
+    results/tables/p14_scorecard.csv
+    results/decision_log.csv       cuántas filas quita cada paso y por qué
+    results/run_manifest.json      versión de datos, commit, parámetros, entradas y salidas con SHA-256
+Desde ese momento, nadie toca los datos sin una fila nueva en el registro.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import logging
+import platform
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+import config
+from src.data.load import load_iem, load_open_meteo
+from src.data.manifest import read_manifest
+from src.dataset import build_month, load_month
+from src.preprocessing import prepare_metar, reconstruct_rain
+from src.quality import evaluate_batch, scorecard, utc_now, write_report
+
+log = logging.getLogger(__name__)
+
+
+def months_between(start: str, end: str) -> list[str]:
+    return [str(p) for p in pd.period_range(start[:7], end[:7], freq="M")]
+
+
+def split_of(month: str) -> str | None:
+    """desarrollo si el mes cae en el año de desarrollo, test si en el test; None si en ninguno."""
+    first = pd.Period(month, freq="M").start_time
+    if pd.Timestamp(config.TRAIN_START) <= first <= pd.Timestamp(config.EDA_END):
+        return config.DEV_SPLIT
+    if pd.Timestamp(config.TEST_START) <= first <= pd.Timestamp(config.TEST_END):
+        return config.TEST_SPLIT
+    return None
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _git_commit() -> str | None:
+    """Commit actual. Lee .git directamente, así no hace falta git en el PATH."""
+    try:
+        out = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True, cwd=ROOT)
+        return out.stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    git = ROOT / ".git"
+    try:
+        head = (git / "HEAD").read_text(encoding="utf-8").strip()
+        if not head.startswith("ref:"):
+            return head
+        ref = head.split(" ", 1)[1]
+        if (git / ref).exists():
+            return (git / ref).read_text(encoding="utf-8").strip()
+        for line in (git / "packed-refs").read_text(encoding="utf-8").splitlines():
+            if line.endswith(" " + ref):
+                return line.split(" ", 1)[0]
+    except OSError:
+        return None
+    return None
+
+
+def _git_dirty() -> bool | None:
+    """True si hay cambios sin confirmar: entonces el commit no basta para reproducir la ejecución."""
+    try:
+        out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True,
+                             text=True, check=True, cwd=ROOT)
+        return bool(out.stdout.strip())
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def _rel(path) -> str:
+    """Ruta relativa a la raíz del proyecto si está dentro; si no, tal cual."""
+    p = Path(path).resolve()
+    try:
+        return p.relative_to(ROOT).as_posix()
+    except ValueError:
+        return p.as_posix()
+
+
+def _compact(frame: pd.DataFrame) -> pd.DataFrame:
+    """float64 -> float32 en las variables: la mitad de disco y de memoria al leer."""
+    out = frame.copy()
+    floats = out.select_dtypes("float64").columns.difference(["ArrDelay"])
+    out[floats] = out[floats].astype(np.float32)
+    return out
+
+
+def _decision_rows(month: str, c: dict, decision: str) -> list[dict]:
+    fuera_hubs = c["bts_leidos"] - c["cuarentena_hora"] - c["vuelos_hub"]
+    rows = [
+        ("cuarentena horaria", c["cuarentena_hora"], "sin zona horaria para la hora UTC (P4)"),
+        ("población", fuera_hubs, "el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7"),
+        ("cancelados", c["cancelados"], "sin llegada: fuera de clasificación y regresión (P5)"),
+        ("desviados", c["desviados"], "no llegan a su destino (P5)"),
+    ]
+    if decision == "CUARENTENA":
+        rows.append(("lote", c["operados"], "el lote falla una regla CRITICAL y no se congela (P14)"))
+    return [{"mes": month, "paso": p, "filas_quitadas": int(n), "motivo": m} for p, n, m in rows]
+
+
+def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path = config.DATA_DIR,
+        dest: Path = config.SPLITS_DIR, informes: Path = config.RESULTS_DIR) -> dict:
+    dest, informes = Path(dest), Path(informes)
+    dest.mkdir(parents=True, exist_ok=True)
+    (informes / "tables").mkdir(parents=True, exist_ok=True)
+    started = utc_now()
+    # Al empezar, antes de escribir nada: las salidas que están en git (results/) no
+    # deben contar como cambios del código que las produce.
+    commit, dirty = _git_commit(), _git_dirty()
+
+    forecast = reconstruct_rain(load_open_meteo(raiz))
+    metar = prepare_metar(load_iem(raiz))
+    available = months_between(config.DATA_START, config.DATA_END)
+    wanted = [m for m in months_between(start, end) if split_of(m)]
+
+    loaded: dict[str, tuple[pd.DataFrame, dict]] = {}
+
+    def get(month):
+        if month not in available:
+            return None
+        if month not in loaded:
+            loaded[month] = load_month(month, raiz)
+        return loaded[month]
+
+    batches, outputs, decisions = [], [], []
+    for month in wanted:
+        log.info("P14 %s", month)
+        current, load_counts = get(month)
+        prev_month = str(pd.Period(month, freq="M") - 1)
+        next_month = str(pd.Period(month, freq="M") + 1)
+        previous, following = get(prev_month), get(next_month)
+        frame, counts = build_month(current, previous and previous[0], following and following[0], forecast, metar)
+        counts = {**load_counts, **counts}
+        x_cols = [c for c in config.FEATURE_AVAILABILITY]
+        batch = evaluate_batch(frame, counts, month, split_of(month), x_cols)
+        batches.append(batch)
+        decisions += _decision_rows(month, counts, batch.decision)
+        if batch.decision != "CUARENTENA":
+            path = dest / f"{batch.split}_{month}.parquet"
+            _compact(frame).to_parquet(path, index=False)
+            outputs.append({"archivo": _rel(path), "mes": month, "conjunto": batch.split, "filas": len(frame),
+                            "columnas": frame.shape[1], "decision": batch.decision, "sha256": sha256(path)})
+        for old in [m for m in loaded if m < prev_month]:
+            del loaded[old]
+
+    card_path = informes / "tables" / "p14_scorecard.csv"
+    scorecard(batches).to_csv(card_path, index=False)
+    log_path = informes / "decision_log.csv"
+    with open(log_path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["mes", "paso", "filas_quitadas", "motivo"])
+        w.writeheader()
+        w.writerows(decisions)
+
+    manifest_rows = read_manifest(Path(raiz) / "manifest.csv") if (Path(raiz) / "manifest.csv").exists() else []
+    versions = sorted({r.version for r in manifest_rows})
+    import sklearn  # noqa: PLC0415
+    run_info = {
+        "created_utc": started,
+        "finished_utc": utc_now(),
+        "git_commit": commit,
+        "git_cambios_sin_confirmar": dirty,
+        "raiz": _rel(raiz),
+        "data_version": ", ".join(versions) or "sin manifiesto",
+        "entradas": [{"ruta": r.ruta_local, "sha256": r.sha256, "bytes": r.bytes} for r in manifest_rows if r.capa == "raw"],
+        "parametros": {k: getattr(config, k) for k in (
+            "DATA_START", "DATA_END", "TRAIN_START", "VALIDATION_MONTHS", "SPLIT_GAP_DAYS", "FINAL_TRAIN_END",
+            "TEST_START", "TEST_END", "PREDICTION_HORIZON_H", "RECENT_DELAY_WINDOW_H", "FORECAST_LEAD_H",
+            "METAR_TOLERANCE_H", "RARE_CATEGORY_MIN_FREQ")},
+        "variables_x": list(config.FEATURE_AVAILABILITY),
+        "entorno": {"python": platform.python_version(), "pandas": pd.__version__, "numpy": np.__version__,
+                    "scikit-learn": sklearn.__version__},
+        "salidas": outputs,
+        "scorecard": _rel(card_path),
+        "decision_log": _rel(log_path),
+        "manifest": _rel(informes / "run_manifest.json"),
+    }
+    (informes / "run_manifest.json").write_text(json.dumps(run_info, indent=2, ensure_ascii=False, default=str),
+                                               encoding="utf-8")
+    write_report(batches, informes / "quality_report.md", run_info)
+    return {"lotes": batches, "salidas": outputs, "manifest": run_info}
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Congela los datos preparados (P14)")
+    parser.add_argument("--start", default=config.DATA_START)
+    parser.add_argument("--end", default=config.DATA_END)
+    parser.add_argument("--raiz", type=Path, default=config.DATA_DIR)
+    parser.add_argument("--dest", type=Path, default=config.SPLITS_DIR)
+    parser.add_argument("--informes", type=Path, default=config.RESULTS_DIR)
+    args = parser.parse_args(argv)
+    result = run(args.start, args.end, args.raiz, args.dest, args.informes)
+    for b in result["lotes"]:
+        print(f"{b.month} {b.split:5s} {b.metrics['filas']:>9,} {b.decision}")
+    return 1 if any(b.decision == "CUARENTENA" for b in result["lotes"]) else 0
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    raise SystemExit(main())

@@ -1,0 +1,138 @@
+# Estado del proyecto
+
+Qué está hecho y qué falta en cada tarea. El [plan](PLAN.md) dice qué hacer, quién y por qué; este archivo dice solo hasta dónde se ha llegado.
+
+**Última revisión:** 1-dic-2026, cotejo de `camilo_branch` en `b541e73`, que contiene `main` en `275391e`. Lo nuevo de B3, B4, B7, P2–P14 está **solo en esa rama**: por eso sigue en ◐ hasta llegar a `main`.
+
+**Pruebas de esta revisión:** con el entorno fijado (B5), archivo por archivo. Pasan las 193: 9 de la lista blanca en `tests/test_features.py` y 13 de los cargadores en `tests/data/test_load.py`. Mientras falte B2, `python -m unittest` sin argumentos corre cero pruebas; se corren así:
+
+```bash
+for f in tests/test_*.py tests/data/test_*.py; do python -m unittest "$f"; done
+```
+
+> **Dónde estamos.** `camilo_branch` trae funciones, pruebas y auditorías sobre datos reales para etiquetas, horas UTC, retrasos recientes, congestión programada, pronóstico archivado y clima observado (P4–P9). P2 quedó corregido: `FEATURES_ALLOWED` contiene la lista blanca utilizable y `LEAKAGE_COLUMNS` conserva el inventario crudo. Descarga y carga van solo por `src/data/` (D9). El contrato de datos está al día en Open-Meteo, pero no en el resto, y no hay flujo completo en notebook.
+>
+> **Qué bloquea.** Ya nada en el código. `95d13aa` había deshecho en la rama el arreglo `ca4814b` (descarga y nombres de columnas del clima), pero los dos archivos que tocaba, `data/raw/download_data.py` y `src/data_loading.py`, se retiraron: la única vía es `src/data/` (P8). Las 195 pruebas pasan archivo por archivo.
+>
+> **Qué va primero.** Los datos congelados de `datos-v2` ya están publicados (P14): con el manifiesto de `camilo_branch`, `python -m src.data mount curated` los baja. Fusionar la rama (B9) para que Alberto y Dylan los tengan desde `main`. Después, el notebook 03 que recorre la preparación. Ampliar la captura de clima (`datos-v3`) queda para más adelante.
+
+---
+
+## Cómo se lee y cómo se actualiza
+
+| Marca | Significado |
+|---|---|
+| ● Hecho | Está en `main` y cumple el «hecho cuando» de su ficha en el plan. |
+| ◐ Parcial | Existe código, pero le falta algo para cumplir el «hecho cuando». |
+| ○ Pendiente | No existe todavía. |
+
+- Quien avanza o cierra una tarea cambia su fila **en el mismo PR**. Un PR que cierra una tarea sin tocar su fila no está terminado.
+- Una tarea terminada en una rama sigue en ◐ hasta llegar a `main`, y «Qué falta» lo dice.
+- Cuando un hallazgo se resuelve, su fila sale de la tabla de hallazgos.
+- Los estados se escriben solo aquí. El plan y el README no los repiten, para que nunca se contradigan.
+
+---
+
+## Tareas
+
+Cada ID enlaza con su ficha en el plan.
+
+### Base del repositorio
+
+| ID | Tarea | Responsable | Estado | Qué falta |
+|---|---|---|---|---|
+| [B1](PLAN.md#b1--gitignore-correcto) | `.gitignore` correcto y fuera los `.DS_Store` | Emilio | ◐ | Patrones corregidos y los tres `.DS_Store` fuera del índice (`f96bfe4`). Falta comprobarlo tras correr un notebook; `emilio_branch` trae otro `.gitignore` y hay que quedarse con uno |
+| [B2](PLAN.md#b2--importar-sin-syspath) | Importar sin `sys.path` y descubrir las pruebas | Alberto | ○ | `sys.path.append` en once `.py` (siete en `src/data`) y en el notebook 04 de la rama de Alberto. Falta `tests/__init__.py`: sin él, `python -m unittest` corre cero pruebas y `discover -s tests` falla |
+| [B3](PLAN.md#b3--una-sola-fuente-de-aeropuertos) | Una sola fuente de aeropuertos | Camilo | ◐ | Cumple el «hecho cuando» en `camilo_branch`. `data/reference/airports.csv` tiene ICAO, zona, coordenadas y tamaño FAA para los 356 aeropuertos, y la genera `python -m src.data.reference` desde OurAirports (dominio público) y las salidas de BTS (D12). `HUB_COORDS` (captura) y las coordenadas de `feature_engineering.py` se leen de la tabla, y los 20 hubs conservan las de `datos-v2`: las 20 consultas de Open-Meteo siguen idénticas al manifiesto. `IATA_TO_ICAO` ya no existe. Queda `CORE_HUBS` en `config.py`, como lista de población (D5). Siete pruebas en `tests/data/test_reference.py`. Falta: fusionar a `main` |
+| [B4](PLAN.md#b4--constantes-en-configpy) | Constantes en `config.py` | Camilo | ◐ | Cumple el «hecho cuando» en `camilo_branch`: el horizonte (`PREDICTION_HORIZON_H`), la ventana de P6, la antelación de P8, la tolerancia de P9 y las fechas de P12 (`TRAIN_START`, `VALIDATION_MONTHS`, `SPLIT_GAP_DAYS`, `FINAL_TRAIN_END`, `TEST_START`, `TEST_END`) están en `config.py`; cambiar el corte de 4 a 3 horas es una línea. Falta: fusionar a `main` |
+| [B5](PLAN.md#b5--entorno-fijado) | Entorno fijado | Dylan | ◐ | Python 3.12, `uv.lock` y `requirements.txt`. Falta probarlo con el notebook 03 cuando exista |
+| [B6](PLAN.md#b6--descarga-que-falla-en-voz-alta) | Descarga que falla en voz alta | Camilo | ◐ | `python -m src.data capture` valida cada archivo, termina con error si algo falla y nombra el clima por su periodo real. La captura sustituye al script: en `camilo_branch` se retiró `data/raw/download_data.py`, que tragaba errores y había perdido el arreglo `ca4814b`. Falta fusionar a `main` |
+| [B7](PLAN.md#b7--pruebas-separadas) | Pruebas separadas por tipo | Dylan | ◐ | Las pruebas unitarias usan datos construidos a mano, un archivo por tarea (`tests/test_pX_*.py`, `tests/data/`). La de partición, `tests/test_p12_partition.py`, lee las fechas de `config.py`. El signo del viento de cara tiene prueba (`tests/test_p8_forecast.py`). Las auditorías sobre datos reales viven aparte, en `auditorias/`. Falta lo que depende de B2: que `python -m unittest` las encuentre en un clon sin datos |
+| [B8](PLAN.md#b8--datos-compartidos) | Datos compartidos y verificables | Emilio | ● | Manifiesto, `python -m src.data mount` y `check`, y las publicaciones [`datos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v1) y [`datos-v2`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/datos-v2). `datos-v1`, probado en una carpeta vacía el 28-nov: 63 de 63. `datos-v2`, `check` sobre la captura el 29-nov: 64 de 64. `mount` de `datos-v2` sobre la carpeta de `datos-v1`: 23 verificados, 41 descargados y `check` completo. Los 40 sobrantes de v1 se borraron a mano; desde `cc62b35`, `mount` borra solo lo que la versión no trae |
+| [B9](PLAN.md#b9--fusionar-ramas) | Fusionar ramas pendientes | Alberto · Emilio | ○ | `camilo_branch` está al día con `main` y pasan sus 193 pruebas: lista para fusionar. `emilio_branch` y `feature/clasificacion-alberto`, sin cambios |
+
+### Preprocesamiento
+
+| ID | Tarea | Responsable | Estado | Qué falta |
+|---|---|---|---|---|
+| [P1](PLAN.md#p1--contrato-de-datos-y-trazabilidad) | Contrato de datos y trazabilidad | Emilio | ◐ | Existe `data/data_contract.md` con los seis bloques, pero está desactualizado: dice 26 archivos y fin en dic-2025, y usa los nombres de clima antiguos (`_2024`). `datos-v2` publica 64 archivos y llega a ene-2026. Tampoco coinciden las variables Open-Meteo/IEM ni las reglas de calidad con los cargadores. Revisar también términos y hashes del manifiesto |
+| [P2](PLAN.md#p2--lista-blanca-de-variables) | Lista blanca de variables | Camilo | ● | `FEATURES_ALLOWED` lista las 109 variables de X tal como salen del flujo (57 hasta P8, 50 de P9 y 2 de tamaño FAA de P10), cada una con su disponibilidad en `FEATURE_AVAILABILITY`, y sigue la convención de nombres de D10. `LEAKAGE_COLUMNS` conserva el inventario crudo, y `BTS_PRE_CUTOFF_COLUMNS` las columnas crudas que usa `load_bts(drop_leakage=True)`. `select_features()` saca X y `validate_features()` rechaza lo que no está en la lista. Nueve pruebas en `tests/test_features.py`; con mar-2025 real, X de 298.965 × 57 antes de P9. En `camilo_branch` |
+| [P3](PLAN.md#p3--arreglos-de-carga-y-transformación) | Arreglos de carga y transformación | Camilo | ◐ | Hay pruebas de 2400, etiquetas, partición y rumbo. `load_bts(months=…)` filtra sin año. `prediction_time_utc`, `pred_datetime_utc` y `T_corte_utc` son la misma hora con tres nombres. Hay una sola vía de carga, `src/data/load.py`: `src/data_loading.py` se retiró, y `validate_features()` vive ahora en `src/data/load.py`. Falta el notebook 03 ejecutado de principio a fin |
+| [P4](PLAN.md#p4--horas-en-utc-para-todos-los-aeropuertos) | Horas UTC de todos los aeropuertos | Camilo | ◐ | Cumple el «hecho cuando» en `camilo_branch`: `python -m auditorias.audit_p4_p5` sobre 13,5 M de vuelos da 0 sin zona, y la muestra de 20 vuelos coincide con una segunda conversión y con `CRSElapsedTime` (H6 en `DECISIONES.md`). Solo quedan `campo_raw` / `campo_utc` y `T_corte_utc`; la regla del cambio de hora está en D7. Falta: fusionar a `main`; que una persona firme la muestra (`revisado_por` en `results/tables/p4_utc_sample_20.csv`); repetir la auditoría con ene-2026, que no estaba en la copia local |
+| [P5](PLAN.md#p5--etiquetas) | Etiquetas | Camilo | ◐ | Cumple el «hecho cuando» en `camilo_branch`: binaria `ArrDelay >= 15` (NA sin llegada), causa con desempate fijo y `SecurityDelay`, cuarentena con motivo y `label_audit` que exige que la suma cuadre con los operados. Sobre los datos reales cuadra (13.354.607 operados), no hay código D entre operados y la tabla de frecuencias está en `results/tables/p5_label_frequencies.csv` (H6). Falta: fusionar a `main`; repetir con ene-2026; copiar la tabla a la memoria (E1) |
+| [P6](PLAN.md#p6--ventana-de-retrasos-recientes) | Ventana de retrasos recientes | Camilo | ◐ | Cumple el «hecho cuando» en `camilo_branch`. `recent_delays()` toma las llegadas de la misma aerolínea al **origen** del vuelo en [T_corte − 2 h, T_corte). La llegada real se reconstruye como `CRSArr_utc + ArrDelay`; si no había ocurrido en el corte (o el vuelo está cancelado o desviado), cuenta el retraso acumulado. Acepta `arrivals=` para usar todos los orígenes y la cola del mes anterior. Sin vuelos en la ventana devuelve NaN. Una prueba confirma que alterar cualquier dato posterior al corte no cambia nada. `python -m auditorias.audit_p6` lo mide sobre 6,8 M de vuelos de hubs (H7). Falta: fusionar a `main`; llamarlo así en el notebook 03; imputar los NaN dentro del `Pipeline`: ya lo hace P13 con la mediana de train, y `recent_flight_count` = 0 queda como indicador |
+| [P7](PLAN.md#p7--congestión-programada) | Congestión programada | Camilo | ◐ | Cumple el «hecho cuando» en `camilo_branch`. `add_scheduled_congestion(df, schedule=)` cuenta salidas y llegadas en el origen a la hora de salida y en el destino a la hora de llegada (antes mezclaba las horas). El horario es el dataset sin filtrar: cancelados, `hubs=None` y bordes de los meses vecinos. La aserción lanza `ValueError` si un vuelo objetivo no se cuenta a sí mismo, y ocho pruebas fijan el caso. `python -m auditorias.audit_p7` la pasa en los 23 meses: quitar cancelados antes cambiaría el 33 % de los vuelos (H8). El proxy diario `add_hub_congestion()` se retiró. Falta: fusionar a `main`; llamarla así en el notebook 03; repetir con ene-2026 |
+| [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo) | Clima: pronóstico archivado | Emilio | ◐ | Cumple el «hecho cuando» en `camilo_branch`. El contrato dice qué corrida se usa (`_previous_day1`, predicha 24 h antes de la hora válida) y su antelación sobre T_corte. Cuatro pruebas fijan el signo del viento de cara (B7). `join_forecast()` cruza el origen a la hora de salida y el destino a la de llegada, y anula un lado si su corrida es posterior al corte. `reconstruct_rain()` rellena el hueco de H1. `download_data.py` y `src/data_loading.py` se retiraron: la descarga y la carga van solo por `src/data/`. `python -m auditorias.audit_p8` sobre `data/_publicacion`: 0 pronósticos usados tras el corte y 99,97 % con origen (H9). Falta: decidir el viento a 250 hPa (D4, Emilio), que no se cruza; fusionar a `main`; llamarlo en el notebook 03 |
+| [P9](PLAN.md#p9--clima-observado-iem-asosmetar) | Clima observado | Emilio | ◐ | Cumple el «hecho cuando» en `camilo_branch`. `prepare_metar()` saca de cada reporte las variables de D11: ocho continuas, `gust`, `ceiling_ft` (capa más baja BKN/OVC/VV), `sky_cover` ordinal y cinco indicadores de `wxcodes`. `join_metar()` toma, en origen y en destino, el último reporte estrictamente anterior a T_corte, como mucho 4 h antes, con indicadores `_was_missing` y `metar_age_min`, y falla si alguno usado no es anterior al corte. Hay 13 pruebas. `python -m auditorias.audit_p9` lo pasa en los 24 meses, con METAR en origen para el 100 % de los vuelos (H10). Falta: fusionar a `main`; llamarlo en el notebook 03 |
+| [P10](PLAN.md#p10--variables-de-calendario-y-ruta) | Calendario y ruta | Camilo | ◐ | Hora, día de la semana y mes cíclicos, festivos, distancia, rumbo (ya para los 356 aeropuertos) y tamaño FAA de origen y destino (`faa_size_origin` / `_dest`, ordinal 0–3). En mar-2025 real, `flight_bearing` no tiene nulos (antes, 58 %). Agrupar los niveles raros de aerolínea, origen y destino solo puede hacerse dentro del `Pipeline`, con el umbral aprendido en train: va en P13 con `OneHotEncoder(min_frequency=…)`. Falta: fusionar a `main` |
+| [P11](PLAN.md#p11--eda-guiado-por-preguntas) | EDA guiado por preguntas | Camilo (BTS) · Emilio (clima) | ◐ | `notebooks/01_eda_bts.ipynb` existe, ejecutado de principio a fin, y cumple el «hecho cuando» en su parte: seis preguntas, cada gráfico debajo de la suya, y cada hallazgo en DECISIONES (H11–H16) y en `results/experiment_log.md`. Usa solo feb-2024 a ene-2025, entrenamiento en las dos propuestas de P12; una aserción lo comprueba. Falta `02_eda_weather` (Emilio): cobertura del clima por estación y mes |
+| [P12](PLAN.md#p12--partición-temporal-con-separación) | Partición temporal | Camilo | ◐ | La del PLAN (D13): cuatro cortes que crecen desde feb-2024 y validan abr, jul, oct-2024 y ene-2025; modelo final con feb-2024 a 30-ene-2025; test de feb-2025 a ene-2026; un día de pausa antes de cada evaluación. `temporal_folds()` deriva las fechas de `config.py` y comprueba que nada se solape; `split_fold()` y `cv_splits()` (para `cv=` de scikit-learn) parten los datos. Nueve pruebas en `tests/test_p12_partition.py`. `python -m auditorias.audit_p12` da la tabla de fechas, filas y prevalencia de cada corte (H17). Falta: copiar la tabla a la memoria (E1); fusionar a `main` |
+| [P13](PLAN.md#p13--transformaciones-dentro-de-un-pipeline) | Transformaciones en un `Pipeline` | Camilo | ◐ | `src/pipeline.py` (D14): `build_preprocessor()`, un `ColumnTransformer` con cinco ramas (categórica con niveles raros a «otros», numérica con mediana y escala, binaria, circular con seno y coseno, e indicadores de pronóstico ausente), y `build_pipeline(modelo)`, que con `cv_splits()` se reajusta en cada corte. `save_preprocessor()` / `load_preprocessor()` guardan y cargan el ajustado sin reajustar. Diez pruebas en `tests/test_p13_pipeline.py`, entre ellas que nada se aprende de validación. Sobre mar-2024 real: 109 variables pasan a 309 columnas `float32` sin nulos, en 4 s. Falta: ajustarlo en el notebook 03 con el entrenamiento final y cargarlo en el 06 (hecho cuando); fusionar a `main` |
+| [P14](PLAN.md#p14--calidad-y-congelación-de-datos) | Calidad y congelación | Emilio | ◐ | Congelados los 24 meses de `datos-v2` con los 20 hubs (D15, H18): `data/processed/splits/{desarrollo|test}_AAAA-MM.parquet`, que se leen con `src.dataset.load_fold()` y `load_frozen()` (24 archivos, 397 MB), `results/quality_report.md`, `results/decision_log.csv`, `results/tables/p14_scorecard.csv` y `results/run_manifest.json` con SHA-256. Ningún lote en cuarentena; 5 NOTIFICAR esperados. El código está en `src/dataset.py`, `src/quality.py` y `src/freeze.py`, con 9 pruebas. Congelado sobre el commit `51031ff` sin cambios pendientes (mismos SHA-256 que la primera vez) y publicado como capa `curated` de `datos-v2`: `python -m src.data mount curated` los baja y verifica (`python -m src.data curate` los registra en el manifiesto). Falta: que Emilio coteje las ocho dimensiones con el Playbook §1.4; fusionar a `main` |
+
+### Clasificación
+
+| ID | Tarea | Responsable | Estado | Qué falta |
+|---|---|---|---|---|
+| [C1](PLAN.md#c1--baselines) | Baselines | Alberto | ◐ | Notebook 04 sin ejecutar; funciones solo en su rama |
+| [C2](PLAN.md#c2--modelos-candidatos) | Modelos candidatos | Alberto | ◐ | SMOTE y submuestreo; `is_unbalance` en multiclase |
+| [C3](PLAN.md#c3--optimización-de-hiperparámetros) | Búsqueda de hiperparámetros | Alberto | ◐ | Comprobar separación entre bloques y criterio AUC-PR |
+| [C4](PLAN.md#c4--diagnóstico-de-capacidad) | Diagnóstico de capacidad | Alberto | ○ | Sin empezar |
+| [C5](PLAN.md#c5--calibración-y-umbral) | Calibración y umbral | Alberto | ○ | Sin empezar |
+| [C6](PLAN.md#c6--evaluación-de-la-causa) | Evaluación de la causa | Alberto | ○ | Sin empezar |
+| [C7](PLAN.md#c7--probabilidades-fuera-de-pliegue-para-el-regresor) | Probabilidades fuera de pliegue | Alberto | ○ | Hoy exporta `predict_proba` sobre validación |
+
+**Notebook 04** (rama de Alberto): 52 celdas escritas, ninguna ejecutada. Ya trae curvas PR, `average_precision`, `Pipeline` con escalado y búsqueda con `TimeSeriesSplit`. Le sobran SMOTE, el submuestreo e `is_unbalance`, y le falta la parte fuera de pliegue.
+
+### Regresión
+
+| ID | Tarea | Responsable | Estado | Qué falta |
+|---|---|---|---|---|
+| [R1](PLAN.md#r1--baselines) | Baselines | Dylan | ○ | Sin empezar |
+| [R2](PLAN.md#r2--modelos) | Modelos | Dylan | ○ | Sin empezar |
+| [R3](PLAN.md#r3--métricas-y-cola-larga) | Métricas y cola larga | Dylan | ○ | Funciones de regresión vacías en `src/evaluation.py` |
+| [R4](PLAN.md#r4--residuos-y-capacidad) | Residuos y capacidad | Dylan | ○ | Sin empezar |
+
+### Integración
+
+| ID | Tarea | Responsable | Estado | Qué falta |
+|---|---|---|---|---|
+| [I1](PLAN.md#i1--regresor-con-y-sin-probabilidades) | Regresor con y sin probabilidades | Dylan | ○ | Sin empezar |
+| [I2](PLAN.md#i2--selección-final-y-test-único) | Selección final y test único | Emilio | ○ | Sin empezar |
+| [I3](PLAN.md#i3--análisis-de-errores-por-grupos) | Errores por grupos | Emilio | ○ | Sin empezar |
+| [I4](PLAN.md#i4--interpretación) | Interpretación | Alberto · Dylan | ○ | Sin empezar |
+| [I5](PLAN.md#i5--propuesta-de-uso) | Propuesta de uso | Emilio | ○ | Sin empezar |
+| [I6](PLAN.md#i6--ciclo-de-vida) | Ciclo de vida | Emilio | ○ | Sin empezar |
+| [I7](PLAN.md#i7--reproducibilidad) | Reproducibilidad | Emilio | ◐ | Semillas sí; versiones fijadas (B5); notebooks sin salidas |
+
+### Entrega
+
+| ID | Tarea | Responsable | Estado | Qué falta |
+|---|---|---|---|---|
+| [E1](PLAN.md#e1--memoria) | Memoria | Emilio | ○ | Sin empezar |
+| [E2](PLAN.md#e2--defensa) | Defensa | Todos | ○ | Sin empezar |
+| [E3](PLAN.md#e3--zip) | ZIP | Emilio | ○ | Sin empezar |
+
+---
+
+## Hallazgos abiertos
+
+Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por tarea. Cada hallazgo se cierra con su tarea.
+
+| Tarea | Hallazgo | Por qué importa |
+|---|---|---|
+| B2 | `sys.path.append` en once `.py` (cuatro módulos de `src/` y siete de `src/data`) y en el notebook 04. | Los imports dependen de la carpeta desde la que se arranca. |
+| B2 | `python -m unittest` corre cero pruebas y `python -m unittest discover -s tests` falla. | Falta `tests/__init__.py`. Mientras tanto hay que correr las pruebas archivo por archivo. |
+| B6 | Archivos de clima con `_2024` en el nombre. En `datos-v2` ya se llaman, por ejemplo, `iem_ATL_2024-02_2026-01.csv`. | Cubren dos años. |
+| B9 | Ramas pendientes. | `emilio_branch` choca con `main`; `feature/clasificacion-alberto` nació antes que `main` y arrastra versiones viejas de `src/`; `camilo_branch` ya incluye `main` y retira `src/data_loading.py` y `data/raw/download_data.py`, que `main` todavía tiene. |
+| P1 | El contrato llama «reanálisis» a Open-Meteo *Previous Runs* y describe periodo, rutas y esquema antiguos: 26 archivos hasta dic-2025, con nombres `_2024`. | Son pronósticos archivados; las descripciones deben coincidir con los 64 CSV publicados en `datos-v2`, que llegan a ene-2026, y con los cargadores actuales. |
+| P4, P5 | La auditoría de H6 cubre 23 meses: `on_time_2026_01.csv` no está en `data/raw/bts/` de la copia local. | Las cifras de la memoria deben salir de los 24 meses; basta `python -m auditorias.audit_p4_p5` tras montar `datos-v2`. |
+| P5 | `Delay_Security` es el 0,2 % de los retrasos: 1.921 vuelos en el año del EDA, unos 160 al mes (H13). | El modelo no aprenderá la clase y un pliegue mensual tendrá muy pocos casos. El EDA recomienda fusionarla con Carrier (§10.3); decide C6 con el equipo. |
+| P6, P7 | `load_bts` carga por defecto solo vuelos que salen de los 20 hubs (D5). | Con esa carga la ventana ve el 31 % de las llegadas (H7) y la congestión media en destino baja de 32 a 19 vuelos por hora (H8). El notebook 03 debe calcular P6 con `arrivals=` y P7 con `schedule=` sobre `hubs=None`; el filtro de hubs va después. |
+| P8 | El viento a 250 hPa solo existe del mismo día (confirmado en H9); se captura, pero `join_forecast()` no lo cruza. | Mientras D4 siga abierta no hay viento de crucero: `headwind_component` no se calcula. Emilio decide si se quita de la captura o se pide a *Single Runs*. |
+| P4, P8 | 23 vuelos de hubs tienen más de 19,5 h programadas, por `CRSArrTime` ≤ `CRSDepTime` o `CRSElapsedTime` negativo (H9). | Son errores de BTS; la conversión UTC los lleva al día siguiente. P8 anula su pronóstico de destino, pero P5–P7 los usan tal cual. |
+| P13, C, R | La matriz transformada ocupa unos 363 MB por mes en `float32` (309 columnas): el año de entrenamiento, unos 4,3 GB. | En 8 GB de RAM no caben a la vez el año transformado y un modelo grande. C y R tendrán que muestrear de forma estratificada por mes (§10.1) o usar modelos que lean por lotes. |
+| P11, P13, R, I | No existen los notebooks 02, 03, 05, 06 ni 07. | No hay recorrido reproducible de preparación, modelado e integración. |
+| P13, §10.1 | Solo hay clima para los 20 hubs: el 58 % de los vuelos no tiene clima de destino (H5). | Se congela así para no frenar la fase 2; el `Pipeline` lo imputa con train y lo marca (D14). Ampliar la captura (`datos-v3`, con 50 destinos el 80 % tendría clima) queda como ajuste posterior, con una nueva congelación. |
+| C1, R3 | `src/evaluation.py` son plantillas vacías en `main`. | Las métricas de clasificación están solo en la rama de Alberto, y las de regresión no existen. |
+| C1–C3 | El notebook 04 no está ejecutado, usa SMOTE y `is_unbalance`. | SMOTE distorsiona las probabilidades que recibe el regresor, e `is_unbalance` no hace nada en multiclase. |

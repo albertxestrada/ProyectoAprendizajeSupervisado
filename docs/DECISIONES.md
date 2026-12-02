@@ -1,0 +1,371 @@
+# Decisiones y hallazgos
+
+Este documento recoge dos cosas: lo que ya se decidió y lo que se descubrió sobre los datos, cada una con su evidencia. Las entradas se añaden y no se borran. Si una decisión cambia, se añade una entrada nueva que la reemplaza, y la vieja queda marcada como «Reemplazada por …».
+
+| Documento | Qué guarda | Cuándo sale algo |
+|---|---|---|
+| [PLAN.md · Decisiones abiertas](PLAN.md#10-decisiones-abiertas) | Lo que falta decidir | Al decidirse pasa aquí |
+| [ESTADO.md · Hallazgos abiertos](ESTADO.md#hallazgos-abiertos) | Problemas por arreglar | Al arreglarse |
+| Este documento | Lo decidido y cómo son los datos | Nunca: se reemplaza con otra entrada |
+
+Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-2026. H6 a H10 se reproducen con `python -m auditorias.audit_p4_p5`, `audit_p6`, `audit_p7`, `audit_p8` y `audit_p9`; los hallazgos anteriores, todavía no.
+
+---
+
+## Decisiones
+
+### D1 · La publicación lleva los CSV crudos; el Parquet llega tras la limpieza
+
+**2026-11-28 · decide Dylan**
+
+- **Qué:** la publicación `datos-vN` lleva los CSV tal como los entrega cada fuente. El Parquet llegará con la capa curada, después del análisis exploratorio, la limpieza y la ingeniería de variables.
+- **Por qué:** pasar a Parquet ya es transformar los datos. El crudo tiene que poder compararse con la fuente mediante los hashes del manifiesto.
+- **Coste si es un error:** cargar 6,5 GB de CSV es más lento, y ese coste se paga en cada montaje.
+
+### D2 · La captura nueva vive en `src/data/`; los scripts de antes no se tocan
+
+**2026-11-28 · decide Dylan · Reemplazada por [D9](#d9--una-sola-vía-de-descarga-y-carga-srcdata)**
+
+- **Qué:** la captura, el montaje, la comprobación y la carga están en `src/data/`, y sus pruebas en `tests/data/`. `src/data_loading.py` y `data/raw/download_data.py` siguen igual. `data/` guarda datos, no scripts.
+- **Por qué:** las dos vías conviven mientras el equipo valida la nueva.
+- **Coste si es un error:** hay dos formas de descargar que pueden divergir. Falta acordar con el equipo cómo conviven en `data/raw`.
+
+### D3 · IEM: 28 campos, reportes rutinarios y especiales, trazas como 0,0001
+
+**2026-11-28 · rama de captura de Dylan; puede revisarse en [P9](PLAN.md#p9--clima-observado-iem-asosmetar)**
+
+- **Qué:** se piden los 28 campos por nombre, `report_type` 3 y 4 (METAR rutinario y SPECI especial) y `trace=T`. Al cargar, `T` se convierte en 0,0001 y `M` en NA.
+- **Por qué:**
+  - Con solo el reporte rutinario, MCO perdía meses enteros. Con 3 y 4 tiene entre 750 y 950 reportes al mes en los 24 meses.
+  - `T` significa que llovió, pero menos de 0,01 pulgadas. Si se convierte en NA, se confunde «llovió poco» con «no se midió». En `p01i` hay 29.571 trazas, entre 258 (LAS) y 3.662 (DTW) por hub.
+- **Diferencia con lo anterior:** `src/data_loading.py` convierte `T` en NA, así que los dos cargadores no dan lo mismo en `p01i`.
+- **Coste si es un error:** 0,0001 es una cantidad convencional, no medida. Un modelo que use `p01i` como variable continua ve una lluvia mínima que nadie midió.
+
+### D4 · Open-Meteo: pronóstico emitido la víspera
+
+**2026-11-28 · decide Dylan; el viento a 250 hPa queda abierto en [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo)**
+
+- **Qué:** se piden 17 variables de superficie con el sufijo `_previous_day1`, que es el pronóstico emitido el día anterior. Se añade además el viento a 250 hPa del mismo día, por paridad con `download_data.py`.
+- **Por qué:**
+  - El pronóstico de la víspera es lo que se sabe al programar el vuelo, así que no adelanta información del futuro.
+  - En el sondeo del 28-nov, los niveles de presión no existen con `previous_day1` en ningún modelo. Por eso el viento a 250 hPa solo puede ser del mismo día.
+  - Siete variables vienen vacías en todo el periodo, con cualquier modelo, y se excluyen: `snow_depth`, `cloud_cover_low`, `cloud_cover_mid`, `cloud_cover_high`, `visibility`, `convective_inhibition` y `freezing_level_height`.
+- **Abierto:** según P8, el viento a 250 hPa del mismo día adelanta información del futuro. Emilio decide si se quita o se cambia de fuente.
+- **Coste si es un error:** si se queda, el modelo aprende con una información que no tendría al predecir.
+
+### D5 · Los vuelos se cargan solo si salen de un hub
+
+**2026-11-28 · decide Dylan; el criterio de la lista queda abierto en [PLAN.md · 10.1](PLAN.md#101-población-y-periodo)**
+
+- **Qué:** `load_bts` se queda con los vuelos cuyo `Origin` está en `config.CORE_HUBS`. Son 7.098.968 salidas de 14,1 millones, unos 7,1 millones. Los CSV crudos no cambian: el filtro se aplica al leer, por trozos de 250.000 filas. Con `hubs=None` se cargan todos los orígenes.
+- **Por qué:**
+  - El clima solo existe para los 20 hubs (H5). Un vuelo que sale de otro aeropuerto no tiene clima de origen.
+  - Con los dos febreros (`months=[2]`), el pico de memoria baja de 2,9 a 2,3 GiB, y el DataFrame, de 1,6 a 0,8 GiB.
+  - Leer por trozos da lo mismo que leer el archivo entero: comprobado en los 23 archivos de `datos-v1`, mes a mes, en filas, columnas y tipos.
+- **Cómo se comprueba:** `df.attrs["hubs"]` guarda, por mes, cuántas filas se leyeron, cuántas quedan y cuántas salen. Cada carga deja un solo mensaje de registro con los totales.
+- **Límite:** los 24 meses juntos siguen sin caber en 8 GB, ni con el filtro. Conviene cargar por meses con `months=`.
+- **Abierto:** la lista no son los 20 aeropuertos con más salidas. LGA, DCA y SLC tienen más que FLL, MIA y PHL, que sí están. Cambiarla lo decide el autor de `config.py`.
+- **Sombra:** el modelo no dice nada de los aeropuertos pequeños.
+- **Coste si es un error:** si el equipo quiere la población completa, basta `hubs=None`, pero esos vuelos no tienen clima de origen. Si cambia la lista, cambian los conteos de esta entrada y hay que capturar el clima de los hubs nuevos.
+
+### D6 · `LEAKAGE_COLUMNS` documenta el esquema crudo, no selecciona predictores
+
+**2026-12-01 · revisión del proyecto**
+
+- **Qué:** `config.LEAKAGE_COLUMNS` reúne los 159 nombres únicos de columna de los CSV crudos publicados: BTS, IEM y Open-Meteo. Cada entrada anota su significado, riesgo temporal respecto a T−4 h y redundancias semánticas, con una recomendación de qué representación conservar.
+- **Criterio temporal:** `FUGA` indica un resultado posterior al corte; `NO FUGA`, información disponible antes del corte; `CONDICIONAL`, una observación o corrida que solo se puede usar después de comprobar su marca de tiempo o emisión.
+- **Redundancia:** las notas identifican solapamientos por definición, no duplicados demostrados ni correlaciones medidas. Las correlaciones se comprueban solo con train antes de eliminar variables.
+- **Uso en el modelo:** esta lista es un inventario para auditar el esquema. La selección de predictores sigue la lista blanca `FEATURES_ALLOWED` de P2; estar en `LEAKAGE_COLUMNS` no basta para decidir inclusión o exclusión.
+- **Consecuencia para la carga:** `load_bts(drop_leakage=True)` elimina las columnas de BTS que coinciden con esta lista. Como el inventario ahora incluye todo el encabezado BTS, usar `drop_leakage=False` para conservar los datos al construir etiquetas y preparar el conjunto de variables.
+- **Implementado en P2:** `drop_leakage=True` ya no elimina por el inventario negro completo. Los dos cargadores BTS conservan únicamente las columnas presentes en `FEATURES_ALLOWED`, preservando el orden original del archivo y dejando fuera objetivos y resultados operativos.
+
+### D7 · Horas UTC: zona de `airports.csv` y regla fija en el cambio de hora
+
+**2026-12-01 · decide Camilo, en [P4](PLAN.md#p4--horas-en-utc-para-todos-los-aeropuertos)**
+
+- **Qué:** `convert_crs_to_utc` localiza cada hora programada con la zona IANA del aeropuerto que da `data/reference/airports.csv`. En la hora que se repite al volver al horario de invierno (noviembre) toma la hora estándar (`ambiguous=False`, la segunda vez que el reloj marca esa hora). Una hora que no existe al adelantar el reloj (marzo) se desplaza hacia delante (`nonexistent="shift_forward"`).
+- **Nombres:** solo quedan `CRSDep_raw` / `CRSDep_utc`, `CRSArr_raw` / `CRSArr_utc` y `T_corte_utc`. Los alias `dep_datetime_utc`, `arr_datetime_utc`, `prediction_time_utc` y `pred_datetime_utc` se retiraron.
+- **Por qué:** BTS da la hora local sin decir si es la primera o la segunda vez que el reloj la marca, así que hace falta una regla fija y conocida. Con cualquiera de las dos el error máximo es de una hora y solo en esa franja; lo importante es que sea siempre la misma.
+- **Cuántos vuelos afecta:** solo los programados entre la 1:00 y la 1:59 locales de los dos domingos de noviembre, y entre las 2:00 y las 2:59 de los dos de marzo.
+- **Coste si es un error:** esos vuelos tienen una hora de diferencia en `CRSDep_utc` y en `T_corte_utc`, y el cruce con el clima puede tomar la observación de una hora antes o después.
+
+### D8 · Ventana de retrasos: llegada real reconstruida y NaN si está vacía
+
+**2026-12-01 · decide Camilo, en [P6](PLAN.md#p6--ventana-de-retrasos-recientes)**
+
+- **Qué:** para un vuelo con aerolínea A, origen O y corte T, la ventana son los vuelos de A con llegada programada a O en [T − 2 h, T). Cada uno aporta su `ArrDelay` si había aterrizado en T, y si no, `T − CRSArr_utc`. La hora de aterrizaje se reconstruye como `CRSArr_utc + ArrDelay`, que es la definición de `ArrDelay` en BTS. Cancelados, desviados y vuelos sin `ArrDelay` cuentan siempre como no llegados.
+- **Ventana vacía:** `recent_flight_count = 0`, y la mediana y la proporción quedan en NaN. Se imputan en el `Pipeline` (P13), solo con train.
+- **Llegadas:** la función recibe por separado los vuelos objetivo y las llegadas (`arrivals=`). Las llegadas son todos los vuelos del mes con `hubs=None`, cancelados incluidos, más la cola del mes anterior.
+- **Por qué:**
+  - La versión anterior usaba el `ArrDelay` final de cualquier vuelo no cancelado, aunque aterrizara después del corte. Era fuga: BTS no trae una columna de hora real en UTC, y el filtro por `arr_actual_utc` nunca se activaba.
+  - Con 0 en lugar de NaN, «no había vuelos» se confundía con «todos llegaron a su hora».
+  - Con la carga por hubs (D5), la ventana solo ve el 31 % de las llegadas (H7).
+- **Coste si es un error:** si `ArrDelay` tuviera errores, la hora reconstruida también; afecta solo a si un vuelo cuenta como llegado o como acumulado.
+
+### D9 · Una sola vía de descarga y carga: `src/data/`
+
+**2026-12-01 · decide Camilo, al cerrar [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo); reemplaza a D2**
+
+- **Qué:** se retiran `data/raw/download_data.py` y `src/data_loading.py`. Se descarga con `python -m src.data capture` o se monta con `mount`, y se carga con `src/data/load.py`. `validate_features()` pasa a `src/data/load.py`, y `load_bts(drop_leakage=True)` la aplica.
+- **Por qué:**
+  - Las dos vías ya divergían. `download_data.py` pedía el viento del mismo día, tragaba errores con `except Exception` y había perdido el arreglo `ca4814b` (imports y fechas). `src/data_loading.py` no leía el formato de `datos-v2` y convertía la traza `T` en NA, en contra de D3.
+  - `join_forecast()` (P8) espera las columnas de `src/data/load.py`: `timestamp_utc` y `airport`.
+  - Con un solo cargador, `ca4814b` deja de bloquear la fusión de `camilo_branch` (B9).
+- **Coste si es un error:** quien tenga en `data/raw` el formato anterior (`wind_250hPa_2024.csv`, `asos_metar_2024.csv`) ya no puede leerlo; tiene que montar `datos-v2`.
+
+### D10 · Convención de nombres y lista blanca de X
+
+**2026-12-01 · decide Camilo, en [P2](PLAN.md#p2--lista-blanca-de-variables); cambia en parte D6 y D9**
+
+- **Qué:** `FEATURES_ALLOWED` lista las variables de X tal como salen del flujo, no las columnas crudas. `FEATURE_AVAILABILITY` (`config.py`) da, para cada una, su momento de disponibilidad respecto a T_corte. Son 57: 5 de BTS tal cual (`Reporting_Airline`, `Origin`, `Dest`, `CRSElapsedTime`, `Distance`), 9 de calendario y ruta, 3 de P6, 6 de P7 y 34 de P8.
+- **Nombres:** snake_case sin unidades, con el lado al final: `{variable}_{fuente}_{lado}`, con lado `origin` o `dest` y fuente `previous_day1` (P8) o `metar` (P9). Los indicadores de ausencia son `{columna}_was_missing`. Las columnas de BTS que entran tal cual conservan su nombre crudo. P7 se renombró para seguirla (`hour_congestion_origin`, antes `origin_hour_congestion`).
+- **Fuera de X:** claves y horas (`FlightDate`, `CRSDepTime`, `CRSDep_utc`, `T_corte_utc`, `timestamp_utc`, `station`…), etiquetas, nombres de ciudad y estado (redundantes con `Origin`/`Dest`) y `Flights` (siempre 1). El viento a 250 hPa y el viento de cara quedan fuera mientras D4 siga abierta.
+- **Carga:** `load_bts(drop_leakage=True)` deja las columnas crudas del horario publicado (`BTS_PRE_CUTOFF_COLUMNS`), que no son X. Sustituye lo dicho en D6 («conservan las columnas de `FEATURES_ALLOWED`») y en D9 («`load_bts(drop_leakage=True)` la aplica»).
+- **Cómo se comprueba:** `select_features()` saca X en el orden de la lista y falla si falta una variable. `tests/test_features.py` comprueba que la lista cubre lo que produce el código, que ninguna clave ni etiqueta está en ella, que cada variable declara su disponibilidad y que los nombres siguen la convención. Con mar-2025 real: 298.965 vuelos × 57 variables.
+- **Coste si es un error:** una variable nueva no entra en X hasta que se añade a `FEATURE_AVAILABILITY` con su momento de disponibilidad. Es a propósito, pero hay que recordarlo en P9 y P10.
+
+### D11 · Clima observado: qué reporte y qué variables
+
+**2026-12-01 · decide Camilo, en [P9](PLAN.md#p9--clima-observado-iem-asosmetar) (responsable Emilio: puede revisarlo)**
+
+- **Qué reporte:** en origen y en destino, el último METAR **estrictamente anterior** a T_corte, como mucho 4 h antes (`METAR_TOLERANCE_H`). En destino también se usa el del corte, no el de la hora de llegada, porque a las T−4 h ese reporte aún no existe. Un reporte justo a la hora del corte no se usa: tarda unos minutos en difundirse.
+- **Variables por lado** (25, nombres según D10):
+  - `tmpf`, `dwpf`, `relh`, `sknt`, `drct`, `alti`, `vsby` y `p01i`, cada una con su `_was_missing`. Va `alti` y no `mslp` (H3). `vsby` se recorta a 10 millas, el máximo que informa un METAR.
+  - `gust`: si no se informa, el viento sostenido. En el METAR la racha solo aparece cuando la hay (H2).
+  - `ceiling_ft`: la capa más baja BKN, OVC o VV; sin ninguna, 30.000 ft (techo ilimitado), que es también el tope. Sustituye a `skyc1` como techo, que era un error del contrato.
+  - `sky_cover`: ordinal CLR/FEW/SCT/BKN/OVC/VV = 0…5, el máximo de las cuatro capas.
+  - `wx_thunder`, `wx_rain`, `wx_snow`, `wx_freezing` y `wx_obscuration`, sacados de `wxcodes`. Si está vacío, es 0: no hubo fenómeno (H2).
+  - `metar_age_min`: minutos entre el reporte y el corte.
+- **Fuera:** `mslp` (H3), `feel` (derivada de otras), el texto `metar`, los campos de hielo y `snowdepth` (vacíos en más del 99 %), y `peak_wind_*` (redundantes con `gust`). `skyc2`–`skyc4` y `skyl*` quedan resumidos en `ceiling_ft` y `sky_cover`.
+- **Sin reporte en la tolerancia, o aeropuerto sin IEM:** las variables quedan vacías y los `_was_missing` en 1. La fila no se borra; P13 imputa con train.
+- **Coste si es un error:** el tope de 30.000 ft y el «sin racha = viento sostenido» son convenciones. Un modelo lineal puede leer el tope como una altura real.
+
+### D12 · Tabla de aeropuertos: OurAirports y tamaño FAA por salidas
+
+**2026-12-01 · decide Camilo, en [B3](PLAN.md#b3--una-sola-fuente-de-aeropuertos) y [P10](PLAN.md#p10--variables-de-calendario-y-ruta)**
+
+- **Qué:** `python -m src.data.reference` completa `data/reference/airports.csv` para los 356 aeropuertos de BTS.
+  - ICAO y coordenadas: de [OurAirports](https://davidmegginson.github.io/ourairports-data/airports.csv), de dominio público, versión del 1-dic-2026 (SHA-256 `e58eba02…3af923`). Se cruza por código IATA (355 aeropuertos) y, si no aparece, por el identificador «K» + IATA. Solo PBI necesita ese segundo cruce: OurAirports ya lo lista como DJT, pero su identificador sigue siendo `KPBI`.
+  - Los 20 hubs conservan sus coordenadas, que difieren como mucho 0,006° de OurAirports: con ellas se capturó `datos-v2`, y cambiarlas alteraría las consultas del manifiesto.
+  - Zona horaria, estado y ciudad no se tocan (P4).
+- **Tamaño FAA:** los umbrales de 49 U.S.C. § 47102 (large ≥ 1 %, medium 0,25–1 %, small 0,05–0,25 %, nonhub < 0,05 % del total), aplicados a la cuota de **salidas en BTS de feb-2024 a ene-2025**. Salen 30 large (los 20 hubs más AUS, BNA, BWI, DAL, DCA, LGA, MDW, SAN, SLC y TPA), 42 medium, 91 small y 193 nonhub.
+- **Por qué no la tabla oficial:** la FAA clasifica por embarques, pero su web rechaza las descargas automáticas (HTTP 403), así que no sería reproducible. Las salidas de BTS son un sustituto. Usar el primer año, que está dentro de train en las dos propuestas de P12, evita mirar el periodo de prueba.
+- **En X:** `faa_size_origin` y `faa_size_dest`, ordinal nonhub 0, small 1, medium 2, large 3.
+- **Coste si es un error:** salidas y embarques no son lo mismo (aviones de distinto tamaño, vuelos internacionales), así que algún aeropuerto puede caer en la categoría vecina. Si el equipo baja la tabla oficial a mano, basta con sustituir `faa_size` en la tabla.
+
+### D13 · Partición: cuatro cortes que crecen y un año de test
+
+**2026-12-01 · decide Camilo, en [P12](PLAN.md#p12--partición-temporal-con-separación)**
+
+- **Qué:** la partición del PLAN (§6.2). Cuatro cortes que entrenan desde el 1-feb-2024 y validan abril, julio y octubre de 2024 y enero de 2025. El modelo final entrena del 1-feb-2024 al 30-ene-2025, y el test va del 1-feb-2025 al 31-ene-2026. Hay un día de pausa antes de cada validación y antes del test.
+- **Descartada:** un solo corte, con entrenamiento de feb-2024 a ago-2025, validación sep–oct 2025 y test nov–dic 2025. Figuraba en el ESTADO como «las fechas del plan», pero no lo eran.
+- **Por qué:**
+  - La prevalencia cambia del 14 % al 32 % según el mes (H12). Validar en las cuatro estaciones elige modelos y umbrales que sirven todo el año. La opción descartada validaba en sep–oct, los meses más tranquilos, y medía solo nov–dic.
+  - El test de un año completo incluye verano e invierno, lo que importa en un proyecto centrado en el clima.
+  - El EDA y el tamaño FAA ya usan justo el año de entrenamiento.
+- **Código:** las fechas están en `config.py`. `temporal_folds()` deriva las de cada corte y falla si algo se solapa; `split_fold()` parte un corte y `cv_splits()` da los índices para el `cv=` de scikit-learn.
+- **Coste si es un error:** el modelo final solo ve 12 de los 24 meses, y el test llega hasta 12 meses después del último dato de entrenamiento, más que en la operación real, donde se reentrenaría cada mes (I6).
+
+### D14 · Preprocesado: cinco ramas ajustadas solo con train
+
+**2026-12-01 · decide Camilo, en [P13](PLAN.md#p13--transformaciones-dentro-de-un-pipeline); revisan Alberto y Dylan, que lo usan en C y R**
+
+- **Qué:** `src/pipeline.py`. `build_preprocessor()` es un `ColumnTransformer` con una rama por tipo de variable (`feature_groups()`), y `build_pipeline(modelo)` lo encadena con el modelo, así que con `cv=cv_splits(...)` todo se reajusta en cada corte.
+  - **Categórica** (aerolínea, origen, destino y `weather_code`): `OneHotEncoder`. Los niveles con menos del 0,1 % de las filas de train (`RARE_CATEGORY_MIN_FREQ`) y los que train no vio van a «otros» (P10). `weather_code` es un código WMO: se trata como categoría, y su vacío es la categoría `sin_dato`.
+  - **Numérica** (72): mediana de train y `StandardScaler`; `scale=False` lo omite para los árboles.
+  - **Binaria** (28): un vacío vale 0. En `wx_*` significa que no hubo reporte, y su `_was_missing` ya lo marca.
+  - **Circular** (4 direcciones de viento): seno y coseno, para que 359° y 1° queden juntos; un vacío vale 0.
+  - **Indicadores** (2): falta el pronóstico de origen o de destino. Sin ellos, el 58 % de destinos sin clima quedaría con la mediana como si fuera un dato.
+- **Salida:** 309 columnas en `float32`, sin nulos. Con `float64`, el año de entrenamiento no cabría en 8 GB.
+- **Guardado:** `save_preprocessor()` / `load_preprocessor()` con joblib, en `models/preprocessor.joblib`; la carga comprueba que ya está ajustado.
+- **Coste si es un error:** el umbral de niveles raros es una elección. Con 0,1 %, en mar-2024 quedan 137 de 298 destinos. Si C o R ven que «otros» se lleva demasiada señal, se baja.
+
+### D15 · Calidad por lote mensual y congelación en Parquet
+
+**2026-12-01 · decide Camilo con el equipo, en [P14](PLAN.md#p14--calidad-y-congelación-de-datos) (responsable Emilio: coteja las dimensiones con el Playbook)**
+
+- **Qué:** `python -m src.freeze` recorre los meses. Para cada uno construye la tabla con la cadena P4–P10 (`src/dataset.py`, con los meses vecinos que piden P6 y P7), la evalúa y, si no queda en cuarentena, escribe `data/processed/splits/{desarrollo|test}_{AAAA-MM}.parquet` con claves, etiquetas y las variables de X en `float32`.
+- **Por qué `desarrollo` y no `train`:** ese año contiene los cuatro cortes, con sus meses de validación y sus días de pausa. Llamarlo `train` invitaba a entrenar con él entero. Los cortes no se guardan aparte, porque duplicarían los datos unas cinco veces. `src.dataset.load_fold()` los saca por fecha con `split_fold()`, y el test solo se abre con `abrir_test=True` (cambio del 2-dic-2026).
+- **Lote = mes.** Cinco reglas CRITICAL (zona horaria, balance de operados, cancelados y desviados, duplicados, y pronóstico y METAR en origen para al menos el 95 %) y siete WARNING (cobertura por debajo del 99,5 %, duraciones imposibles, meses vecinos que faltan, vacíos inesperados en X, prevalencia fuera de 10–40 % y retrasos sin causa). CUARENTENA si falla una CRITICAL, NOTIFICAR si solo fallan WARNING, ACEPTAR si no falla ninguna. Las reglas que miran resultados del vuelo solo se aplican a train.
+- **Salidas:** `results/quality_report.md` (decisión por lote y ocho dimensiones), `results/tables/p14_scorecard.csv`, `results/decision_log.csv` (filas que quita cada paso, mes a mes) y `results/run_manifest.json` (commit, versión de datos, parámetros, entorno, y SHA-256 de entradas y salidas).
+- **Ocho dimensiones:** completitud, validez, unicidad, consistencia, exactitud, actualidad, cobertura y representatividad. Son las habituales; falta cotejarlas con el Playbook §1.4, que no está en el repositorio.
+- **Cuándo:** se congela ya con `datos-v2` y el clima de los 20 hubs, para que la fase 2 empiece (decisión del equipo del 1-dic-2026). Ampliar la captura a más aeropuertos (`datos-v3`) queda como ajuste posterior: si se hace, se vuelve a congelar con el mismo comando, y el manifiesto de ejecución distingue una congelación de la otra.
+- **Coste si es un error:** si una regla CRITICAL es demasiado estricta, deja fuera un mes entero. El informe lo muestra, y el umbral se cambia en `src/quality.py` con una fila nueva en el registro.
+
+---
+
+## Hallazgos
+
+### H1 · La lluvia de la víspera falta diez meses de 2024, y se puede reconstruir
+
+**2026-11-28**
+
+- **Qué se vio:** `rain_previous_day1` está vacía del 2024-02-01 00:00 al 2024-12-06 17:00 UTC. Son 7.434 horas, el 42 % del periodo, con el mismo corte en los 20 hubs. Las demás variables de Open-Meteo no tienen nulos.
+- **Por qué pasa:** la fuente no archivó esa variable antes del 6-dic-2024. Como el corte es idéntico en todos los hubs, no es un fallo de un aeropuerto.
+- **Cómo se recupera:** en las horas con dato se cumple que `rain = precipitation − showers − snowfall × 10/7`, con un residuo menor de 0,01 mm en todos los hubs. La nieve viene en centímetros, y 7 cm equivalen a 10 mm de agua. Las tres variables están completas, así que la lluvia del hueco se reconstruye sin imputar.
+- **Decisión:** la columna se conserva en crudo.
+- **Riesgo:** si el análisis exploratorio la imputa sin leer esta entrada, se inventa diez meses de lluvia.
+
+### H2 · En IEM, «M» no siempre significa que el dato falte
+
+**2026-11-28**
+
+- **Viento y fenómenos:** en `gust`, `peak_wind_gust`, `peak_wind_drct`, `peak_wind_time` y `wxcodes`, una «M» suele significar «no ocurrió». El METAR solo los informa cuando suceden. Imputarlos con la media inventa ráfagas y tormentas.
+- **Nubes:** `skyl1` falta cuando el cielo está despejado, porque no hay capa que medir.
+- **Campos casi vacíos:** `ice_accretion_1hr`, `ice_accretion_3hr`, `ice_accretion_6hr` y `snowdepth` vienen vacíos en más del 98 % de los reportes.
+
+### H3 · La presión fiable es `alti`, no `mslp`
+
+**2026-11-28**
+
+- **Qué se vio:** `mslp` falta en el 15 % de los reportes, y hasta en el 39 % en MCO, el 23 % en DTW y el 21 % en PHL. `alti` está completa.
+- **Qué implica:** las dos miden presión, así que para el análisis exploratorio la referencia es `alti`.
+
+### H4 · Los huecos de IEM son cortos y casi siempre nocturnos
+
+**2026-11-28**
+
+- **Cuántos:** hay 16 huecos de más de 3 horas, repartidos en 11 hubs. Los otros 9 hubs no tienen ninguno.
+- **El mayor:** MIA, el 2025-06-03, de 01:53 a 08:53 UTC. Son 7 horas, de noche en Miami.
+- **Un corte de la fuente:** el 2025-09-24, de 01:53 a 05:53 UTC más o menos, faltan reportes a la vez en 7 hubs. Coinciden en la hora, así que el corte es de la fuente y no de los aeropuertos.
+
+### H5 · El clima cubre 20 aeropuertos y los vuelos, 356
+
+**2026-11-28 · la decisión está abierta en [PLAN.md · 10.1](PLAN.md#101-población-y-periodo)**
+
+- **Qué se vio:** BTS trae 14,1 millones de vuelos con origen en 356 aeropuertos. Open-Meteo e IEM solo cubren los 20 hubs de `config.CORE_HUBS`.
+- **Cuánto cubre hoy:**
+  - Un hub es el origen del 50 % de los vuelos.
+  - El 80 % de los vuelos toca un hub en el origen o en el destino.
+  - El 21 % los toca en los dos.
+  - Los aeropuertos más grandes fuera de los hubs son LGA (297.000 salidas), DCA (283.000), SLC (230.000) y BNA (206.000).
+- **Qué costaría ampliarlo:**
+  - En Open-Meteo, unas 34.000 unidades de cuota frente a unas 10.000 diarias gratis, es decir, de 3 a 4 días de captura.
+  - En IEM, un mapa de IATA a ICAO para todos los aeropuertos, el `airports.csv` de B3.
+  - Los husos horarios de [P4](PLAN.md#p4--horas-en-utc-para-todos-los-aeropuertos) para los 356 aeropuertos.
+
+### H6 · Horas UTC y etiquetas sobre los 23 meses locales
+
+**2026-12-01 · `python -m auditorias.audit_p4_p5`; detalle en [results/p4_p5_audit.md](../results/p4_p5_audit.md)**
+
+- **Datos:** los 23 CSV de BTS en `data/raw/bts/`, de feb-2024 a dic-2025: 13.533.409 vuelos. Enero de 2026 no estaba en la copia local.
+- **Zonas:** ningún vuelo tiene origen o destino sin zona, y ninguno entra en la cuarentena temporal.
+- **Comprobación independiente:** BTS publica `CRSElapsedTime`, la duración programada, que la conversión no usa. `CRSArr_utc − CRSDep_utc` coincide con ella en 13.532.514 de 13.533.406 vuelos. Los 892 que no coinciden (0,007 %) están en `results/tables/p4_elapsed_mismatches.csv`. Una cuarta parte difiere en exactamente 60 minutos y se concentra en las vísperas del cambio de hora de marzo (53 el 9-mar-2024, 38 el 8-mar-2025). Revisados a mano, la conversión respeta la zona de cada aeropuerto; el desfase está en el dato de BTS. El resto son diferencias sueltas, sobre todo en julio de 2024.
+- **Muestra de 20 vuelos:** `results/tables/p4_utc_sample_20.csv` incluye salidas a las 2400, vuelos que cruzan la medianoche, Hawái, Alaska, Arizona (sin cambio de hora), Puerto Rico y un día de cambio de hora. Los 20 coinciden con una segunda conversión hecha con `datetime` + `zoneinfo` y con `CRSElapsedTime`.
+- **Etiquetas:** de 13.354.607 vuelos operados, 13.319.345 tienen etiqueta válida. Quedan en cuarentena 35.245 desviados, 1 sin `ArrDelay` y 16 con retraso pero sin minutos de causa. La suma cuadra con los operados. Los cancelados son 178.802.
+- **Código D:** no aparece ningún código de cancelación entre los vuelos operados.
+- **Clases válidas:** OnTime 78,54 %, LateAircraft 8,35 %, Carrier 6,54 %, NAS 5,69 %, Weather 0,83 %, Security 0,05 % (6.049 vuelos). Tabla en `results/tables/p5_label_frequencies.csv`.
+- **Qué implica:** Security es una clase muy rara; C6 tiene que decidir si se agrupa con otra o se evalúa aparte.
+
+### H7 · La ventana de retrasos sobre los vuelos de hubs
+
+**2026-12-01 · `python -m auditorias.audit_p6`; detalle en [results/p6_audit.md](../results/p6_audit.md)**
+
+- **Datos:** los 6.822.786 vuelos que salen de los 20 hubs en los 23 meses locales. Las llegadas vienen de todos los orígenes, con cancelados y la cola del mes anterior. El cálculo tarda 104 s.
+- **Ventanas vacías:** el 25,8 % de los vuelos no tiene ninguna llegada de su aerolínea en la ventana. En julio de 2024, el 78 % de esos vuelos sale antes de las 10:00 locales, frente al 27 % del total: son las primeras salidas, con el corte de madrugada.
+- **Efecto de cargar solo hubs (D5):** si las llegadas se limitan a vuelos que salen de hubs, la media de vuelos en la ventana baja de 13,9 a 4,2 (el 31 %) y las ventanas vacías suben al 38,4 %.
+- **Señal:** entre vuelos operados con ventana, se retrasan el 41,0 % cuando la mediana es ≥ 15 min y el 24,6 % cuando es menor.
+- **Distribución:** la mediana de la ventana va de −19 (P10) a 10 min (P90), con P99 en 60. La ventana tiene 12 vuelos de mediana y 91 en el P99.
+
+### H8 · La congestión programada sobre los vuelos de hubs
+
+**2026-12-01 · `python -m auditorias.audit_p7`; detalle en [results/p7_audit.md](../results/p7_audit.md)**
+
+- **Datos:** los 6.822.786 vuelos que salen de los 20 hubs en los 23 meses locales. El horario de cada mes tiene todos los orígenes, los cancelados y los bordes de los meses vecinos. La aserción de `add_scheduled_congestion()` pasó en todos los meses. El cálculo tarda 5 s.
+- **Fuga por cancelados:** contar después de quitar los cancelados cambia algún conteo en el 33,1 % de los vuelos.
+- **Bordes del mes:** sin los vuelos de los meses vecinos cambia el 0,5 %, sobre todo en las horas UTC del primer y el último día.
+- **Efecto de cargar solo hubs (D5):** la congestión media en destino baja de 32,3 a 19,3 vuelos por hora.
+- **Distribución:** en origen, 59 vuelos por hora de mediana y 159 en el P99; en destino, 22 y 139.
+
+### H9 · El pronóstico archivado sobre los vuelos de hubs
+
+**2026-12-01 · `python -m auditorias.audit_p8` sobre `data/_publicacion` (datos-v2); detalle en [results/p8_audit.md](../results/p8_audit.md)**
+
+- **Pronóstico:** 20 hubs × 17.544 horas (feb-2024 a ene-2026), sin horas repetidas ni huecos. Las 17 variables `_previous_day1` no tienen nulos, salvo `rain`.
+- **Qué corrida es:** según la documentación de Open-Meteo, `_previous_day1` es «el valor predicho 24 horas antes de la hora válida». Cruzado a la hora de salida en origen y a la de llegada en destino, la corrida es anterior a T_corte en todos los pronósticos usados.
+- **H1 confirmado:** `rain` vacía en 148.680 horas, hasta el 2024-12-06 17:00 UTC, con el mismo corte en los 20 hubs. En las horas con dato, `precipitation − showers − snowfall × 10/7` reproduce `rain` con residuo 0,0000 mm. `reconstruct_rain()` rellena el hueco y lo marca.
+- **250 hPa:** solo existen las columnas del mismo día; ninguna con `_previous_day1`. Confirma D4, que sigue abierta: `join_forecast()` no las cruza.
+- **Cobertura:** el 99,97 % de los 7.098.968 vuelos de hubs tiene pronóstico en origen. Los 2.235 que faltan salen después de las 23:30 UTC del 31-ene-2026, fuera del periodo descargado. En destino, el 40,95 %: solo hay pronóstico para los hubs (H5).
+- **Horarios imposibles en BTS:** 23 vuelos de hubs tienen más de 19,5 h entre salida y llegada programadas, casi todos de WN en julio de 2024, con `CRSArrTime` igual o anterior a `CRSDepTime` (o `CRSElapsedTime` negativo). En 5 de ellos, la corrida del destino caería después del corte; `join_forecast()` anula ese lado.
+
+### H10 · El clima observado sobre los vuelos de hubs
+
+**2026-12-01 · `python -m auditorias.audit_p9` sobre `data/raw` (datos-v2, 24 meses); detalle en [results/p9_audit.md](../results/p9_audit.md)**
+
+- **IEM:** 406.792 reportes de los 20 hubs, de feb-2024 a ene-2026, uno por hora (mediana y P99 de 60 min entre reportes). 1 visibilidad mayor de 10 millas y 596 capas por encima de 30.000 ft (hasta 235.000), recortadas al tope. 51 reportes sin informe de cielo. El 44,6 % no tiene capa BKN, OVC ni VV.
+- **Cruce:** de 7.098.968 vuelos de hubs, el 100,00 % tiene METAR en origen (faltan 124) y el 40,97 % en destino, prácticamente todos los que van a un hub. Ningún reporte usado es posterior a T_corte.
+- **Antigüedad en origen:** mediana de 27 min, P90 de 53 y P99 de 59. El máximo, 240 min, es el tope de la tolerancia: son los huecos de H4.
+- **Ausencias en origen:** `drct` falta en el 3,72 % de los vuelos (viento de dirección variable, `VRB`); los demás campos, en menos del 0,05 %.
+- **Señal, en vuelos operados:** con tormenta en origen se retrasa el 58,5 %, frente al 22,8 % sin ella. Con visibilidad por debajo de 3 millas, el 36,5 % frente al 22,7 %, y con techo por debajo de 1.000 ft, el 28,2 % frente al 22,8 %.
+
+### H11 · En BTS, los ausentes son estructurales
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`, feb-2024 a ene-2025, salidas desde hubs (3.569.311 vuelos)**
+
+- `ArrDelay` falta solo en cancelados y desviados (1,5 %). Las cinco columnas de causa solo existen cuando `ArrDelay ≥ 15` (78 % vacías), y `CancellationCode` solo en los cancelados. Por eso cada fila tiene 1, 6 o 7 ausentes.
+- Ninguna columna disponible antes del corte tiene ausentes: en BTS no hay nada que imputar.
+
+### H12 · La prevalencia de retraso cambia mucho por mes
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`**
+
+- El 22,2 % de los vuelos operados llega con 15 min o más, dentro de la predicción del plan (20–30 %). Por meses va del 14,0 % (oct-2024) al 32,4 % (jul-2024), y cinco meses quedan por debajo del 20 %. Las cancelaciones suben en los mismos meses: 3,15 % en julio y 2,58 % en enero, frente al 1,27 % del año.
+- **Qué implica:** la prevalencia cambia entre entrenamiento, validación y test. AUC-PR hay que leerla contra la de cada conjunto, y el umbral de C5 se fija en validación.
+
+### H13 · Security es el 0,2 % de los retrasos
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`**
+
+- Causa dominante: LateAircraft 37,2 %, Carrier 33,6 %, NAS 25,5 %, Weather 3,4 % y Security 0,2 % (1.921 vuelos en el año, unos 160 al mes).
+- **Para §10.3:** recomendado fusionar Security con Carrier. Weather como causa es rara porque BTS atribuye a NAS buena parte del efecto del tiempo no extremo.
+
+### H14 · La población de hubs deja fuera tres de cada cuatro tamaños de aeropuerto
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`, todos los orígenes (7.071.537 vuelos)**
+
+- Los 20 hubs son 20 de los 30 aeropuertos large y concentran el 50,5 % de los vuelos (el 77,8 % de los de tamaño large). Los aeropuertos medium, small y nonhub, 316 aeropuertos y el 35,1 % de los vuelos, quedan enteros fuera.
+- **Qué implica:** con la población actual, el análisis de errores por tamaño (I3) solo compara hubs entre sí. Es un argumento para la decisión abierta de §10.1.
+
+### H15 · `ArrDelay`: mayoría de adelantos y cola de hasta 56 h
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`, 3.514.856 vuelos operados**
+
+- Mediana de −6 min; el 60,5 % llega antes de hora. P90 de 46 min, P99 de 208 y P99,9 de 676. Hay 48.538 vuelos (1,38 %) con 3 h o más y 3.002 con 12 h o más; el máximo es de 3.359 min. Media de 7,7.
+- **Qué implica:** no se recorta, porque son retrasos reales. En R3 el MAE lo domina el cuerpo y el RMSE la cola: conviene reportar el error por tramos y probar una pérdida robusta.
+
+### H16 · La hora de salida pesa más que cualquier otra numérica
+
+**2026-12-01 · `notebooks/01_eda_bts.ipynb`**
+
+- Spearman con `ArrDelay`: hora de salida 0,17, hora de llegada 0,15; distancia y duración, menos de 0,06 en valor absoluto. `Distance` y `CRSElapsedTime` tienen ρ = 0,98 entre sí.
+- Por horas, el retraso sube del 8,3 % (salidas de las 5 h) al 31,4 % (20 h) y baja después: es el retraso que se acumula durante el día, coherente con LateAircraft como primera causa. Respalda la hora cíclica (P10) y la ventana de retrasos recientes (P6).
+
+### H17 · Filas y prevalencia de cada corte, y el día de pausa
+
+**2026-12-01 · `python -m auditorias.audit_p12` sobre `data/raw`; detalle en [results/p12_audit.md](../results/p12_audit.md)**
+
+- **Cortes** (salidas desde hubs; prevalencia entre operados):
+
+  | Corte | Entrena | Vuelos | Prevalencia | Valida | Vuelos | Prevalencia |
+  |---|---|---|---|---|---|---|
+  | 1 | feb → 30-mar-2024 | 549.083 | 20,4 % | abr-2024 | 293.901 | 20,9 % |
+  | 2 | feb → 29-jun-2024 | 1.457.588 | 23,7 % | jul-2024 | 316.967 | 32,4 % |
+  | 3 | feb → 29-sep-2024 | 2.382.240 | 24,4 % | oct-2024 | 311.703 | 14,0 % |
+  | 4 | feb → 30-dic-2024 | 3.285.867 | 22,4 % | ene-2025 | 274.999 | 19,6 % |
+  | Final | feb-2024 → 30-ene-2025 | 3.560.107 | 22,2 % | test feb-2025 → ene-2026 | 3.529.657 | se mide al final |
+
+- **Lectura:** la prevalencia de validación va del 14,0 % al 32,4 %, mientras la de entrenamiento se queda entre el 20 % y el 24 %. Los resultados de cada corte se leen por separado, con su propia prevalencia. Del test solo se cuentan los vuelos programados: cuántos se operaron y cuántos se retrasaron son resultados del test.
+- **El día de pausa basta:** en el año de entrenamiento, la etiqueta (salida programada + duración + retraso de llegada) se conoce antes de 48 h desde el inicio del día de salida en todos los vuelos salvo 32 de 3.505.735, con un máximo de 67 h. Solo importarían si cayeran el último día de entrenamiento de un corte.
+
+### H18 · La congelación de `datos-v2`: 24 lotes, ninguno en cuarentena
+
+**2026-12-01 · `python -m src.freeze` sobre `data/raw` (datos-v2, 20 hubs); detalle en [results/quality_report.md](../results/quality_report.md)**
+
+- **Salida:** 24 Parquet (12 del año de desarrollo, feb-2024 a ene-2025; 12 de test, feb-2025 a ene-2026), 397 MB, con claves, etiquetas y las 109 variables de X. Son 6.980.095 vuelos operados de 7.098.968 que salen de hubs: fuera quedan 99.735 cancelados y 19.138 desviados.
+- **Decisión por lote:** 19 ACEPTAR y 5 NOTIFICAR, todos esperados:
+  - feb-2024 no tiene mes anterior para los bordes de P6 y P7, y ene-2026 no tiene mes siguiente;
+  - en mar, ago y nov de 2025 hay un vuelo con más de 19,5 h programadas (H9);
+  - en ene-2026, el pronóstico en origen cubre el 99,25 %, porque los vuelos de la noche del 31 caen fuera del periodo descargado.
+- **Calidad:** 0 vuelos sin zona horaria, 0 duplicados, pronóstico en origen para el 99,97 % y METAR para casi el 100 %. El clima de destino falta hasta en el 60 %, porque solo hay clima para los 20 hubs (H5).
+- **Reproducible:** la primera congelación se hizo sin commit. Repetida sobre `51031ff`, sin cambios pendientes, dio los mismos 24 SHA-256.
+- **Publicada:** como capa `curated` de `datos-v2` (24 assets, 1-dic-2026), con una fila por archivo en `data/manifest.csv`. Se baja con `python -m src.data mount curated`, que verificó los 24.
