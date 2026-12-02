@@ -15,24 +15,41 @@
 | C06 | | Mejor C01-C04 | tuned | SMOTE | + jet stream | | | Con headwind/tailwind |
 | C07 | | Mejor C01-C04 | tuned | SMOTE | all features | | | Feature engineering completo |
 
-## Regresion (AirTime en minutos)
+## Regresion (`ArrDelay` en minutos · 4 cortes estacionales P12, `test` intacto)
 
-| # | Fecha | Modelo | Hiperparametros | Features | MAE (val) | RMSE (val) | R² (val) | Notas |
-|---|---|---|---|---|---|---|---|---|
-| R01 | | LinearRegression | default | Distance only | | | | Baseline: Distance→AirTime (r≈0.97) |
-| R02 | | RandomForest | n_estimators=100 | baseline | | | | |
-| R03 | | XGBoost | default | baseline | | | | |
-| R04 | | LightGBM | default | baseline | | | | |
-| R05 | | Mejor R01-R04 | tuned | + classifier_proba | | | | Pipeline jerarquico |
-| R06 | | Mejor R01-R04 | tuned | + jet stream | | | | Con headwind/tailwind |
-| R07 | | Mejor R01-R04 | tuned | all features | | | | Feature engineering completo |
+### Baselines `R1` sobre el 100 % de `desarrollo` (`3.514.855` vuelos limpios, `drop_quarantine=True`)
 
-## Objetivos
+| # | Fecha | Modelo | Configuracion | corte_1 (abr-24) RMSE | corte_2 (jul-24) RMSE | corte_3 (oct-24) RMSE | corte_4 (ene-25) RMSE | RMSE medio ± σ | MedAE medio ± σ | MAE medio | R² medio | Tiempo (s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R1-01 | 2026-12-02 | `train_mean` | DummyRegressor(strategy='mean') | 47.76 | 72.18 | 41.29 | 54.49 | **53.93 ± 11.36** | 19.74 ± 2.13 | 28.02 | -0.029 | 0.09 |
+| R1-02 | 2026-12-02 | `zero` | ConstantDelayRegressor(0.0) | 48.14 | 74.22 | 39.77 | 54.35 | 54.12 ± 12.63 | 14.00 ± 1.00 | 24.97 | -0.027 | 0.08 |
+| R1-03 | 2026-12-02 | `train_median` | DummyRegressor(strategy='median') | 49.26 | 75.44 | 39.88 | 54.91 | 54.87 ± 13.00 | **12.25 ± 1.30** | **24.25** | -0.054 | 0.16 |
+| R1-04 | 2026-12-02 | `recent_delay_rule` | `recent_delay_median` (P6) + respaldo `train_median` | 49.36 | 74.41 | 41.07 | 55.03 | 54.97 ± 12.12 | 12.75 ± 1.48 | 25.39 | -0.064 | 0.23 |
 
-| Tarea | Metrica | Objetivo |
+### Candidatos `R2` sobre muestra estratificada (`15.000`/mes = `180.000` vuelos, `src.pipeline.build_preprocessor` por corte)
+
+| # | Fecha | Modelo | Hiperparametros clave | corte_1 RMSE | corte_2 RMSE | corte_3 RMSE | corte_4 RMSE | RMSE medio ± σ | MedAE medio ± σ | MAE medio | R² medio | Tiempo fit (s) | Candidato JSON |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R2-00a | 2026-12-02 | `train_mean` (ancla RMSE) | media de `y_train` | 47.43 | 70.43 | 40.51 | 50.62 | 52.25 ± 11.12 | 19.49 ± 2.20 | 27.53 | -0.029 | 0.00 | — |
+| R2-00b | 2026-12-02 | `zero` (ancla MedAE) | constante `0.0` | 47.79 | 72.37 | 38.98 | 50.57 | 52.43 ± 12.28 | 14.00 ± 1.00 | 24.62 | -0.026 | 0.00 | — |
+| R2-01 | 2026-12-02 | `linear` | OLS SVD (316 cols, `scale=True`) | 46.20 | 67.78 | 39.10 | 49.33 | 50.60 ± 10.59 | 16.33 ± 3.22 | 25.32 | +0.034 | 7.24 | — |
+| R2-02 | 2026-12-02 | `linear_ols_pruned` | `drop_first=True` + poda colinealidad `A11` | 46.29 | 67.75 | 39.16 | 49.33 | 50.63 ± 10.55 | 16.16 ± 3.11 | 25.29 | +0.033 | 8.80 | — |
+| R2-03 | 2026-12-02 | `ridge_tuned` | `alpha=100.0`, `scale=True` | 46.13 | 67.72 | 39.09 | 49.29 | 50.56 ± 10.57 | 16.32 ± 3.20 | 25.26 | +0.036 | 6.31 | `results/candidates/reg_ridge_tuned.json` |
+| R2-04 | 2026-12-02 | `lasso` | `alpha=0.1` (anula 245/316 cols = 77.5 %) | 46.34 | 67.73 | 39.05 | 49.43 | 50.64 ± 10.56 | 16.84 ± 3.48 | 25.55 | +0.033 | 19.59 | — |
+| R2-05 | 2026-12-02 | `elastic_net` | `alpha=0.1, l1_ratio=0.5` | 46.28 | 67.77 | 39.03 | 49.44 | 50.63 ± 10.59 | 16.48 ± 3.39 | 25.33 | +0.033 | 19.19 | — |
+| R2-06 | 2026-12-02 | `decision_tree` | `max_depth=12, min_samples_leaf=50` | 48.14 | 69.30 | 40.05 | 49.67 | 51.79 ± 10.75 | 16.62 ± 2.46 | 26.68 | -0.013 | 24.34 | — |
+| R2-07 | 2026-12-02 | `random_forest` | `n_estimators=100, max_depth=16, min_samples_leaf=50` | 46.25 | 67.94 | 39.03 | 49.09 | 50.58 ± 10.67 | 17.43 ± 2.68 | 25.71 | +0.036 | 18.58 | `results/candidates/reg_random_forest.json` |
+| R2-08 | 2026-12-02 | `lightgbm_early_stop` | L2 + parada temprana interna (`gap_days=1`, `rounds=35`) | 46.19 | **67.44** | 39.59 | 48.98 | 50.55 ± 10.33 | 17.20 ± 2.87 | 25.83 | +0.034 | 17.11 | `results/candidates/reg_lightgbm_early_stop.json` |
+| R2-09 | 2026-12-02 | **`lightgbm_tuned` (Ganador RMSE)** | `lr=0.03, leaves=95, min_child=100, sub=0.8, col=0.7, l1=0.5, l2=15` | **46.17** | 67.66 | **38.95** | **48.59** | **50.35 ± 10.61** | 16.39 ± 2.86 | 25.44 | **+0.044** | 45.43 | `results/candidates/reg_lightgbm_tuned.json` |
+| R2-10 | 2026-12-02 | **`lightgbm_l1` (Ganador Pareto)** | `objective='regression_l1', n_estimators=300, leaves=63` | 47.21 | 69.92 | 38.96 | 49.65 | 51.43 ± 11.38 | **11.36 ± 1.79** | **22.61** | +0.007 | 28.58 | `results/candidates/reg_lightgbm_l1.json` |
+| R2-11 | 2026-12-02 | `lightgbm_signed_log` | `TransformedTargetRegressor(sign·log1p)` | 47.31 | 71.19 | 38.72 | 49.87 | 51.77 ± 11.95 | 13.07 ± 1.26 | 23.66 | -0.002 | 28.04 | `results/candidates/reg_lightgbm_signed_log.json` |
+
+## Objetivos (`PLAN_v2.md` §4)
+
+| Tarea | Metrica principal | Criterio relativo de exito |
 |---|---|---|
-| Clasificacion | Macro F1 | ≥ 0.55 |
-| Regresion | MAE | ≤ 15 min |
+| Clasificacion | AUC-PR + Log-loss | Superar a `DummyClassifier(prior)` y `recent_delay_median >= 15` en los 4 cortes |
+| Regresion | **RMSE** (principal) y **MedAE** (secundaria) | Superar a `train_mean` en RMSE y a `0` en MedAE en los 4 cortes (`MAPE` prohibida) |
 
 ## Instrucciones
 
@@ -63,4 +80,4 @@
 
 ---
 
-*Última actualización: 2026-12-01*
+*Última actualización: 2026-12-02*

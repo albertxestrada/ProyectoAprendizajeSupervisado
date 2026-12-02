@@ -9,12 +9,14 @@ y comparando corte a corte (`Δk`) las dos mejores configuraciones (S07).
 """
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from itertools import product
+import json
 import math
 from pathlib import Path
 import sys
 import time
-from typing import Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -24,7 +26,7 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.append(str(Path(__file__).resolve().parents[2]))
 
 from config import RANDOM_STATE
-from src.regression.evaluate import evaluate_model_cv
+from src.regression.evaluate import evaluate_model_cv, save_candidate_record
 from src.regression.io import LoadedSplit
 from src.regression.metrics import paired_block_comparison
 from src.regression.splits import ExpandingTemporalSplitter

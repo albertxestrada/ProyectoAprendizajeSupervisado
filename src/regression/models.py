@@ -31,6 +31,7 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
 
 from config import RANDOM_STATE, SPLIT_GAP_DAYS
 from src.regression.pipeline import build_regressor, signed_expm1, signed_log1p
+from src.regression.schema import collinearity_safe_features
 from src.regression.splits import _normalize_calendar_series
 
 # Exclusiones motivadas de PLAN.md · R2:
@@ -61,11 +62,33 @@ class _SignedLogPipelineWrapper(BaseEstimator, RegressorMixin):
         return signed_expm1(pred_log)
 
 
+def build_ols_collinearity_safe_regressor(
+    *,
+    feature_columns: Sequence[str] | None = None,
+    prob_columns: Sequence[str] = (),
+    signed_log_target: bool = False,
+) -> BaseEstimator:
+    """
+    Construye la variante de Regresión Lineal OLS exigida en `PLAN_v2 · R2 / A11`:
+    `drop_first=True` en categorías y subconjunto libre de colinealidad estructural/exacta.
+    """
+    safe_cols = collinearity_safe_features(feature_columns)
+    return build_regressor(
+        LinearRegression(),
+        feature_columns=safe_cols,
+        prob_columns=prob_columns,
+        scale=True,
+        drop_first=True,
+        signed_log_target=signed_log_target,
+    )
+
+
 def build_candidate_models(
     *,
     feature_columns: Sequence[str] | None = None,
     prob_columns: Sequence[str] = (),
     include_optional_xgb: bool = False,
+    include_ols_pruned: bool = False,
     signed_log_target: bool = False,
     n_jobs: int = 2,
     seed: int = RANDOM_STATE,
@@ -92,12 +115,25 @@ def build_candidate_models(
             **common,
         ),
         "lasso": build_regressor(
-            Lasso(alpha=0.1, max_iter=2000, random_state=seed),
+            Lasso(
+                alpha=0.1,
+                max_iter=800,
+                tol=1e-3,
+                selection="random",
+                random_state=seed,
+            ),
             scale=True,
             **common,
         ),
         "elastic_net": build_regressor(
-            ElasticNet(alpha=0.1, l1_ratio=0.5, max_iter=2000, random_state=seed),
+            ElasticNet(
+                alpha=0.1,
+                l1_ratio=0.5,
+                max_iter=800,
+                tol=1e-3,
+                selection="random",
+                random_state=seed,
+            ),
             scale=True,
             **common,
         ),
@@ -157,6 +193,13 @@ def build_candidate_models(
             **common,
         ),
     }
+
+    if include_ols_pruned:
+        models["linear_ols_pruned"] = build_ols_collinearity_safe_regressor(
+            feature_columns=feature_columns,
+            prob_columns=prob_columns,
+            signed_log_target=signed_log_target,
+        )
 
     if include_optional_xgb:
         from xgboost import XGBRegressor

@@ -8,13 +8,18 @@ Mide en cada corte:
     (para diagnóstico de capacidad en R4) y tiempos de ajuste/predicción.
 """
 
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
 import time
-from typing import Mapping
+from typing import Any, Mapping
 
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, clone
 
+from config import RESULTS_DIR
 from src.regression.io import LoadedSplit
 from src.regression.metrics import core_regression_metrics, metrics_by_delay_bin
 from src.regression.splits import ExpandingTemporalSplitter
@@ -166,3 +171,91 @@ def evaluate_models_cv(
         .reset_index(drop=True)
     )
     return summary_df, per_block_df
+
+
+def _read_manifest_provenance(run_manifest_path: Path) -> dict[str, Any]:
+    """Extrae `git_commit`, `data_version` y hash agregado de `desarrollo_*.parquet` desde `run_manifest.json`."""
+    if not run_manifest_path.is_file():
+        return {"git_commit": None, "data_version": None, "datos_sha256": None}
+    payload = json.loads(run_manifest_path.read_text(encoding="utf-8"))
+    salidas = payload.get("salidas", [])
+    dev_hashes = sorted(
+        str(item.get("sha256", ""))
+        for item in salidas
+        if item.get("conjunto") in ("desarrollo", "train") and item.get("sha256")
+    )
+    combined_sha = (
+        hashlib.sha256("|".join(dev_hashes).encode("utf-8")).hexdigest()
+        if dev_hashes
+        else None
+    )
+    return {
+        "git_commit": payload.get("git_commit"),
+        "data_version": payload.get("data_version"),
+        "datos_sha256": combined_sha,
+    }
+
+
+def save_candidate_record(
+    model_name: str,
+    *,
+    per_block_df: pd.DataFrame,
+    family: str | None = None,
+    params: Mapping[str, Any] | None = None,
+    notes: str = "",
+    control_prediction: float | None = None,
+    candidates_dir: Path | None = None,
+    run_manifest_path: Path | None = None,
+) -> Path:
+    """
+    Persiste un resumen JSON estructurado en `results/candidates/<model_name>.json`
+    conforme a `PLAN_v2.md` (§5.5, §7.8, S15–S16).
+    """
+    out_dir = Path(candidates_dir) if candidates_dir is not None else (RESULTS_DIR / "candidates")
+    manifest_file = (
+        Path(run_manifest_path)
+        if run_manifest_path is not None
+        else (RESULTS_DIR / "run_manifest.json")
+    )
+    sub = per_block_df.copy()
+    if "model" in sub.columns and (sub["model"] == model_name).any():
+        sub = sub.loc[sub["model"] == model_name].copy()
+    if sub.empty:
+        raise ValueError(f"No hay filas para el modelo '{model_name}' en `per_block_df`.")
+
+    prov = _read_manifest_provenance(manifest_file)
+    record = {
+        "task": "regression",
+        "target": "ArrDelay",
+        "model": model_name,
+        "model_name": model_name,
+        "family": family or model_name,
+        "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "git_commit": prov["git_commit"],
+        "data_version": prov["data_version"],
+        "datos_sha256": prov["datos_sha256"],
+        "params": dict(params or {}),
+        "summary": {
+            "val_rmse_mean": float(sub["val_rmse"].mean()),
+            "val_rmse_std": float(sub["val_rmse"].std(ddof=0)),
+            "val_median_ae_mean": float(sub["val_median_ae"].mean()),
+            "val_median_ae_std": float(sub["val_median_ae"].std(ddof=0)),
+            "val_mae_mean": float(sub["val_mae"].mean()),
+            "val_r2_mean": float(sub["val_r2"].mean()),
+            "val_mean_error_mean": float(sub["val_mean_error"].mean()),
+            "train_rmse_mean": float(sub["train_rmse"].mean()),
+            "rmse_gap_mean": float(sub["rmse_gap"].mean()),
+            "fit_seconds_total": float(sub["fit_seconds"].sum()),
+            "n_blocks": int(len(sub)),
+        },
+        "per_block": sub.to_dict(orient="records"),
+        "prediccion_control": (
+            float(control_prediction) if control_prediction is not None else None
+        ),
+        "notes": notes,
+    }
+    out_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = "".join(ch if (ch.isalnum() or ch in ("-", "_")) else "_" for ch in model_name)
+    out_path = out_dir / f"reg_{safe_name}.json"
+    out_path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return out_path

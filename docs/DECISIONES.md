@@ -275,6 +275,28 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 4 pruebas en `tests/regression/test_models.py` (`36` en total en `tests/regression/`, sin avisos), verificando `StandardScaler` solo en modelos lineales, ajuste y predicción finita en todas las familias, aislamiento de `val_idx` con `gap_days >= 1` en parada temprana (con y sin `signed_log1p`) y determinismo + $\Delta_k$ en `tune_candidate_cv`.
 - **Coste si es un error:** reservar el `15 %` cronológico final de `train` para parada temprana reduce ligeramente las filas más recientes vistas por los árboles de ese pliegue; si en `05_regression.ipynb` penalizara el aprendizaje estacional, puede fijarse el `best_iteration` medio observado y reajustar sobre todo el `train` del corte.
 
+### D23 · Alineación de Regresión con `PLAN_v2`: lotes `desarrollo_*.parquet`, cuarentena `A01/A09`, variante OLS podada (`A11`) y trazabilidad JSON (`S16`)
+
+**2026-12-02 · decide Dylan, al integrar [PLAN_v2.md](PLAN_v2.md) en `src/regression/`**
+
+- **Qué:** se actualiza `src/regression/` para cumplir de forma anticipada y retrocompatible las exigencias de `PLAN_v2.md` sin editar módulos ajenos de Fase 1:
+  - `io.py` y `schema.py` adoptan `DEV_SPLIT = "desarrollo"` (`desarrollo_AAAA-MM.parquet`, manteniendo `'train'` como alias compatible), incorporan `isolate_quarantine_rows` (`drop_quarantine=True` aísla registros con `label_quarantine == True`, `ArrDelay` nulo o duración programada `<= 0` / `> 19,5 h`, `A01`/`A09`) y resuelven dinámicamente `FLIGHT_KEY` (`A04`) y categorías WMO (`A05`).
+  - `pipeline.py` y `models.py` añaden `drop_first=True` opcional sobre el `OneHotEncoder` clonado de `P13` y `build_ols_collinearity_safe_regressor` (`linear_ols_pruned`), que poda las 8 columnas con redundancia estructural/exacta identificadas en `A02` y `A11` (`faa_size_origin` constante, `CRSElapsedTime`, `precipitation_previous_day1_*`, `apparent_temperature_previous_day1_*` y `surface_pressure_previous_day1_*`).
+  - `evaluate.py` (`save_candidate_record`) persiste en `results/candidates/reg_*.json` el `git_commit`, el `datos_sha256` agregado desde `results/run_manifest.json`, las métricas por corte y la `prediccion_control` verificable sin `fit()` (`S16`), y `metrics.py`/`evaluation.py` eliminan la dependencia rígida de `TARGET_MAE` (`B4`).
+- **Por qué:** permite ejecutar `05_regression.ipynb` hoy mismo sobre `datos-v2` cumpliendo ya las reglas de cuarentena y trazabilidad de `PLAN_v2`, y garantiza que cuando Oleadas 1–2 recongelen los Parquets con `quarantine.parquet` y `FLIGHT_KEY`, ningún módulo de Regresión se rompa.
+- **Cómo se comprueba:** 47 pruebas aprobadas en `tests/regression/` (incluidas las pruebas reales sobre `desarrollo_*.parquet`) y recarga verificada con `np.isclose` en `05_regression.ipynb`.
+- **Coste si es un error:** cuando `src/pipeline.py` se rediseñe en `A05` (`sparse_output=True` y ramas `Standard`/`Robust`), bastará re-ejecutar `05_regression.ipynb` para actualizar `results/candidates/` y `prediccion_control` con la nueva matriz de características.
+
+### D24 · Selección de `lightgbm_tuned` para `I1` y acoplamiento 1:1 de `oof_probs.parquet` con control de cobertura por corte
+
+**2026-12-02 · decide Dylan, en [R2](PLAN_v2.md#9-detalle-de-tareas--modelado-clasificación-y-regresión-fases-2-y-3) e [I1](PLAN_v2.md#10-detalle-de-tareas--integración-evaluación-final-y-entrega-fases-4-y-5)**
+
+- **Qué:** se selecciona `lightgbm_tuned` (`objective="regression"`, `learning_rate=0.03`, `num_leaves=95`, `min_child_samples=100`, `subsample=0.8`, `colsample_bytree=0.7`, `reg_alpha=0.5`, `reg_lambda=15.0`) como regresor base sin OOF para `I1` (`val_rmse_mean = 50,35 min`, superando a `train_mean` y `random_forest` en 4/4 cortes y a `ridge_tuned` en 3/4 cortes con ventaja creciente hasta `-0,69 min` en `corte_4`), documentando `lightgbm_l1` como alternativa Pareto en el centro (`MedAE = 11,36 min`). En `src/regression/hierarchical.py`, `load_and_validate_oof`, `attach_oof_probabilities` y `compare_with_and_without_oof` unen 1:1 por clave normalizada (soportando 5 o 6 clases según `D18`, y `p_delay` o `1 - prob_OnTime`) y evalúan `none`, `binary_only` y `all_causes` sobre **exactamente el mismo subconjunto de vuelos y cortes activos**.
+- **Por qué:**
+  - En `PLAN_v2 §5.4` (Opción 2), si `C7` genera OOF únicamente desde `2024-04` hasta `2025-01`, el `corte_1` oficial (`train_end = 2024-03-30`, `val = 2024-04`) carece de filas de entrenamiento con OOF; `_active_splitter_for_oof` detecta automáticamente ese caso (evaluando los cortes con `n_train > 0` y registrando `skipped_blocks`), mientras que si `C7` incluye `2024-03` (entrenado sobre `2024-02` con `1` día de pausa), se evalúan los 4 cortes completos.
+- **Cómo se comprueba:** 4 pruebas unitarias en `tests/regression/test_hierarchical.py` cubriendo 5 y 6 clases, claves duplicadas/sumas inválidas, subconjuntos desordenados y cálculo de $\Delta_k$.
+- **Coste si es un error:** filtrar al universo con cobertura OOF en `mode="none"` recorta los primeros meses sin OOF respecto al modelo entrenado desde `2024-02`, pero es imprescindible para que $\Delta_k$ mida únicamente el aporte de `prob_*` y no un cambio de tamaño muestral; en `I2` se compara además contra el modelo completo de 12 meses si $\Delta_k \approx 0$.
+
 ---
 
 ## Hallazgos
@@ -452,3 +474,27 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Calidad:** 0 vuelos sin zona horaria, 0 duplicados, pronóstico en origen para el 99,97 % y METAR para casi el 100 %. El clima de destino falta hasta en el 60 %, porque solo hay clima para los 20 hubs (H5).
 - **Reproducible:** la primera congelación se hizo sin commit. Repetida sobre `51031ff`, sin cambios pendientes, dio los mismos 24 SHA-256.
 - **Publicada:** como capa `curated` de `datos-v2` (24 assets, 1-dic-2026), con una fila por archivo en `data/manifest.csv`. Se baja con `python -m src.data mount curated`, que verificó los 24.
+
+### H19 · En regresión a `T − 4 h`, el 1,39 % de vuelos extremos (`>= 180 min`) genera el 64,15 % del MSE total y separa el frente de Pareto L2 vs L1
+
+**2026-12-02 · `notebooks/05_regression.ipynb` sobre `desarrollo_*.parquet` (`test` intacto); tablas en `results/tables/r1_*`, `r2_*` y `r3_delay_bins_comparison.csv`**
+
+- **Baselines (`R1`, 3.514.855 vuelos limpios):** se confirman las hipótesis previas: `train_mean` gana en `RMSE` (`53,93 min` vs `54,12` de `zero` y `54,87` de `train_median`), mientras `train_median` (`12,25 min`) y `zero` (`14,00 min`) dominan `MedAE` (`19,74 min` en `train_mean`). La regla cruda `recent_delay_median` mejora el centro frente a `zero` (`MedAE = 12,75 min`), pero eleva `RMSE` a `54,97 min` por falta de contracción en ventanas pequeñas.
+- **Peso de la cola (`R3`):** en validación cruzada estacional, el **`1,39 %` de vuelos con `ArrDelay >= 180 min` aporta por sí solo el `64,15 %` del `MSE` total** de `lightgbm_tuned`, y el `7,67 %` de vuelos con `ArrDelay >= 60 min` explica el **`81,80 %`**. En esos tramos disruptivos, `lightgbm_tuned` reduce el `RMSE` de `60–180 min` de `96,23` (`train_mean`) a **`86,24 min`** y el de `>= 180 min` de `361,85` a **`349,73 min`**.
+- **Frente de Pareto L2 vs L1 (`R2`):** cualquier estimador L2 predice la media condicional y sitúa `MedAE` en `16,1–17,4 min` (`lightgbm_tuned` lidera `RMSE` con **`50,35 min`**, $R^2 = +0,044$). En cambio, **`lightgbm_l1` (`objective="regression_l1"`) es el único modelo que bate simultáneamente a `train_mean` en `RMSE` (`51,43 min`, 4/4 cortes) y a `zero` y `train_median` en `MedAE` (`11,36 min`, `MAE = 22,61 min`, 4/4 cortes)**.
+
+### H20 · Colinealidad `A11` en `float32`, parada temprana cronológica y techo de capacidad a `T − 4 h`
+
+**2026-12-02 · `notebooks/05_regression.ipynb`; tablas en `results/tables/r2_tuning_*` y `r4_learning_curve_corte4.csv`**
+
+- **Colinealidad numérica (`A11`):** en la matriz expandida de `316` columnas `float32`, `Ridge(alpha <= 1)` dispara `LinAlgWarning` (`rcond ~ 1,4e-8`) por las identidades exactas de precipitación y `Distance`/`CRSElapsedTime`. Subir a `Ridge(alpha=100)` (`50,56 min`) o podar las 8 variables redundantes con `drop_first=True` (`linear_ols_pruned`, `50,63 min` RMSE y `16,16 min` MedAE) elimina la inestabilidad sin pérdida predictiva.
+- **Parada temprana cronológica (`S06`):** `LightGBM` sin parada temprana memoriza atípicos en entrenamiento (`train_rmse = 44,41 min` vs `val_rmse = 50,70 min`, brecha `+6,29 min`). La validación interna cronológica con `1` día de pausa (`lightgbm_early_stop`) reduce la brecha a `-0,66 min` y baja `RMSE` a `50,55 min`.
+- **Curva de capacidad e inspección de peores errores (`R4`):** en `corte_4` (`ene-2025`), ampliar el entrenamiento de `41k` a `274k` filas baja `val_rmse` de `45,86` a `45,33 min` y `val_median_ae` de `17,54` a `15,18 min` (con caída marcada al entrar febrero de 2024), pero se aplana en `~45,3 min` porque los mayores residuos (`612` a `1.729 min`) son averías `Delay_Carrier` o pernoctas impredecibles 4 h antes sin registros internos de mantenimiento.
+
+### H21 · Equidad en destino (`faa_size_dest`), propagación horaria local y parsimonia de Lasso (`77,5 %` de ceros)
+
+**2026-12-02 · `notebooks/05_regression.ipynb`; tablas en `results/tables/r4_residuals_by_*` e `i4_*`**
+
+- **Equidad por tamaño FAA en destino (`R4` / `A02`):** pese a carecer de clima local en el 58 % de destinos fuera de hubs (`H5`), los aeropuertos destino `0_nonhub` (`RMSE = 46,62 min`, `MedAE = 14,88 min`), `2_medium` (`43,65` / `14,71 min`) y `1_small` (`53,22` / `14,56 min`) no rinden peor —sino igual o mejor— que los grandes hubs `3_large` (`54,63` / `17,37 min`), más expuestos a programas de control de afluencia (`NAS`). En origen se mantiene la limitación declarada de cobertura `0,0` fuera de los 20 hubs en `datos-v2`.
+- **Heteroscedasticidad horaria local (`R4`):** usando la zona IANA oficial de `airports.csv`, `MedAE` sube monótonamente de `11,43 min` (05:00 locales) a `20,39 min` (18:00 locales) y `RMSE` de `39,70 min` (08:00) a `79,38 min` (22:00).
+- **Interpretación convergente (`I4`):** `Lasso(alpha=0.1)` anula exactamente **245 de 316 columnas (`77,5 %`)** manteniendo `RMSE = 50,64 min`; tanto sus mayores coeficientes (`wx_thunder_metar_origin`, `hour_sin`, aerolínea, `recent_delay_median/rate`, códigos WMO `80`/`95`, `cape`, `vsby`) como la importancia por permutación en `LightGBM` (`recent_delay_rate`, `hour_sin`, `recent_delay_median`, `snowfall_previous_day1_origin`, `recent_flight_count`, `Reporting_Airline`, `vsby_metar_origin`, `hour_congestion_origin`) coinciden con los mecanismos operativos del dominio.

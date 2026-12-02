@@ -109,14 +109,16 @@ class RegressionBaselinesTests(unittest.TestCase):
         self.assertTrue(np.isfinite(per_block_df["val_median_ae"].to_numpy()).all())
 
     @unittest.skipUnless(
-        (SPLITS_DIR / "train_2025-01.parquet").is_file(),
+        (SPLITS_DIR / "desarrollo_2025-01.parquet").is_file()
+        or (SPLITS_DIR / "train_2025-01.parquet").is_file(),
         "Parquets congelados de P14 no montados localmente.",
     )
     def test_real_curated_splits_official_four_cuts_baselines_smoke(self):
         split_info = load_frozen_split(
             SPLITS_DIR,
-            split="train",
+            split="desarrollo",
             max_rows_per_month=250,
+            drop_quarantine=True,
             seed=42,
         )
         splitter = ExpandingTemporalSplitter.from_official(split_info.dates)

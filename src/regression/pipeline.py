@@ -19,7 +19,7 @@ import numpy as np
 from sklearn.base import BaseEstimator, clone
 from sklearn.compose import ColumnTransformer, TransformedTargetRegressor
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 
 if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.append(str(Path(__file__).resolve().parents[2]))
@@ -40,12 +40,38 @@ def signed_expm1(z) -> np.ndarray:
     return np.sign(arr) * np.expm1(np.abs(arr))
 
 
+def _enable_ohe_drop_first(preprocessor: ColumnTransformer) -> ColumnTransformer:
+    """Activa `drop='first'` en los pasos `OneHotEncoder` de un `ColumnTransformer` clonado (PLAN_v2 · R2)."""
+    cloned = clone(preprocessor)
+    new_transformers = []
+    for name, trans, cols in cloned.transformers:
+        if isinstance(trans, Pipeline):
+            steps = []
+            for step_name, step_obj in trans.steps:
+                if isinstance(step_obj, OneHotEncoder):
+                    step_copy = clone(step_obj)
+                    step_copy.set_params(drop="first")
+                    steps.append((step_name, step_copy))
+                else:
+                    steps.append((step_name, step_obj))
+            new_transformers.append((name, Pipeline(steps), cols))
+        elif isinstance(trans, OneHotEncoder):
+            step_copy = clone(trans)
+            step_copy.set_params(drop="first")
+            new_transformers.append((name, step_copy, cols))
+        else:
+            new_transformers.append((name, trans, cols))
+    cloned.transformers = new_transformers
+    return cloned
+
+
 def build_regressor(
     estimator: BaseEstimator,
     *,
     feature_columns: Sequence[str] | None = None,
     prob_columns: Sequence[str] = (),
     scale: bool = True,
+    drop_first: bool = False,
     use_preprocessor: bool = True,
     signed_log_target: bool = False,
 ) -> BaseEstimator:
@@ -67,6 +93,8 @@ def build_regressor(
             else list(feature_columns)
         )
         base_prep = build_preprocessor(columns=base_cols, scale=scale)
+        if drop_first:
+            base_prep = _enable_ohe_drop_first(base_prep)
         probs = list(prob_columns)
         if probs:
             prob_passthrough = FunctionTransformer(

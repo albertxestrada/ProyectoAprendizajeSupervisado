@@ -1,6 +1,6 @@
 # Plan de implementación · Regresión (`R1–R4`, `I1`, `I4`)
 
-Este documento detalla cómo implementar la parte de **Regresión** en tareas pequeñas y verificables sobre los artefactos congelados de Fase 1 (`P2–P14`) y las probabilidades fuera de pliegue de Clasificación (`C7`). Complementa [PLAN.md](PLAN.md) sin modificarlo; el avance real de cada tarea se refleja siempre en [ESTADO.md](ESTADO.md) y las decisiones o hallazgos en [DECISIONES.md](DECISIONES.md).
+Este documento detalla cómo implementar la parte de **Regresión** en tareas pequeñas y verificables sobre los artefactos congelados de Fase 1 (`P2–P14`) y las probabilidades fuera de pliegue de Clasificación (`C7`). Complementa [PLAN_v2.md](PLAN_v2.md) y [PLAN.md](PLAN.md) sin modificarlos; el avance real de cada tarea se refleja siempre en [ESTADO.md](ESTADO.md) y las decisiones o hallazgos en [DECISIONES.md](DECISIONES.md).
 
 > **Límite estricto de responsabilidad:** Este plan **no implementa limpieza, cruces temporales, ingeniería de características ni transformación propia de variables (`X`)** (todo ello ya está implementado en Preprocesamiento: `src/preprocessing.py`, `src/feature_engineering.py`, `src/dataset.py` y `src/pipeline.py`). Regresión consume directamente los 24 Parquets mensuales congelados de `P14` (`python -m src.data mount curated`) y delega el 100 % del preprocesamiento por pliegue al `ColumnTransformer` oficial de [`src/pipeline.py`](../src/pipeline.py) (`P13` / `D14`).
 
@@ -25,7 +25,7 @@ Con la Fase 1 cerrada y montada mediante `python -m src.data mount curated`, Reg
 
 | Elemento | Entrega real de Preprocesamiento | Cómo lo consume Regresión |
 |---|---|---|
-| **24 lotes mensuales congelados (`P14` / `D15`)** | `data/processed/splits/train_2024-02.parquet` .. `train_2025-01.parquet` (`3.514.856` vuelos operados de hubs) y `test_2025-02.parquet` .. `test_2026-01.parquet` (`3.465.239` vuelos operados; `397 MB` en total). No existe un archivo `val.parquet` separado. | `load_frozen_split(..., split="train")` carga únicamente los 12 meses de desarrollo; `test_*.parquet` queda bloqueado por defecto hasta `I2`. |
+| **24 lotes mensuales congelados (`P14` / `D15`)** | `data/processed/splits/desarrollo_2024-02.parquet` .. `desarrollo_2025-01.parquet` (`3.514.856` vuelos operados de hubs; `3.514.855` limpios tras aislar `label_quarantine` según `PLAN_v2 · A01`) y `test_2025-02.parquet` .. `test_2026-01.parquet` (`3.465.239` vuelos operados; `397 MB` en total). No existe un archivo `val.parquet` separado. | `load_frozen_split(..., split="desarrollo", drop_quarantine=True)` carga únicamente los 12 meses de desarrollo; `test_*.parquet` queda bloqueado por defecto hasta `I2`. |
 | **119 columnas exactas por lote (`P2` / `D10`)** | `109` variables de `X` (`config.FEATURE_AVAILABILITY` / `FEATURES_ALLOWED`, en `float32`, enteros y texto) + `10` columnas de clave, tiempos UTC y etiquetas (`FlightDate`, `Flight_Number_Reporting_Airline`, `CRSDep_utc`, `CRSArr_utc`, `T_corte_utc`, `binary_delay`, `delay_label`, `cause_label`, `label_quarantine`, `ArrDelay`). | `schema.py` e `io.py` exigen las `109` columnas de `FEATURES_ALLOWED`, preservan sus tipos `float32` sin inflar la RAM y rechazan cualquier columna post-$T_{\text{corte}}$, vuelo cancelado o desviado. |
 | **Transformación de `X` dentro de cada pliegue (`P13` / `D14`)** | En `splits/*.parquet`, `X` conserva a propósito los `NaN` pre-imputación (`_dest` sin clima en el 58 %, `recent_delay_median` vacía en el 25,8 % de vuelos matinales, `drct_metar_*` con viento `VRB`) y las categorías en texto (`Reporting_Airline`, `Origin`, `Dest`), para no filtrar estadísticos entre cortes. [`src/pipeline.py`](../src/pipeline.py) (`build_preprocessor`) los convierte dentro de cada corte en **`309` columnas `float32` sin nulos** (`scale=True` en lineales, `scale=False` en árboles). | `src/regression/pipeline.py` (`build_regressor`) delega el 100 % de la transformación de `X` en `src.pipeline.build_preprocessor`. *(En `LinearRegression` sin penalización, `lstsq` resuelve por pseudoinversa SVD la colinealidad del one-hot sin `drop`; `Ridge`/`Lasso`/`ElasticNet` fijan coeficientes únicos).* |
 | **Clave única de 6 columnas (`src.quality.KEY`)** | `("FlightDate", "Reporting_Airline", "Flight_Number_Reporting_Airline", "Origin", "Dest", "CRSDep_utc")` (`0` duplicados en los 24 lotes). | `io.py` verifica unicidad estricta en el split cargado y `hierarchical.py` la usa para el cruce 1:1 con `oof_probs.parquet` en `I1`. |
@@ -217,13 +217,13 @@ notebooks/
   - `extract_linear_coefficients(fitted_model, top_n: int = 25) -> pd.DataFrame` — cruza `.coef_` con `get_transformed_feature_names(fitted_model)` (`309` columnas de `P13`) y cuenta cuántas variables anula exactamente a `0` `Lasso` (`I4`).
   - `extract_tree_importances(fitted_model, top_n: int = 25) -> pd.DataFrame` — cruza `.feature_importances_` con `get_transformed_feature_names(fitted_model)` (`I4`).
 
-- [ ] **Paso 1:** escribir `test_diagnostics.py` comprobando desgloses de residuos sobre `LoadedSplit.meta`, curva de aprendizaje cronológica, extracción de coeficientes en `Ridge`/`Lasso` (con conteo de ceros) e importancias en `RandomForestRegressor`.
-- [ ] **Paso 2:** verificar fallo inicial en `unittest`.
-- [ ] **Paso 3:** implementar `diagnostics.py`.
-- [ ] **Paso 4:** pasar las pruebas.
-- [ ] **Paso 5 (Documentación):**
+- [x] **Paso 1:** escribir `test_diagnostics.py` comprobando desgloses de residuos sobre `LoadedSplit.meta` (incluida hora local IANA desde `airports.csv`), curva de aprendizaje cronológica, extracción de coeficientes en `Ridge`/`Lasso` (con conteo de ceros y nota `A11`) e importancias por impureza y permutación.
+- [x] **Paso 2:** verificar fallo inicial en `unittest`.
+- [x] **Paso 3:** implementar `diagnostics.py`.
+- [x] **Paso 4:** pasar las pruebas (`5` pruebas en `test_diagnostics.py`).
+- [x] **Paso 5 (Documentación):**
   - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R4` e `I4` (parte de regresión) pasan a `◐`.
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) documentando los cortes de `R4` ante `H14` y la lectura de coeficientes/importancias sobre las `309` columnas de `P13`.
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) (`D23`, `H21`) documentando los cortes de `R4` ante `H14`/`A02` y la lectura de coeficientes/importancias sobre las `316` columnas de `P13`.
 - [ ] **Paso 6 (Commit sugerido):** `feat: diagnostico de residuos, curvas de capacidad e interpretacion R4-I4`.
 
 ---
@@ -236,34 +236,34 @@ notebooks/
 - Consume: Tasks 1–6 y archivo `oof_probs.parquet` (`C7`).
 - Produce:
   - `ProbabilityMode = Literal["none", "binary_only", "all_causes"]`.
-  - `load_and_validate_oof(oof_path: Path, key_cols: Sequence[str] = DEFAULT_KEY_COLS, *, ontime_col: str = "prob_OnTime", sum_tol: float = 1e-3) -> pd.DataFrame` — verifica clave de 6 columnas sin duplicados, valores en $[0, 1]$, suma $\approx 1$ en filas con cobertura OOF y añade `prob_delay_binary = 1.0 - df[ontime_col]` (compatible con las 6 clases de `CLASSIFICATION_LABELS` o 5 si se fusiona `Delay_Security`).
-  - `attach_oof_probabilities(split_info: LoadedSplit, oof_df: pd.DataFrame, mode: ProbabilityMode) -> tuple[LoadedSplit, dict]` — une 1:1 por `DEFAULT_KEY_COLS` (`validate="one_to_one"`), añade las columnas `prob_*` seleccionadas y filtra de forma idéntica al subconjunto con cobertura OOF válida.
-  - `compare_with_and_without_oof(model_builder, split_info: LoadedSplit, oof_df: pd.DataFrame, splitter: ExpandingTemporalSplitter) -> pd.DataFrame` — evalúa sobre **exactamente las mismas filas y cortes** las tres variantes de [PLAN.md · I1](PLAN.md#i1--regresor-con-y-sin-probabilidades) (`none`, `binary_only`, `all_causes`) pasando `prob_columns` en `float32` a `build_regressor`, y devuelve $\Delta_k$ corte a corte en **RMSE** (atípicos) y **MedAE** (centro), media, dispersión y cortes ganados.
+  - `load_and_validate_oof(oof_path: Path, key_cols: Sequence[str] | None = None, *, ontime_col: str = "prob_OnTime", sum_tol: float = 2e-3) -> pd.DataFrame` — resuelve clave (`FLIGHT_KEY` de `PLAN_v2` o 6 columnas de `datos-v2`), verifica ausencia de duplicados, valores en $[0, 1]$, suma $\approx 1$ (5 o 6 clases operadas según `D18`) y añade `prob_delay_binary = 1.0 - df[ontime_col]`.
+  - `attach_oof_probabilities(split_info: LoadedSplit, oof_df: pd.DataFrame, mode: ProbabilityMode) -> tuple[LoadedSplit, dict]` — une 1:1 por clave resuelta (`validate="one_to_one"`), añade las columnas `prob_*` seleccionadas y filtra de forma idéntica al subconjunto con cobertura OOF válida.
+  - `compare_with_and_without_oof(model_builder, split_info: LoadedSplit, oof_df: pd.DataFrame, splitter: ExpandingTemporalSplitter) -> tuple[pd.DataFrame, pd.DataFrame, dict]` — evalúa sobre **exactamente las mismas filas y cortes activos** las tres variantes de `PLAN_v2 · I1` (`none`, `binary_only`, `all_causes`) pasando `prob_columns` en `float32` a `build_regressor`, y devuelve $\Delta_k$ corte a corte en **RMSE** y **MedAE**.
 
-- [ ] **Paso 1:** añadir en `fakes.py` un generador de `oof_probs.parquet` sintético sobre la clave de 6 columnas y en `test_hierarchical.py` pruebas para unión 1:1 con filas desordenadas, rechazo de claves duplicadas o sumas inválidas, alineación exacta de muestras y tabla $\Delta_k$.
-- [ ] **Paso 2:** verificar fallo inicial en `unittest`.
-- [ ] **Paso 3:** implementar `hierarchical.py`.
-- [ ] **Paso 4:** pasar las pruebas.
-- [ ] **Paso 5 (Documentación):**
-  - Actualizar [`docs/ESTADO.md`](ESTADO.md): `I1` pasa a `◐`.
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) registrando la alineación exacta sobre los cortes con cobertura OOF para aislar el aporte puro de `prob_*`.
+- [x] **Paso 1:** añadir en `fakes.py` `make_synthetic_oof_df` (5 y 6 clases) y en `test_hierarchical.py` pruebas para unión 1:1 con filas desordenadas, rechazo de claves duplicadas o sumas inválidas, alineación exacta de muestras y tabla $\Delta_k$.
+- [x] **Paso 2:** verificar fallo inicial en `unittest`.
+- [x] **Paso 3:** implementar `hierarchical.py`.
+- [x] **Paso 4:** pasar las pruebas (`47` pruebas totales en `tests/regression/`, cero avisos).
+- [x] **Paso 5 (Documentación):**
+  - Actualizar [`docs/ESTADO.md`](ESTADO.md): `I1` pasa a `◐` (código y pruebas listos, a la espera de `oof_probs.parquet` de `C7`).
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) (`D24`) registrando la alineación exacta sobre los cortes con cobertura OOF y el requisito de cobertura en `2024-03` si se quiere incluir `corte_1` en `I1`.
 - [ ] **Paso 6 (Commit sugerido):** `feat: acoplamiento de probabilidades OOF y comparacion pareada por corte I1`.
 
 ---
 
 ### Task 9 · Tarea 9: Cuaderno `05_regression.ipynb` y parte de comparación en `06_hierarchical_pipeline.ipynb`
 
-**Archivos:** crear `notebooks/05_regression.ipynb` (y la sección de comparación con/sin probabilidades de `notebooks/06_hierarchical_pipeline.ipynb`, conforme al reparto de [PLAN.md §4.2](PLAN.md#42-reparto-por-persona)).
+**Archivos:** crear `notebooks/05_regression.ipynb` (y la sección de comparación con/sin probabilidades de `notebooks/06_hierarchical_pipeline.ipynb`, conforme al reparto de [PLAN_v2.md §6](PLAN_v2.md#6-quién-hace-qué-y-entregas-entre-fases)).
 
 **Estructura narrativa obligatoria de `05_regression.ipynb`** (cada celda de código seguida de su celda Markdown con *expectativa $\rightarrow$ diagnóstico $\rightarrow$ decisión*):
-1. **Verificación de los 12 lotes de desarrollo (`P14`) y los 4 cortes estacionales (`P12`):** carga con `load_frozen_split(..., split="train")` (`test_*.parquet` intacto), resumen de `corte_1`..`corte_4` (`abr`, `jul`, `oct-2024`, `ene-2025`) y asimetría/cola de `ArrDelay` (`H15`).
-2. **`R1` · Baselines:** criterio de éxito fijado antes de medir y evaluación en los 4 cortes (`0`, mediana, media y `recent_delay_median` con respaldo para el 25,8 % de ventanas vacías de `H7`).
-3. **`R2` · Modelos candidatos y optimización:** comparación de familias usando `src.pipeline.build_preprocessor` (`scale=True` lineales, `scale=False` árboles), selección por **RMSE** controlando **MedAE** y estabilidad $\Delta_k$, y contraste de `sign(y)·log1p(|y|)`.
-4. **`R3` · Cola larga y métricas por tramos:** análisis en los 5 tramos de retraso real.
-5. **`R4` · Residuos y capacidad:** gráficos de residuos (predicción, franja UTC/local, hub de origen `Origin` y tamaño FAA de destino `faa_size_dest`) y curva de aprendizaje cronológica.
-6. **`I4` · Interpretación:** coeficientes de `Ridge`/`Lasso` e importancias en árboles sobre las `309` columnas de `P13`, guardando el regresor seleccionado para `06_hierarchical_pipeline.ipynb` (`I1`–`I2`).
+1. **Verificación de los 12 lotes de desarrollo (`P14`) y los 4 cortes estacionales (`P12`):** carga con `load_frozen_split(..., split="desarrollo", drop_quarantine=True)` (`test_*.parquet` intacto), resumen de `corte_1`..`corte_4` (`abr`, `jul`, `oct-2024`, `ene-2025`) y asimetría/cola de `ArrDelay` (`H15`).
+2. **`R1` · Baselines:** criterio de éxito fijado antes de medir y evaluación en los 4 cortes sobre los `3,51 M` vuelos (`0`, mediana, media y `recent_delay_median` con respaldos para el 25,9 % de ventanas vacías de `H7`).
+3. **`R2` · Modelos candidatos y optimización:** comparación de familias usando `src.pipeline.build_preprocessor` (`scale=True` lineales, `scale=False` árboles), poda `linear_ols_pruned` (`drop_first=True`, `A11`), selección por **RMSE** controlando **MedAE** y estabilidad $\Delta_k$, y contraste de `lightgbm_l1` y `sign(y)·log1p(|y|)`.
+4. **`R3` · Cola larga y métricas por tramos:** análisis en los 5 tramos de retraso real y fracción de `MSE` aportada (`H19`).
+5. **`R4` · Residuos y capacidad:** gráficos de residuos (predicción, hora local IANA desde `airports.csv`, mes, `faa_size_dest` y hub de origen `Origin`), top-10 peores errores y curva de aprendizaje cronológica (`H20`, `H21`).
+6. **`I4` · Interpretación:** coeficientes de `Ridge`/`Lasso` (con `77,5 %` de ceros) e importancias por impureza y permutación en `LightGBM`, verificando `prediccion_control` del modelo guardado para `06_hierarchical_pipeline.ipynb` (`I1`–`I2`).
 
-- [ ] **Paso 1:** construir `notebooks/05_regression.ipynb` y ejecutarlo de principio a fin sobre `data/processed/splits/train_*.parquet`, registrando cada corrida en [`results/experiment_log.md`](../results/experiment_log.md).
+- [x] **Paso 1:** construir `notebooks/05_regression.ipynb` y ejecutarlo de principio a fin sobre `data/processed/splits/desarrollo_*.parquet`, registrando cada corrida en [`results/experiment_log.md`](../results/experiment_log.md) y `results/candidates/*.json`.
 - [ ] **Paso 2:** integrar `I1` en `notebooks/06_hierarchical_pipeline.ipynb` cuando `C7` publique `oof_probs.parquet`.
-- [ ] **Paso 3 (Documentación de cierre):** actualizar [`docs/ESTADO.md`](ESTADO.md) (`R1–R4`, `I1`, `I4` a `●`) y [`docs/DECISIONES.md`](DECISIONES.md) con los hallazgos empíricos finales (`H…`).
+- [x] **Paso 3 (Documentación de cierre Fase 3):** actualizar [`docs/ESTADO.md`](ESTADO.md) y [`docs/DECISIONES.md`](DECISIONES.md) con las decisiones (`D23`–`D24`) y hallazgos empíricos (`H19`–`H21`).
 - [ ] **Paso 4 (Commit sugerido):** `exp: cuaderno 05_regression ejecutado sobre parquets congelados de P14`.

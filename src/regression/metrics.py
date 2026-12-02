@@ -19,7 +19,10 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, median_abso
 if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.append(str(Path(__file__).resolve().parents[2]))
 
-from config import RANDOM_STATE, TARGET_MAE
+import config as _config
+from config import RANDOM_STATE
+
+_DEFAULT_TARGET_MAE: float = float(getattr(_config, "TARGET_MAE", 15.0))
 
 PRIMARY_METRIC: str = "rmse"
 SECONDARY_METRIC: str = "median_ae"
@@ -54,7 +57,7 @@ def core_regression_metrics(
     y_true,
     y_pred,
     *,
-    target_mae: float = TARGET_MAE,
+    target_mae: float = _DEFAULT_TARGET_MAE,
 ) -> dict:
     """
     Calcula las métricas de regresión encabezadas por RMSE (principal, atípicos)

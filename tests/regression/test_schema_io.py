@@ -146,16 +146,18 @@ class SchemaAndIOTests(unittest.TestCase):
         self.assertEqual(len(with_test["test"].X), 8)
 
     @unittest.skipUnless(
-        (SPLITS_DIR / "train_2024-03.parquet").is_file(),
+        (SPLITS_DIR / "desarrollo_2024-03.parquet").is_file()
+        or (SPLITS_DIR / "train_2024-03.parquet").is_file(),
         "Parquets congelados de P14 no montados localmente (`python -m src.data mount curated`).",
     )
     def test_real_mounted_curated_parquet_smoke_end_to_end_with_p13_preprocessor(self):
         split = load_frozen_split(
             SPLITS_DIR,
-            split="train",
+            split="desarrollo",
             start="2024-03",
             end="2024-03",
             max_rows_per_month=400,
+            drop_quarantine=True,
             seed=42,
         )
         self.assertEqual(len(split.X), 400)
@@ -165,6 +167,23 @@ class SchemaAndIOTests(unittest.TestCase):
         preds = model.predict(split.X.iloc[300:])
         self.assertEqual(preds.shape, (100,))
         self.assertTrue(np.isfinite(preds).all())
+
+    def test_isolate_quarantine_and_desarrollo_prefix_resolution(self):
+        from src.regression.io import isolate_quarantine_rows
+
+        df = make_frozen_parquet_df(n_rows=16, seed=7, start_date="2024-02-01")
+        df.loc[3, "ArrDelay"] = np.nan
+        df.loc[5, "CRSArr_utc"] = df.loc[5, "CRSDep_utc"] + np.timedelta64(22, "h")
+        clean_df, quar_df, counts = isolate_quarantine_rows(df)
+        self.assertEqual(counts["rows_quarantined"], 3)
+        self.assertEqual(len(clean_df), 13)
+        self.assertEqual(len(quar_df), 3)
+
+        write_parquet(make_frozen_parquet_df(n_rows=12, seed=8, start_date="2024-02-01"), self.tmp_dir, "desarrollo_2024-02.parquet")
+        self.assertEqual(len(list_split_parquets(self.tmp_dir, "desarrollo")), 1)
+        self.assertEqual(len(list_split_parquets(self.tmp_dir, "train")), 1)
+        loaded = load_frozen_split(self.tmp_dir, split="desarrollo", drop_quarantine=True)
+        self.assertEqual(len(loaded.X), 11)
 
 
 if __name__ == "__main__":

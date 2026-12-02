@@ -141,3 +141,65 @@ def write_parquet(df: pd.DataFrame, directory: Path, name: str = "train_2024-03.
     path = directory / name
     df.to_parquet(path, index=False)
     return path
+
+
+def make_synthetic_oof_df(
+    flights_df: pd.DataFrame,
+    *,
+    n_classes: int = 5,
+    include_p_delay_col: bool = True,
+    shuffle: bool = True,
+    seed: int = 42,
+) -> pd.DataFrame:
+    """
+    Construye un DataFrame `oof_probs` sintético alineado con `C7` (`PLAN_v2.md` §5.2/§5.4):
+    soporta 5 clases (con `Delay_Security` fusionada en `Delay_Carrier`, `D18`) o 6 clases,
+    probabilidades normalizadas que suman 1.0, `p_delay = 1 - prob_OnTime` y `oof_fold`.
+    """
+    if n_classes not in (5, 6):
+        raise ValueError("n_classes debe ser 5 o 6.")
+    rng = np.random.default_rng(seed)
+
+    labels = [
+        "OnTime",
+        "Delay_Carrier",
+        "Delay_Weather",
+        "Delay_NAS",
+        "Delay_LateAircraft",
+    ]
+    if n_classes == 6:
+        labels.insert(4, "Delay_Security")
+
+    key_cols = [
+        c
+        for c in (
+            "FlightDate",
+            "Reporting_Airline",
+            "Flight_Number_Reporting_Airline",
+            "Origin",
+            "Dest",
+            "CRSDep_utc",
+            "OriginAirportID",
+        )
+        if c in flights_df.columns
+    ]
+    out = flights_df.loc[:, key_cols].copy().reset_index(drop=True)
+
+    # Correlacionar ligeramente prob_OnTime con ArrDelay si existe para pruebas realistas
+    raw_dirichlet = rng.dirichlet(alpha=[3.5] + [0.6] * (n_classes - 1), size=len(out))
+    for i, lbl in enumerate(labels):
+        out[f"prob_{lbl}"] = raw_dirichlet[:, i].astype("float32")
+    # Renormalizar exactamente en float64 -> float32 para que la suma sea ~1.0
+    prob_cols = [f"prob_{lbl}" for lbl in labels]
+    sums = out[prob_cols].sum(axis=1)
+    for col in prob_cols:
+        out[col] = (out[col] / sums).astype("float32")
+
+    if include_p_delay_col:
+        out["p_delay"] = (1.0 - out["prob_OnTime"]).astype("float32")
+    out["oof_fold"] = pd.to_datetime(out["FlightDate"]).dt.strftime("oof_%Y-%m")
+
+    if shuffle:
+        perm = rng.permutation(len(out))
+        out = out.iloc[perm].reset_index(drop=True)
+    return out

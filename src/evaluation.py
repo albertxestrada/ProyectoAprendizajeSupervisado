@@ -14,7 +14,11 @@ from pathlib import Path
 import sys
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import CLASSIFICATION_LABELS, TARGET_MAE, TARGET_MACRO_F1, RESULTS_DIR
+import config as _config
+from config import CLASSIFICATION_LABELS, RESULTS_DIR
+
+TARGET_MAE = getattr(_config, "TARGET_MAE", 15.0)
+TARGET_MACRO_F1 = getattr(_config, "TARGET_MACRO_F1", 0.55)
 
 
 # ============================================================================
@@ -76,8 +80,9 @@ def regression_metrics(y_true, y_pred) -> dict:
         dict con rmse, median_ae, mae, r2, mean_error, mape, meets_target.
     """
     from src.regression.metrics import core_regression_metrics
+    import config as _cfg
 
-    return core_regression_metrics(y_true, y_pred, target_mae=TARGET_MAE)
+    return core_regression_metrics(y_true, y_pred, target_mae=getattr(_cfg, "TARGET_MAE", None))
 
 
 def _subsample_pair(y_true, y_pred, max_points: int, seed: int = 42):

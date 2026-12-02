@@ -167,5 +167,42 @@ class RegressionModelsAndTuningTests(unittest.TestCase):
         self.assertIn("lightgbm", DEFAULT_SEARCH_SPACES)
 
 
+    def test_ols_collinearity_safe_and_candidate_json_export(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from src.regression.models import build_ols_collinearity_safe_regressor
+        from src.regression.schema import COLLINEAR_DROP_FOR_OLS
+        from src.regression.tuning import save_candidate_record
+
+        ols = build_ols_collinearity_safe_regressor()
+        ols.fit(self.split_info.X, self.split_info.y)
+        preds = ols.predict(self.split_info.X)
+        self.assertTrue(np.isfinite(preds).all())
+        names = get_transformed_feature_names(ols)
+        for dropped in COLLINEAR_DROP_FOR_OLS:
+            self.assertFalse(any(dropped in n for n in names), msg=f"{dropped} debería haberse podado")
+
+        def ridge_factory(params: dict):
+            return build_regressor(Ridge(**params), scale=True)
+
+        res = tune_candidate_cv("ridge", ridge_factory, {"alpha": [0.1, 1.0]}, self.split_info, self.splitter, n_iter=2)
+        with tempfile.TemporaryDirectory() as tmp:
+            best_id = str(res.leaderboard.loc[0, "config_id"])
+            pb = res.per_block.loc[res.per_block["config_id"] == best_id]
+            out_json = save_candidate_record(
+                "ridge",
+                family="Ridge",
+                params=res.best_params,
+                per_block_df=pb,
+                candidates_dir=Path(tmp),
+                control_prediction=float(preds[0]),
+            )
+            payload = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(payload["model_name"], "ridge")
+            self.assertEqual(payload["summary"]["n_blocks"], 3)
+            self.assertIsNotNone(payload["prediccion_control"])
+
+
 if __name__ == "__main__":
     unittest.main()
