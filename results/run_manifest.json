@@ -1,332 +1,539 @@
 {
-  "created_utc": "2026-12-02T16:51:38Z",
-  "finished_utc": "2026-12-02T16:56:53Z",
-  "git_commit": "65bd8cba4875ba46b84bc51a2e62e1147baf70cd",
+  "created_utc": "2026-12-02T17:33:53Z",
+  "finished_utc": "2026-12-02T17:41:34Z",
+  "git_commit": "773dfc0f0a6b88d8b444a40e42dde4a1c0b00bbc",
   "git_cambios_sin_confirmar": false,
+  "contract_version": "2.0",
   "raiz": "data",
   "data_version": "datos-v2",
   "entradas": [
     {
       "ruta": "raw/bts/on_time_2024_02.csv",
       "sha256": "93124efb0044290561d7b077854ab6a539590151865f6b7a433320ec652ecdbe",
-      "bytes": 234405431
+      "bytes": 234405431,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_2.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_03.csv",
       "sha256": "921fb78d9f7e4e181ecee146dbd6dc7925ccbae53fbdc0677e1c69e820be94c1",
-      "bytes": 267667796
+      "bytes": 267667796,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_3.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_04.csv",
       "sha256": "80f5e471ba0ad42e9ab36abc8b7bfc08ae461c339fb7bc01a638cd2bd2d49e3e",
-      "bytes": 263178177
+      "bytes": 263178177,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_4.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_05.csv",
       "sha256": "c3d4c4287efba23bb9332aa5b2b803d59e5fda2a3983623584970f130055c277",
-      "bytes": 276385363
+      "bytes": 276385363,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_5.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_06.csv",
       "sha256": "a96a696f4e1972a9f239ae6bf665a0af4169d6447ccdc452430c9cbf6ac406d7",
-      "bytes": 276835835
+      "bytes": 276835835,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_6.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_07.csv",
       "sha256": "08894d7a211469ff69234ea0ba5c8bad1abe565d0bfe3f1b547798a605078173",
-      "bytes": 287485513
+      "bytes": 287485513,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_7.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_08.csv",
       "sha256": "a154c46b18d8dad0be6bbc30d9d01c840de697650b909e563475fc3a8d622d44",
-      "bytes": 279954110
+      "bytes": 279954110,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_8.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_09.csv",
       "sha256": "2777b29a7d63ca0664006f647068f40cc0dda2b7c8a44b4415aa9ce44109da07",
-      "bytes": 262990818
+      "bytes": 262990818,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_9.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_10.csv",
       "sha256": "23fdedaa43330b7f96ba6be740fedbfefd581f111edc548a74fa0bdb3c140527",
-      "bytes": 277978726
+      "bytes": 277978726,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_10.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_11.csv",
       "sha256": "8698d29045044a70986640a22a9b43e69c45eae5a6f3f8e9b70db9db3dca1c58",
-      "bytes": 260287863
+      "bytes": 260287863,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_11.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2024_12.csv",
       "sha256": "7900dd58227dc71e64a0e220000240ad6292e0f8c50ba16fb627b0976ceb68af",
-      "bytes": 267887743
+      "bytes": 267887743,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_12.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_01.csv",
       "sha256": "d7c7d59452cad1215d9605e8ff350a4bad7282750765084fe57928a5ad275453",
-      "bytes": 243177378
+      "bytes": 243177378,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_1.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_02.csv",
       "sha256": "fd6b7aa423cfe89be9d8dfa9374ffe23e6d42ea306b710b58313dba0ca0cfa0e",
-      "bytes": 228245475
+      "bytes": 228245475,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_2.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_03.csv",
       "sha256": "ba031a484a67f743869bc1284a09fa1de61cf35a6da010e87674a3dc128590d0",
-      "bytes": 271623365
+      "bytes": 271623365,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_3.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_04.csv",
       "sha256": "1124d8e68633acc2aeff5e1f1994a6bdc90af18370aa0440ad8bcbd2928f3307",
-      "bytes": 264080573
+      "bytes": 264080573,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_4.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_05.csv",
       "sha256": "644c6d36949a7d563b7dc44a3f5fe4091edfcf12384b7b1cd89324536e57f5f8",
-      "bytes": 274325754
+      "bytes": 274325754,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_5.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_06.csv",
       "sha256": "a5b0b743e01ea5c06fe721f4435923cab6ffc400b714823b614e187a2bea833e",
-      "bytes": 277398709
+      "bytes": 277398709,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_6.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_07.csv",
       "sha256": "8e1889b42eb9a78bad273d7bb415305e4fe86af4d154fe40203484c402081eb5",
-      "bytes": 286174102
+      "bytes": 286174102,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_7.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_08.csv",
       "sha256": "8300437f9b545871a3914fe33e4855fa15e3237c6aa3f6996d7e3f34abe6167f",
-      "bytes": 272692924
+      "bytes": 272692924,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_8.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_09.csv",
       "sha256": "6b189acc187fcb51deb4821f12b87ab68b43a1ea2a34e3bb073a8fd807b1120b",
-      "bytes": 254072675
+      "bytes": 254072675,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_9.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_10.csv",
       "sha256": "1162446fa628fd43729e28f5741bd1ad5b2a8012deace8efff6595c69f1b3070",
-      "bytes": 274710359
+      "bytes": 274710359,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_10.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_11.csv",
       "sha256": "6d6d63f3bb312a6695d4a8b17958bc47e4e71fdf7396ec882c9c9a61faa6efc2",
-      "bytes": 258071953
+      "bytes": 258071953,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_11.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2025_12.csv",
       "sha256": "ed0a645562652fe2d816fbcb13ba46df6e3306344d9c4728c7ce5fe57bbd0db5",
-      "bytes": 264519889
+      "bytes": 264519889,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_12.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/bts/on_time_2026_01.csv",
       "sha256": "1eee85bd4987075472df721c6f97e11c68d8db5b8af3a81179afb8f95a06111e",
-      "bytes": 244674667
+      "bytes": 244674667,
+      "url_origen": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2026_1.zip",
+      "parametros": "{}",
+      "fecha_extraccion": "2026-11-29T16:00:03Z"
     },
     {
       "ruta": "raw/iem/iem_ATL_2024-02_2026-01.csv",
       "sha256": "192033c402e0df437d7ed73e6b532a9e6bc0b1025db30371b93f889f560e1013",
-      "bytes": 4634492
+      "bytes": 4634492,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KATL&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KATL\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_BOS_2024-02_2026-01.csv",
       "sha256": "ea1ad1ad54b28b8622f974cd3ca499dcd54286b7db975ea8c39d72b0b2b65cc7",
-      "bytes": 4623008
+      "bytes": 4623008,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KBOS&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KBOS\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_CLT_2024-02_2026-01.csv",
       "sha256": "72b1d30c751dddb22588cfa01e169a555ce4a3606217e4ade6eed840e8aa6bfb",
-      "bytes": 4516050
+      "bytes": 4516050,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KCLT&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KCLT\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_DEN_2024-02_2026-01.csv",
       "sha256": "e52f576474a17c9d8ee3f662799b473c86028aba4067ea37e98db8a7deb2e23d",
-      "bytes": 4581303
+      "bytes": 4581303,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KDEN&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KDEN\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_DFW_2024-02_2026-01.csv",
       "sha256": "1cddb351d2d83c1bd601ef3bbe568c897239c498ed5bd9a3080df571c22e13b5",
-      "bytes": 4426806
+      "bytes": 4426806,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KDFW&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KDFW\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_DTW_2024-02_2026-01.csv",
       "sha256": "cbbbf1563a3865fcc1d6fbb306d4ed601c9a9625dc8dae7b4fc680f7eeb86271",
-      "bytes": 4874953
+      "bytes": 4874953,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KDTW&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KDTW\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_EWR_2024-02_2026-01.csv",
       "sha256": "b784e662640816edaf9ef4e1a3de091c28f1e628f3556874fe686ddab87fbfbe",
-      "bytes": 4517290
+      "bytes": 4517290,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KEWR&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KEWR\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_FLL_2024-02_2026-01.csv",
       "sha256": "65012c1e1f553b9e94080c947bce42af1eea8bfea1f026b403da1a9be412cb09",
-      "bytes": 4405783
+      "bytes": 4405783,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KFLL&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KFLL\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_IAH_2024-02_2026-01.csv",
       "sha256": "1236efe5aadf740b23391fe11248ac2ab8df7797229975910df68bcac3cd320c",
-      "bytes": 4383839
+      "bytes": 4383839,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KIAH&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KIAH\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_JFK_2024-02_2026-01.csv",
       "sha256": "edd4f5664ca21c6fb25f39d06f8c45d3aef45d070641e3611525b9cf3b62b1af",
-      "bytes": 4454930
+      "bytes": 4454930,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KJFK&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KJFK\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_LAS_2024-02_2026-01.csv",
       "sha256": "be0300861983649cde2f57070aa1df090a5170437f88972afda489fcab3bc3a2",
-      "bytes": 3857957
+      "bytes": 3857957,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KLAS&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KLAS\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_LAX_2024-02_2026-01.csv",
       "sha256": "c16b4a373cf188725ce97d2b01f154feee01ce914bf8808c116354dd934d7942",
-      "bytes": 4523215
+      "bytes": 4523215,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KLAX&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KLAX\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_MCO_2024-02_2026-01.csv",
       "sha256": "ca17565d03c55e235704d55817c6d31b03835fd6fdd93958d07eda842ae06c5e",
-      "bytes": 4238461
+      "bytes": 4238461,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KMCO&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KMCO\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_MIA_2024-02_2026-01.csv",
       "sha256": "a69dbccb2122268eb8a83d86dd786a6422eb4bd91b23ab4cab4d79afd6545120",
-      "bytes": 4495671
+      "bytes": 4495671,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KMIA&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KMIA\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_MSP_2024-02_2026-01.csv",
       "sha256": "9e28e9dd9426b32cb03e3d96777923371ec6f9e5ca5f5049c97e144944e9da83",
-      "bytes": 4619807
+      "bytes": 4619807,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KMSP&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KMSP\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_ORD_2024-02_2026-01.csv",
       "sha256": "78ec190f094145a26471a5acac1665efdcd83cc2f5bbb63e5a601259af5f9fd5",
-      "bytes": 4701390
+      "bytes": 4701390,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KORD&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KORD\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_PHL_2024-02_2026-01.csv",
       "sha256": "16faa2c7b805727f36c6b402898b14e6b6d0975193a810a218306c1e1aef4494",
-      "bytes": 4897579
+      "bytes": 4897579,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KPHL&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KPHL\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_PHX_2024-02_2026-01.csv",
       "sha256": "89ec1d5ac4746c708269d7efd728980f8ee502dd08146fb0f81ba3c606e024d4",
-      "bytes": 3913034
+      "bytes": 3913034,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KPHX&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KPHX\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_SEA_2024-02_2026-01.csv",
       "sha256": "35b72e20a3608c90ccf9a9c90ac067c286690257d5c191a3d44b5f64d6dc346f",
-      "bytes": 4643285
+      "bytes": 4643285,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KSEA&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KSEA\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/iem/iem_SFO_2024-02_2026-01.csv",
       "sha256": "f4210572869cdc0ae84185b010d32a76bde13030421ddc0bfc1d55223242d43e",
-      "bytes": 4279222
+      "bytes": 4279222,
+      "url_origen": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=KSFO&data=tmpf&data=dwpf&data=relh&data=drct&data=sknt&data=p01i&data=alti&data=mslp&data=vsby&data=gust&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=skyl1&data=skyl2&data=skyl3&data=skyl4&data=wxcodes&data=ice_accretion_1hr&data=ice_accretion_3hr&data=ice_accretion_6hr&data=peak_wind_gust&data=peak_wind_drct&data=peak_wind_time&data=feel&data=metar&data=snowdepth&year1=2024&month1=2&day1=1&year2=2026&month2=2&day2=1&tz=UTC&format=comma&latlon=no&elev=no&missing=M&trace=T&report_type=3&report_type=4",
+      "parametros": "{\"data\":[\"tmpf\",\"dwpf\",\"relh\",\"drct\",\"sknt\",\"p01i\",\"alti\",\"mslp\",\"vsby\",\"gust\",\"skyc1\",\"skyc2\",\"skyc3\",\"skyc4\",\"skyl1\",\"skyl2\",\"skyl3\",\"skyl4\",\"wxcodes\",\"ice_accretion_1hr\",\"ice_accretion_3hr\",\"ice_accretion_6hr\",\"peak_wind_gust\",\"peak_wind_drct\",\"peak_wind_time\",\"feel\",\"metar\",\"snowdepth\"],\"day1\":1,\"day2\":1,\"elev\":\"no\",\"format\":\"comma\",\"latlon\":\"no\",\"missing\":\"M\",\"month1\":2,\"month2\":2,\"report_type\":[3,4],\"station\":\"KSFO\",\"trace\":\"T\",\"tz\":\"UTC\",\"year1\":2024,\"year2\":2026}",
+      "fecha_extraccion": "2026-11-29T16:23:54Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_ATL_2024-02_2026-01.csv",
       "sha256": "f707401c659ca15d80f6cdcbb0c2d0d235b8561aa1c1624e42668bed08326d61",
-      "bytes": 1844730
+      "bytes": 1844730,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=33.6407&longitude=-84.4277&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":33.6407,\"longitude\":-84.4277,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_BOS_2024-02_2026-01.csv",
       "sha256": "b6ed2454b277199289fcab289f287b56537cc5765aa135fb0134304026a150e1",
-      "bytes": 1864482
+      "bytes": 1864482,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=42.3656&longitude=-71.0096&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":42.3656,\"longitude\":-71.0096,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_CLT_2024-02_2026-01.csv",
       "sha256": "641528bd024c6a89a6686e83d08d541de66edbbee63cb4064e9d8bfa727ac6bd",
-      "bytes": 1843296
+      "bytes": 1843296,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=35.214&longitude=-80.9431&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":35.214,\"longitude\":-80.9431,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_DEN_2024-02_2026-01.csv",
       "sha256": "8ce87fd524dc07b163b2e815f3ffc43d3100f550e9878180d9eac18a7dd83fe0",
-      "bytes": 1834258
+      "bytes": 1834258,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=39.8561&longitude=-104.6737&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":39.8561,\"longitude\":-104.6737,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_DFW_2024-02_2026-01.csv",
       "sha256": "ff5c5e0d862aa21251009e859c27aafb24a8fa06b1f5e12014acb00ad789f262",
-      "bytes": 1853204
+      "bytes": 1853204,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=32.8998&longitude=-97.0403&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":32.8998,\"longitude\":-97.0403,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_DTW_2024-02_2026-01.csv",
       "sha256": "4779b93934a189047b7003e5d9462da009de8f4f08b183f8f102d7200e1a071d",
-      "bytes": 1851666
+      "bytes": 1851666,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=42.2124&longitude=-83.3534&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":42.2124,\"longitude\":-83.3534,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_EWR_2024-02_2026-01.csv",
       "sha256": "cee132a43521b462d3d89be354ef4b8113b1445094799aa870dd9e740ffbe645",
-      "bytes": 1859563
+      "bytes": 1859563,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=40.6895&longitude=-74.1745&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":40.6895,\"longitude\":-74.1745,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_FLL_2024-02_2026-01.csv",
       "sha256": "eda15e01aeb36ff9813768bd45d52a663125e45d831f28555ee41db06194f4b0",
-      "bytes": 1888133
+      "bytes": 1888133,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=26.0742&longitude=-80.1506&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":26.0742,\"longitude\":-80.1506,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_IAH_2024-02_2026-01.csv",
       "sha256": "efb7b37b6f225e1ddedc52db9df0f3b47dfcf1b82e5afc72d4fbbcde10914f00",
-      "bytes": 1878726
+      "bytes": 1878726,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=29.9902&longitude=-95.3368&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":29.9902,\"longitude\":-95.3368,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_JFK_2024-02_2026-01.csv",
       "sha256": "b85f7e38ad2bc3a319228db2645f45795de6386729feef04b53ecf9844adb8bb",
-      "bytes": 1861332
+      "bytes": 1861332,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=40.6413&longitude=-73.7781&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":40.6413,\"longitude\":-73.7781,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_LAS_2024-02_2026-01.csv",
       "sha256": "25c2a40def762394a610bd8a6bd91a2cda3f81b18d78aa6e9bc93f1cd7d518c2",
-      "bytes": 1818128
+      "bytes": 1818128,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=36.084&longitude=-115.1537&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":36.084,\"longitude\":-115.1537,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_LAX_2024-02_2026-01.csv",
       "sha256": "a2ab48c653f1640665c2f790f9a151e301d4c6a0a5bbc12308f3fbb68f733360",
-      "bytes": 1841075
+      "bytes": 1841075,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=33.9425&longitude=-118.4081&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":33.9425,\"longitude\":-118.4081,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_MCO_2024-02_2026-01.csv",
       "sha256": "c51c5ae527f10e8bb15a695fda95f93ec35874ed8f69b691498e5d0dda6f1568",
-      "bytes": 1876404
+      "bytes": 1876404,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.4312&longitude=-81.3081&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":28.4312,\"longitude\":-81.3081,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_MIA_2024-02_2026-01.csv",
       "sha256": "a477908916bb549e94ccb286b92fdb6049b6d4d8fcbc8420d4de4b74784cbf0e",
-      "bytes": 1886240
+      "bytes": 1886240,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=25.7959&longitude=-80.287&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":25.7959,\"longitude\":-80.287,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_MSP_2024-02_2026-01.csv",
       "sha256": "225fc1f185dc483eda2d2f7b59f745103a733822b2664f2d90ca1161685783d5",
-      "bytes": 1852382
+      "bytes": 1852382,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=44.8848&longitude=-93.2223&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":44.8848,\"longitude\":-93.2223,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_ORD_2024-02_2026-01.csv",
       "sha256": "9b9b26a6e15f15095973a3560caebdcabb162f898c65aaad084a8c2fa12231fe",
-      "bytes": 1850338
+      "bytes": 1850338,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=41.9742&longitude=-87.9073&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":41.9742,\"longitude\":-87.9073,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_PHL_2024-02_2026-01.csv",
       "sha256": "58926cb683f148cf2798502e22fe36c9710103fab1f6b733374f88041087040a",
-      "bytes": 1859155
+      "bytes": 1859155,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=39.8744&longitude=-75.2424&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":39.8744,\"longitude\":-75.2424,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_PHX_2024-02_2026-01.csv",
       "sha256": "f44f7659131ab511c9d97e4c60a971a3befada9840ad720bbae7ce37e0293022",
-      "bytes": 1820070
+      "bytes": 1820070,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=33.4373&longitude=-112.0078&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":33.4373,\"longitude\":-112.0078,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_SEA_2024-02_2026-01.csv",
       "sha256": "65d4917e0007381668ac80357474b9d4f629ae9e6b21575367ae78969a95b8b6",
-      "bytes": 1828271
+      "bytes": 1828271,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=47.4502&longitude=-122.3088&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":47.4502,\"longitude\":-122.3088,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     },
     {
       "ruta": "raw/open_meteo/open_meteo_SFO_2024-02_2026-01.csv",
       "sha256": "59d705d6e6138b19d473796c563c5a8116da88cf6b05173e97be0e95501757fd",
-      "bytes": 1835314
+      "bytes": 1835314,
+      "url_origen": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=37.6213&longitude=-122.379&start_date=2024-02-01&end_date=2026-01-31&hourly=temperature_2m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cdew_point_2m_previous_day1%2Capparent_temperature_previous_day1%2Cprecipitation_previous_day1%2Crain_previous_day1%2Cshowers_previous_day1%2Csnowfall_previous_day1%2Cweather_code_previous_day1%2Cpressure_msl_previous_day1%2Csurface_pressure_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Cwind_direction_10m_previous_day1%2Cwind_gusts_10m_previous_day1%2Ccape_previous_day1%2Clifted_index_previous_day1%2Cwind_speed_250hPa%2Cwind_direction_250hPa&timezone=UTC&format=csv",
+      "parametros": "{\"end_date\":\"2026-01-31\",\"format\":\"csv\",\"hourly\":\"temperature_2m_previous_day1,relative_humidity_2m_previous_day1,dew_point_2m_previous_day1,apparent_temperature_previous_day1,precipitation_previous_day1,rain_previous_day1,showers_previous_day1,snowfall_previous_day1,weather_code_previous_day1,pressure_msl_previous_day1,surface_pressure_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_direction_10m_previous_day1,wind_gusts_10m_previous_day1,cape_previous_day1,lifted_index_previous_day1,wind_speed_250hPa,wind_direction_250hPa\",\"latitude\":37.6213,\"longitude\":-122.379,\"start_date\":\"2024-02-01\",\"timezone\":\"UTC\"}",
+      "fecha_extraccion": "2026-11-29T16:19:04Z"
     }
   ],
+  "referencia": [
+    {
+      "ruta": "reference/airports.csv",
+      "sha256": "5cc091ed341edfbf410206a79314c00a5e634420255c5e3f9e5937a64c00e870",
+      "bytes": 26791
+    }
+  ],
+  "checks": {
+    "idempotent": true,
+    "reconstruct_rain": true,
+    "mes_reconstruido": "2024-02",
+    "mes_misma_firma": true,
+    "detalle": "reconstruct_rain dos veces igual; 2024-02 construido dos veces igual"
+  },
   "parametros": {
     "DATA_START": "2024-02-01",
     "DATA_END": "2026-01-31",
@@ -459,7 +666,7 @@
     "metar_age_min_dest"
   ],
   "entorno": {
-    "python": "3.12.10",
+    "python": "3.14.7",
     "pandas": "2.3.3",
     "numpy": "2.4.6",
     "scikit-learn": "1.7.2"
