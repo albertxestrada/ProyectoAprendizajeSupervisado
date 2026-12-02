@@ -415,6 +415,15 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 4 pruebas unitarias en `tests/regression/test_hierarchical.py` cubriendo 5 y 6 clases, claves duplicadas/sumas inválidas, subconjuntos desordenados y cálculo de $\Delta_k$.
 - **Coste si es un error:** filtrar al universo con cobertura OOF (`abr-2024` en adelante) en `mode="none"` recorta `feb–mar 2024` respecto al modelo entrenado desde `2024-02`, pero es imprescindible para que $\Delta_k$ mida únicamente el aporte de `prob_*` y no un cambio de tamaño muestral ([D21](#d21--probabilidades-fuera-de-pliegue-mes-a-mes-y-expansivas-desde-abril-de-2024)); en `I2` se compara además contra el modelo completo de 12 meses si $\Delta_k \approx 0$.
 
+### D33 · `lightgbm_l1` cumple la regla dual solo en la ronda controlada de muestra; no es aún selección final
+
+**2026-12-02 · decisión provisional de R5, sujeta a recongelación y confirmación completa**
+
+- **Qué:** con `RANDOM_STATE=42`, los mismos `180.000` vuelos (15.000 por lote mensual), los mismos cuatro cortes del checkout actual y `test` intacto, `lightgbm_l1` es el único de los modelos comparados que supera a `train_mean` en RMSE y a `zero` en MedAE en los cuatro cortes. Su media es `RMSE=51,46 min`, `MedAE=11,33 min`; `lightgbm_tuned` L2 minimiza el RMSE medio (`50,35 min`) pero falla MedAE en 4/4, y Huber (`alpha=0.9`) falla la regla dual en 3/4.
+- **Alcance de la decisión:** L1 es la variante preferida para la confirmación siguiente, no el regresor final. Esta corrida usa los cortes de un día y el contrato de datos de este checkout; no reemplaza D32 ni autoriza a guardar o declarar final un modelo hasta repetir la comparación y medir el desarrollo completo sobre la versión reconciliada con `main`. El checkout está 14 commits por delante y 16 por detrás de `origin/main`; la punta actual usa dos días de pausa, `FINAL_TRAIN_END=2025-01-29` y otro contrato de variables (`D17`/`D20`).
+- **Evidencia:** `results/tables/r5_controlled_summary.csv`, `r5_controlled_per_block.csv`, `r5_paired_deltas.csv`, `r5_corte_2_*.csv` y los candidatos R5 en `results/candidates/`. En julio, `lightgbm_l1` da `RMSE=70,03`, `MedAE=14,14` y sesgo medio `−18,60 min`; la subestimación en el tramo `ArrDelay >= 180` es `−302,84 min` en promedio.
+- **Coste si es un error:** la mejora RMSE de L1 sobre `train_mean` en julio es solo `0,40 min`, mientras que la cola extrema sigue mal estimada. El resultado depende además de una muestra determinista y de una partición que difiere de la definición más reciente en `origin/main`.
+
 ---
 
 ## Hallazgos
@@ -684,3 +693,11 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Equidad por tamaño FAA en destino (`R4` / `D17` / `A02`):** pese a carecer de clima local en el 58 % de destinos fuera de hubs (`H5`), los aeropuertos destino `0_nonhub` (`RMSE = 46,62 min`, `MedAE = 14,88 min`), `2_medium` (`43,65` / `14,71 min`) y `1_small` (`53,22` / `14,56 min`) no rinden peor —sino igual o mejor— que los grandes hubs `3_large` (`54,63` / `17,37 min`), más expuestos a programas de control de afluencia (`NAS`). En origen se mantiene la limitación declarada de cobertura `0,0` fuera de los 20 hubs en `datos-v2` (`D17`).
 - **Heteroscedasticidad horaria local (`R4`):** usando la zona IANA oficial de `airports.csv`, `MedAE` sube monótonamente de `11,43 min` (05:00 locales) a `20,39 min` (18:00 locales) y `RMSE` de `39,70 min` (08:00) a `79,38 min` (22:00).
 - **Interpretación convergente (`I4`):** `Lasso(alpha=0.1)` anula exactamente **245 de 316 columnas (`77,5 %`)** manteniendo `RMSE = 50,64 min`; tanto sus mayores coeficientes (`wx_thunder_metar_origin`, `hour_sin`, aerolínea, `recent_delay_median/rate`, códigos WMO `80`/`95`, `cape`, `vsby`) como la importancia por permutación en `LightGBM` (`recent_delay_rate`, `hour_sin`, `recent_delay_median`, `snowfall_previous_day1_origin`, `recent_flight_count`, `Reporting_Airline`, `vsby_metar_origin`, `hour_congestion_origin`) coinciden con los mecanismos operativos del dominio.
+
+### H30 · Un vuelo de desarrollo tiene incompleta la clave `FLIGHT_KEY`, aunque C6 no informa conflictos
+
+**2026-12-02 · comprobación de carga para la confirmación completa de R5; solo lectura de `desarrollo_*.parquet`**
+
+- **Qué se vio:** `load_frozen_split(..., split="desarrollo", drop_quarantine=True)` rechaza una fila de `desarrollo_2024-08.parquet`: 25-ago-2024, F9, MIA→ATL, `Flight_Number_Reporting_Airline` nulo. `ArrDelay=-5` y `delay_label=OnTime`; las etiquetas no están vacías. Como ese campo pertenece a `FLIGHT_KEY`, la fila no tiene identidad de negocio completa y no puede participar en una comprobación estricta de unicidad ni en una unión 1:1.
+- **Por qué no contradice D22:** el control C6 informa conflictos entre claves observables; un valor nulo no constituye una clave repetida y, por tanto, el resultado «0 conflictos» no demuestra que todos los componentes de la clave estén presentes. El extractor de Regresión lo rechaza correctamente.
+- **Acción:** Preprocesamiento debe decidir si corrige o pone la fila en cuarentena y recongelar los lotes/manifiesto. No se debilita la validación de Regresión y no se descarta la fila de forma implícita. Las pruebas y corridas de esta revisión no leyeron `test_*.parquet`.

@@ -7,7 +7,8 @@ No imputa, no escala ni codifica variables: conserva `X` en sus tipos compactos
 (P13 / D14), bloquea cualquier fuga post-corte y separa `(X, y, keys, dates, meta)`.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import gc
 from pathlib import Path
 import sys
 
@@ -475,8 +476,15 @@ def load_frozen_split(
     estratificado mes a mes antes de unir para respetar el límite de 8 GiB de RAM.
     """
     files = list_split_parquets(splits_dir, split=split, start=start, end=end)
-    parts: list[pd.DataFrame] = []
+    feature_parts: list[pd.DataFrame] = []
+    target_parts: list[pd.Series] = []
+    key_parts: list[pd.DataFrame] = []
+    date_parts: list[pd.Series] = []
+    meta_parts: list[pd.DataFrame] = []
     ref_columns: list[str] | None = None
+    ref_features: tuple[str, ...] | None = None
+    ref_prob_cols: tuple[str, ...] | None = None
+    ref_ignored_columns: tuple[str, ...] | None = None
     quarantined_total = 0
 
     for idx, file_path in enumerate(files):
@@ -499,6 +507,7 @@ def load_frozen_split(
                 month_df, target=schema.target, max_scheduled_hours=max_h
             )
             quarantined_total += int(q_counts["rows_quarantined"])
+
         if max_rows_per_month is not None or sample_frac is not None:
             month_df = sample_month_stratified(
                 month_df,
@@ -506,23 +515,66 @@ def load_frozen_split(
                 sample_frac=sample_frac,
                 seed=seed + idx,
             )
-        parts.append(month_df)
 
-    combined = pd.concat(parts, ignore_index=True)
-    extracted = validate_and_extract(combined, schema=schema)
-    if quarantined_total > 0 and extracted.quarantined_rows == 0:
-        return LoadedSplit(
-            X=extracted.X,
-            y=extracted.y,
-            keys=extracted.keys,
-            dates=extracted.dates,
-            meta=extracted.meta,
-            feature_names=extracted.feature_names,
-            prob_cols=extracted.prob_cols,
-            ignored_columns=extracted.ignored_columns,
-            quarantined_rows=quarantined_total,
+        # Validate and project each month before retaining it. Keeping twelve raw
+        # Parquets and then concatenating/copying the full 120-column frame can
+        # exceed the 8 GiB budget on development; only compact X and required
+        # metadata remain resident across iterations.
+        extraction_schema = replace(
+            schema, drop_quarantine=False, max_scheduled_hours=None
         )
-    return extracted
+        extracted = validate_and_extract(month_df, schema=extraction_schema)
+        if ref_features is None:
+            ref_features = extracted.feature_names
+            ref_prob_cols = extracted.prob_cols
+            ref_ignored_columns = extracted.ignored_columns
+        elif (
+            extracted.feature_names != ref_features
+            or extracted.prob_cols != ref_prob_cols
+            or extracted.ignored_columns != ref_ignored_columns
+        ):
+            raise ValueError(
+                f"El contrato extraído no coincide entre lotes; "
+                f"se detectó una diferencia en '{file_path.name}'."
+            )
+
+        feature_parts.append(extracted.X)
+        target_parts.append(extracted.y)
+        key_parts.append(extracted.keys)
+        date_parts.append(extracted.dates)
+        meta_parts.append(extracted.meta)
+        del month_df, extracted
+        gc.collect()
+
+    X = pd.concat(feature_parts, ignore_index=True)
+    del feature_parts
+    gc.collect()
+    y = pd.concat(target_parts, ignore_index=True)
+    del target_parts
+    gc.collect()
+    keys = pd.concat(key_parts, ignore_index=True)
+    del key_parts
+    gc.collect()
+    dates = pd.concat(date_parts, ignore_index=True)
+    del date_parts
+    gc.collect()
+    meta = pd.concat(meta_parts, ignore_index=True)
+    del meta_parts
+
+    if keys.duplicated().any():
+        raise ValueError("Se encontraron claves de vuelo duplicadas entre lotes mensuales.")
+
+    return LoadedSplit(
+        X=X,
+        y=y,
+        keys=keys,
+        dates=dates,
+        meta=meta,
+        feature_names=ref_features or (),
+        prob_cols=ref_prob_cols or (),
+        ignored_columns=ref_ignored_columns or (),
+        quarantined_rows=quarantined_total,
+    )
 
 
 def load_all_splits(

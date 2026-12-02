@@ -44,6 +44,63 @@
 | R2-10 | 2026-12-02 | **`lightgbm_l1` (Ganador Pareto)** | `objective='regression_l1', n_estimators=300, leaves=63` | 47.21 | 69.92 | 38.96 | 49.65 | 51.43 ± 11.38 | **11.36 ± 1.79** | **22.61** | +0.007 | 28.58 | `results/candidates/reg_lightgbm_l1.json` |
 | R2-11 | 2026-12-02 | `lightgbm_signed_log` | `TransformedTargetRegressor(sign·log1p)` | 47.31 | 71.19 | 38.72 | 49.87 | 51.77 ± 11.95 | 13.07 ± 1.26 | 23.66 | -0.002 | 28.04 | `results/candidates/reg_lightgbm_signed_log.json` |
 
+### R5 · Ronda controlada de mejoras (muestra idéntica; confirmación completa pendiente)
+
+**2026-12-02 ·** `RANDOM_STATE=42`, 15.000 filas por lote mensual (180.000 vuelos en total), cuarentena excluida, mismos vuelos para todos los modelos y `15.000` vuelos de validación por corte. Los cuatro cortes usados por este checkout tienen un día de pausa. `dylan_branch` está 14 commits por delante y 16 por detrás de `origin/main`; la punta actual de `main` usa dos días de pausa, termina el train el 29-ene-2025, quita `faa_size_origin` y añade variables como `recent_delay_was_missing` y `weather_group`. Esta R5 no está alineada con ese contrato y no se presenta como resultado posterior al merge. `test_*.parquet` no se leyó.
+
+| Modelo | Parámetros | RMSE medio ± σ | MedAE medio ± σ | MAE medio | R² medio | Mejora RMSE vs. `train_mean` | Mejora MedAE vs. `zero` | Regla dual |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| `train_mean` | Media de `y_train` | 52,25 ± 11,12 | 19,49 ± 2,20 | 27,53 | −0,029 | — | — | Ancla |
+| `zero` | Constante `0` | 52,43 ± 12,28 | 14,00 ± 1,00 | 24,62 | −0,026 | — | — | Ancla |
+| `ridge_tuned` | `alpha=100`, `scale=True` | 50,56 ± 10,57 | 16,32 ± 3,20 | 25,26 | +0,036 | 4/4 | 0/4 | No |
+| `lightgbm_tuned` (L2) | `lr=0.03`, `leaves=95`, `min_child=100`, `subsample=0.8`, `colsample=0.7`, `L1=0.5`, `L2=15`, `n_estimators=300` | **50,35 ± 10,62** | 16,40 ± 2,80 | 25,45 | +0,044 | 4/4 | 0/4 | No |
+| `lightgbm_l1` | `objective=regression_l1`, `lr=0.05`, `leaves=63`, `min_child=50`, `subsample=0.8`, `colsample=0.8`, `n_estimators=300` | 51,46 ± 11,43 | **11,33 ± 1,82** | **22,61** | +0,006 | 4/4 | 4/4 | **Sí, 4/4** |
+| `lightgbm_huber_a09` | `objective=huber`, `alpha=0.9`; resto igual a L1 | 51,67 ± 11,54 | 15,35 ± 1,52 | 24,86 | −0,001 | 4/4 | 1/4 | No; descartado |
+
+Métricas por corte (minutos; `n_train/n_val` idéntico entre modelos):
+
+| Modelo | Corte | `n_train/n_val` | RMSE | MedAE | MAE | R² | Sesgo medio |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `train_mean` | 1 | 29.495/15.000 | 47,43 | 15,72 | 23,91 | −0,001 | −1,29 |
+| `train_mean` | 2 | 74.490/15.000 | 70,43 | 20,18 | 34,45 | −0,026 | −11,28 |
+| `train_mean` | 3 | 119.471/15.000 | 40,51 | 21,11 | 24,49 | −0,081 | +11,10 |
+| `train_mean` | 4 | 164.563/15.000 | 50,62 | 20,94 | 27,25 | −0,007 | +4,32 |
+| `zero` | 1 | 29.495/15.000 | 47,79 | 13,00 | 22,45 | −0,016 | −6,00 |
+| `zero` | 2 | 74.490/15.000 | 72,37 | 15,00 | 33,22 | −0,084 | −20,10 |
+| `zero` | 3 | 119.471/15.000 | 38,98 | 13,00 | 18,85 | −0,001 | +0,99 |
+| `zero` | 4 | 164.563/15.000 | 50,57 | 15,00 | 23,94 | −0,005 | −3,62 |
+| `ridge_tuned` | 1 | 29.495/15.000 | 46,13 | 16,69 | 24,17 | +0,053 | +1,46 |
+| `ridge_tuned` | 2 | 74.490/15.000 | 67,72 | 21,11 | 34,19 | +0,051 | −5,25 |
+| `ridge_tuned` | 3 | 119.471/15.000 | 39,09 | 12,24 | 18,86 | −0,007 | −1,10 |
+| `ridge_tuned` | 4 | 164.563/15.000 | 49,29 | 15,23 | 23,83 | +0,045 | −2,86 |
+| `lightgbm_tuned` | 1 | 29.495/15.000 | 46,22 | 15,63 | 23,85 | +0,050 | +0,65 |
+| `lightgbm_tuned` | 2 | 74.490/15.000 | 67,67 | 21,02 | 34,71 | +0,053 | −2,92 |
+| `lightgbm_tuned` | 3 | 119.471/15.000 | 38,92 | 13,49 | 19,52 | +0,002 | +3,23 |
+| `lightgbm_tuned` | 4 | 164.563/15.000 | 48,61 | 15,45 | 23,71 | +0,071 | −0,13 |
+| `lightgbm_l1` | 1 | 29.495/15.000 | 47,15 | 10,71 | 20,94 | +0,011 | −9,94 |
+| `lightgbm_l1` | 2 | 74.490/15.000 | 70,03 | 14,14 | 31,39 | −0,015 | −18,60 |
+| `lightgbm_l1` | 3 | 119.471/15.000 | 38,97 | 9,10 | 16,56 | −0,000 | −5,73 |
+| `lightgbm_l1` | 4 | 164.563/15.000 | 49,69 | 11,38 | 21,56 | +0,030 | −9,00 |
+| `lightgbm_huber_a09` | 1 | 29.495/15.000 | 47,26 | 12,91 | 22,07 | +0,006 | −5,47 |
+| `lightgbm_huber_a09` | 2 | 74.490/15.000 | 70,40 | 17,03 | 32,88 | −0,025 | −14,86 |
+| `lightgbm_huber_a09` | 3 | 119.471/15.000 | 39,06 | 15,45 | 20,34 | −0,005 | +4,52 |
+| `lightgbm_huber_a09` | 4 | 164.563/15.000 | 49,96 | 16,00 | 24,16 | +0,019 | −1,48 |
+
+Pareadas $\Delta_k$ respecto a las anclas (`RMSE_modelo − RMSE_train_mean`; `MedAE_modelo − MedAE_zero`, negativo es mejor):
+
+| Modelo | Corte 1 (RMSE / MedAE) | Corte 2 | Corte 3 | Corte 4 |
+|---|---:|---:|---:|---:|
+| `ridge_tuned` | −1,30 / +3,69 | −2,71 / +6,11 | −1,42 / −0,76 | −1,34 / +0,23 |
+| `lightgbm_tuned` | −1,21 / +2,63 | −2,76 / +6,02 | −1,60 / +0,49 | −2,01 / +0,45 |
+| `lightgbm_l1` | −0,28 / −2,29 | −0,40 / −0,86 | −1,54 / −3,90 | −0,94 / −3,62 |
+| `lightgbm_huber_a09` | −0,17 / −0,09 | −0,03 / +2,03 | −1,46 / +2,45 | −0,66 / +1,00 |
+
+**Diagnóstico y decisión provisional.** Julio (`corte_2`) es el bloque más difícil. L1 apenas mejora el RMSE de `train_mean` (70,03 vs. 70,43 min), pero sí reduce MedAE (14,14 vs. 15,00) y tiene sesgo medio de −18,60 min. El error medio baja a −91,41 min en retrasos de 60–180 min y −302,84 min en `>=180 min` (415 vuelos; RMSE de tramo 356,96 min): el regresor subestima la cola extrema. Por hora local, el sesgo alcanza −28,80 min a las 18 h y el RMSE máximo por hora es 105,08 min a las 22 h; por `faa_size_dest`, el RMSE va de 57,90 (nonhub, n=705) a 73,75 min (large, n=8.014), y CLT es el origen más difícil (124,99 min, n=932). Son señales descriptivas de concentración temporal/operativa, no evidencia suficiente para introducir una variable nueva; no se añadieron variables post-`T_corte`. Huber se descarta porque solo cumple ambas anclas en 1/4 cortes. L1 queda como **selección provisional de la muestra**, no como selección final.
+
+Las tablas completas y reproducibles están en `results/tables/r5_controlled_summary.csv`, `r5_controlled_per_block.csv`, `r5_paired_deltas.csv` y `r5_corte_2_*.csv`. Los JSON de los cuatro candidatos R5 incluyen `git_commit` y `datos_sha256` del manifiesto actual, parámetros, métricas por corte y `prediccion_control` calculada con el ajuste final **de la muestra** sobre la primera fila de la misma muestra determinista: Ridge `−4,71`, LightGBM L2 `−4,02`, L1 `−11,84` y Huber `+1,82` min. Ese control no sustituye al del modelo final de desarrollo completo. Los registros R2 históricos no incluidos en R5 conservan su procedencia anterior y no se mezclan con esta comparación.
+
+**Confirmación de desarrollo completo pendiente.** El lector estricto rechaza un vuelo de `desarrollo_2024-08.parquet` con `Flight_Number_Reporting_Airline` nulo (25-ago-2024, F9, MIA→ATL; `ArrDelay=-5`, `OnTime`), aunque las etiquetas no sean nulas. Una extracción experimental que sustituyó solo la clave técnica de validación por un ID de fila llegó a 4,839 GiB de RSS observado y terminó por `SIGKILL` en el entorno compartido antes de completar la carga; no se obtuvieron métricas completas ni se guardó un modelo final. La anomalía no se descartó silenciosamente. Véase H30 y el bloqueo registrado en `docs/ESTADO.md`.
+
 ## Objetivos (`PLAN_v2.md` §4)
 
 | Tarea | Metrica principal | Criterio relativo de exito |
