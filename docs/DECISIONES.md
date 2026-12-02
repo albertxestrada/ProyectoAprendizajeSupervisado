@@ -262,6 +262,18 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cómo se comprueba:** 5 pruebas en `tests/regression/test_baselines.py` (`32` en total en `tests/regression/`), incluida la corrida real sobre los 12 lotes `train_*.parquet` en `corte_1`..`corte_4` donde `train_mean` bate a `zero` en `RMSE`.
 - **Coste si es un error:** usar `train_median` (~`-6 min`, [H15](#h15--arrdelay-mayoría-de-adelantos-y-cola-de-hasta-56-h)) como respaldo en salidas matinales sin ventana reciente prioriza el centro (`MedAE`) —coherente con que a primera hora solo se retrasa el `8,3 %` de vuelos ([H16](#h16--la-hora-de-salida-pesa-más-que-cualquier-otra-numérica))— frente a usar `train_mean` (~`+7,7 min`); `fallback` queda parametrizado (`"train_median" | "train_mean" | "zero"`) para poder contrastarlo en `05_regression.ipynb`.
 
+### D22 · Catálogo de modelos R2 (L2 vs. L1 en LightGBM, exclusión de SVR) y parada temprana cronológica interna
+
+**2026-12-02 · decide Dylan, en [R2](PLAN.md#r2--modelos) y [R3](PLAN.md#r3--métricas-y-cola-larga)**
+
+- **Qué:** `src/regression/models.py` construye el catálogo completo de `R2` delegando `X` a `src.pipeline.build_preprocessor` (`scale=True` en `linear`, `ridge`, `lasso` y `elastic_net`; `scale=False` en `decision_tree`, `random_forest`, `lightgbm`, `lightgbm_l1` y `xgboost` opcional), documenta la exclusión de `SVR` (`EXCLUDED_CANDIDATES`) e implementa `fit_boosting_with_chronological_early_stopping`, que separa el tramo cronológico final del propio `train` con al menos `1` día calendario de pausa (`gap_days >= 1`) y ajusta `prep` exclusivamente con `inner_train`. Además, `src/regression/tuning.py` (`tune_candidate_cv`) ejecuta búsqueda determinista sobre `corte_1`..`corte_4` con escalas logarítmicas, seleccionando por `RMSE` medio (desempate `MedAE`) y calculando $\Delta_k$ corte a corte entre la primera y la segunda configuración (`S07`).
+- **Por qué:**
+  - Ante una cola derecha de hasta `3.359 min` ([H15](#h15--arrdelay-mayoría-de-adelantos-y-cola-de-hasta-56-h)), comparar `LGBMRegressor(objective="regression")` (pérdida L2 alineada con `RMSE`) frente a `LGBMRegressor(objective="regression_l1")` (pérdida L1 robusta alineada con `MedAE`/`MAE`) mide directamente el compromiso entre casos atípicos y centro establecido en [D18](#d18--rmse-como-métrica-principal-casos-atípicos-medae-como-secundaria-centro-y-exclusión-de-mape). En ambos se fija `subsample_freq=1` para que `subsample < 1` actúe efectivamente.
+  - `SVR` no lineal requiere memoria $\mathcal{O}(n^2)$ y tiempo $\mathcal{O}(n^2\text{–}n^3)$, inviable con $0,55\text{ M–}3,29\text{ M}$ vuelos por corte dentro del tope de `8 GiB` de RAM ([PLAN.md · R2](PLAN.md#r2--modelos)).
+  - Usar `val_idx` del corte externo en `early_stopping` filtraría el mes de validación al decidir el número de árboles; reservar una cola cronológica interna de `train` con `1` día de pausa y ajustar `prep` solo en `inner_train` respeta los Principios 1 y 2 ([S06]).
+- **Cómo se comprueba:** 4 pruebas en `tests/regression/test_models.py` (`36` en total en `tests/regression/`, sin avisos), verificando `StandardScaler` solo en modelos lineales, ajuste y predicción finita en todas las familias, aislamiento de `val_idx` con `gap_days >= 1` en parada temprana (con y sin `signed_log1p`) y determinismo + $\Delta_k$ en `tune_candidate_cv`.
+- **Coste si es un error:** reservar el `15 %` cronológico final de `train` para parada temprana reduce ligeramente las filas más recientes vistas por los árboles de ese pliegue; si en `05_regression.ipynb` penalizara el aprendizaje estacional, puede fijarse el `best_iteration` medio observado y reajustar sobre todo el `train` del corte.
+
 ---
 
 ## Hallazgos

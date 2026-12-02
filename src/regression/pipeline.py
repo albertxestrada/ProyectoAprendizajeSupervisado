@@ -97,10 +97,12 @@ def build_regressor(
 
 
 def unwrap_pipeline(model: BaseEstimator) -> BaseEstimator:
-    """Desenvuelve `TransformedTargetRegressor` si existe y devuelve el `Pipeline` o estimador."""
+    """Desenvuelve `TransformedTargetRegressor` (o envoltorio equivalente) y devuelve el `Pipeline`."""
     if isinstance(model, TransformedTargetRegressor):
         inner = getattr(model, "regressor_", None)
         return inner if inner is not None else model.regressor
+    if hasattr(model, "pipeline_"):
+        return model.pipeline_
     return model
 
 

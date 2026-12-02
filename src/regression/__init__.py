@@ -1,4 +1,4 @@
-"""Paquete de Regresión: contrato Parquet, cortes temporales, métricas, conexión con P13 y baselines R1."""
+"""Paquete de Regresión: contrato Parquet, cortes temporales, métricas, P13, baselines R1 y modelos R2."""
 
 from src.regression.baselines import (
     BASELINE_HYPOTHESES,
@@ -24,6 +24,12 @@ from src.regression.metrics import (
     core_regression_metrics,
     metrics_by_delay_bin,
     paired_block_comparison,
+)
+from src.regression.models import (
+    EXCLUDED_CANDIDATES,
+    build_candidate_models,
+    chronological_internal_split,
+    fit_boosting_with_chronological_early_stopping,
 )
 from src.regression.pipeline import (
     build_regressor,
@@ -52,6 +58,12 @@ from src.regression.splits import (
     final_train_indices,
     summarize_blocks,
 )
+from src.regression.tuning import (
+    DEFAULT_SEARCH_SPACES,
+    TuningResult,
+    sample_param_configs,
+    tune_candidate_cv,
+)
 
 __all__ = [
     "BASELINE_HYPOTHESES",
@@ -60,8 +72,10 @@ __all__ = [
     "DEFAULT_ALLOWED_FEATURES",
     "DEFAULT_KEY_COLS",
     "DEFAULT_SCHEMA",
+    "DEFAULT_SEARCH_SPACES",
     "DELAY_BINS",
     "DEV_MAX_DATE",
+    "EXCLUDED_CANDIDATES",
     "ExpandingTemporalSplitter",
     "FINAL_TRAIN_CUTOFF",
     "FORBIDDEN_POST_CUTOFF",
@@ -72,14 +86,18 @@ __all__ = [
     "RegressionSchema",
     "SECONDARY_METRIC",
     "TemporalBlock",
+    "TuningResult",
     "bootstrap_metric_ci",
     "build_baselines",
+    "build_candidate_models",
     "build_expanding_blocks",
     "build_regressor",
+    "chronological_internal_split",
     "core_regression_metrics",
     "evaluate_model_cv",
     "evaluate_models_cv",
     "final_train_indices",
+    "fit_boosting_with_chronological_early_stopping",
     "forbidden_post_cutoff_for",
     "get_transformed_feature_names",
     "list_split_parquets",
@@ -88,10 +106,12 @@ __all__ = [
     "load_split_parquet",
     "metrics_by_delay_bin",
     "paired_block_comparison",
+    "sample_param_configs",
     "sample_month_stratified",
     "signed_expm1",
     "signed_log1p",
     "summarize_blocks",
+    "tune_candidate_cv",
     "unwrap_estimator",
     "unwrap_pipeline",
     "validate_and_extract",

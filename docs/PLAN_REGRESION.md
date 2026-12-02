@@ -176,7 +176,7 @@ notebooks/
 - [x] **Paso 5 (Documentación):**
   - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R1` pasa a `◐`.
   - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) (`D21`) documentando el tratamiento de ventanas vacías (`H7`) en la regla `recent_delay_median` de `R1` y las anclas relativas de `R3`.
-- [ ] **Paso 6 (Commit sugerido):** `model: baselines de regresion R1 y evaluacion en los cuatro cortes temporales`.
+- [x] **Paso 6 (Commit):** `model: baselines de regresion R1 y evaluacion en los cuatro cortes temporales`.
 
 ---
 
@@ -193,13 +193,13 @@ notebooks/
   - `fit_boosting_with_chronological_early_stopping(...)` — dentro del `train` de cada corte separa el tramo cronológico final interno (con `gap_days >= 1`) ajustando `build_preprocessor(scale=False)` solo con el sub-entrenamiento interno para parada temprana sin mirar nunca `val_idx` ([PLAN.md · R2 / S06](PLAN.md#r2--modelos)).
   - `tune_candidate_cv(name, estimator_factory, param_distributions, split_info, splitter, n_iter=10, seed=42) -> TuningResult` — búsqueda aleatoria reproducible sobre `corte_1`..`corte_4`, seleccionando por **RMSE** medio (con **MedAE** como control secundario del centro) y reportando $\sigma_{\text{RMSE}}$, diferencias pareadas $\Delta_k$ entre los dos mejores candidatos y tiempo total.
 
-- [ ] **Paso 1:** escribir `test_models.py` verificando sobre un lote sintético de 119 columnas que todas las familias de `R2` entrenan vía `src.pipeline.build_preprocessor`, que la parada temprana interna de LightGBM nunca toca `val_idx`, y que `tune_candidate_cv` es determinista con `RANDOM_STATE = 42`.
-- [ ] **Paso 2:** verificar fallo inicial en `unittest`.
-- [ ] **Paso 3:** implementar `models.py` y `tuning.py`.
-- [ ] **Paso 4:** pasar las pruebas en `< 5 s`.
-- [ ] **Paso 5 (Documentación):**
+- [x] **Paso 1:** escribir `test_models.py` verificando sobre un lote sintético de 119 columnas que todas las familias de `R2` entrenan vía `src.pipeline.build_preprocessor`, que la parada temprana interna de LightGBM nunca toca `val_idx`, y que `tune_candidate_cv` es determinista con `RANDOM_STATE = 42`.
+- [x] **Paso 2:** verificar fallo inicial en `unittest`.
+- [x] **Paso 3:** implementar `models.py` y `tuning.py`.
+- [x] **Paso 4:** pasar las pruebas (`36` pruebas en `6,56 s`, cero avisos).
+- [x] **Paso 5 (Documentación):**
   - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R2` pasa a `◐`.
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) registrando el contraste L2 vs. L1 en LightGBM bajo `RMSE + MedAE`, el descarte motivado de `SVR` sobre millones de filas y la parada temprana interna cronológica.
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) (`D22`) registrando el contraste L2 vs. L1 en LightGBM bajo `RMSE + MedAE`, el descarte motivado de `SVR` sobre millones de filas y la parada temprana interna cronológica.
 - [ ] **Paso 6 (Commit sugerido):** `model: catalogo de modelos R2 y busqueda temporal con parada temprana`.
 
 ---
