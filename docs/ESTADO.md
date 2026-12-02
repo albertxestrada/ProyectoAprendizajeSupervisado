@@ -2,6 +2,16 @@
 
 Qué está hecho y qué falta en cada tarea. El [plan](PLAN.md) dice qué hacer, quién y por qué; este archivo dice solo hasta dónde se ha llegado.
 
+## Prioridad alta (2-dic-2026)
+
+Lo que más frena a los demás y no depende de quien lo descubrió. Cada punto sale de esta tabla cuando se resuelve.
+
+| # | Qué | Responsable | Por qué importa |
+|---|---|---|---|
+| 1 | **Republicar los datos congelados** con la columna `recent_delay_was_missing`, que `FEATURES_ALLOWED` ya exige. Añadir una comprobación que compare las columnas de los Parquet con `FEATURES_ALLOWED`. | Emilio (P14) | Con los Parquet publicados, `load_fold()` falla en cualquier máquina nueva con `No match for FieldRef.Name(recent_delay_was_missing)`. Bloquea la corrida completa del notebook 04 (C1–C7) y, detrás, el regresor y la integración. |
+| 2 | **Escalado de las variables de cola pesada.** `RobustScaler` deja sin escalar las columnas con IQR 0 (p. ej. `ceiling_ft_metar_dest`, hasta 25.000): usar `log1p` por defecto en `num_cola_pesada` o un escalado que no dependa del IQR, y una prueba que limite la magnitud tras P13. | Camilo (P13) | Una regresión logística con el preprocesado por defecto no converge y queda peor que el prior (ROC < 0,5 en una prueba con muestra). Con `heavy_log1p=True` se corrige. Afecta a todo modelo lineal. |
+| 3 | **Clima de destino.** Solo hay clima para los 20 hubs: el 58 % de los vuelos no tiene clima de destino (H5). Decidir si se amplía la captura (`datos-v3`, con una nueva congelación) o se declara como limitación. | Camilo, con Emilio (clima) | Es la mejora de datos con más efecto posible sobre los modelos, pero cambia los Parquet y repite P14: hay que decidirlo antes de afinar modelos con resultados finales. |
+
 **Última revisión:** 1-dic-2026, cotejo de `camilo_branch` en `b541e73`, que contiene `main` en `275391e`. Lo nuevo de B3, B4, B7, P2–P14 está **solo en esa rama**: por eso sigue en ◐ hasta llegar a `main`.
 
 **Pruebas de esta revisión:** con el entorno fijado (B5), archivo por archivo. Pasan las 193: 9 de la lista blanca en `tests/test_features.py` y 13 de los cargadores en `tests/data/test_load.py`. Mientras falte B2, `python -m unittest` sin argumentos corre cero pruebas; se corren así:
