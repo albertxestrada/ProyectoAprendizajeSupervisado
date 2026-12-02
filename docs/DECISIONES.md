@@ -43,14 +43,14 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D4 · Open-Meteo: pronóstico emitido la víspera
 
-**2026-11-28 · decide Dylan; el viento a 250 hPa queda abierto en [P8](PLAN.md#p8--clima-pronóstico-archivado-open-meteo)**
+**2026-11-28 · decide Dylan; el viento a 250 hPa se cierra en [D16](#d16--fuera-el-viento-a-250-hpa-cierra-lo-abierto-en-d4)**
 
 - **Qué:** se piden 17 variables de superficie con el sufijo `_previous_day1`, que es el pronóstico emitido el día anterior. Se añade además el viento a 250 hPa del mismo día, por paridad con `download_data.py`.
 - **Por qué:**
   - El pronóstico de la víspera es lo que se sabe al programar el vuelo, así que no adelanta información del futuro.
   - En el sondeo del 28-nov, los niveles de presión no existen con `previous_day1` en ningún modelo. Por eso el viento a 250 hPa solo puede ser del mismo día.
   - Siete variables vienen vacías en todo el periodo, con cualquier modelo, y se excluyen: `snow_depth`, `cloud_cover_low`, `cloud_cover_mid`, `cloud_cover_high`, `visibility`, `convective_inhibition` y `freezing_level_height`.
-- **Abierto:** según P8, el viento a 250 hPa del mismo día adelanta información del futuro. Emilio decide si se quita o se cambia de fuente.
+- **Abierto:** según P8, el viento a 250 hPa del mismo día adelanta información del futuro. Emilio decide si se quita o se cambia de fuente. **Cerrado en D16:** se quita.
 - **Coste si es un error:** si se queda, el modelo aprende con una información que no tendría al predecir.
 
 ### D5 · Los vuelos se cargan solo si salen de un hub
@@ -196,7 +196,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D16 · Fuera el viento a 250 hPa; cierra lo abierto en D4
 
-**2026-12-02 · propone Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A03](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a03--viento-a-250-hpa-del-mismo-día-fuga-temporal-abierta-en-d4-y-oportunidad-desaprovechada-con-viento-10-m)) · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A03](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a03--viento-a-250-hpa-del-mismo-día-fuga-temporal-abierta-en-d4-y-oportunidad-desaprovechada-con-viento-10-m))**
 
 - **Qué:** el viento a 250 hPa deja de capturarse y de mencionarse como variable. Sale de `OPEN_METEO_HOURLY` y de la docstring de `src/data/sources.py`, de `PRESSURE_LEVEL_HPA` en `config.py` y del README (diagrama y tabla de fuentes). `add_headwind_component()` deja de suponer 250 hPa por defecto: pide las columnas de viento de forma explícita.
 - **Qué se queda:** las dos entradas de `LEAKAGE_COLUMNS` (`wind_speed_250hPa`, `wind_direction_250hPa`). Ese inventario describe el esquema crudo publicado (D6), y los CSV de `datos-v2` sí traen esas columnas. Su nota pasa de `CONDICIONAL` a `FUGA`.
@@ -204,6 +204,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
   - Con `_previous_day1` no existen niveles de presión en ningún modelo (D4, H9). Lo único que hay es el valor del mismo día, y ese valor se conoce después de T_corte.
   - La alternativa, *Single Runs* (ECMWF IFS), no cubre febrero de 2024: habría que mover el inicio del periodo y rehacer los cortes de D13.
   - Hoy `join_forecast()` ya no lo cruza, así que quitarlo no cambia X ni los Parquet congelados. Solo borra la fuga de la captura y del README.
+- **Aplicada:** `OPEN_METEO_HOURLY` queda con las 17 variables `_previous_day1`; `PRESSURE_LEVEL_HPA` desaparece de `config.py`; `add_headwind_component()` pide las columnas por nombre y `apply_all_features()` ya no la llama. La captura nueva pesa unas 89 unidades por aeropuerto en Open-Meteo, frente a 95. `datos-v2` no cambia: `check` compara bytes y SHA-256, no la consulta, y sus CSV siguen trayendo las dos columnas.
 - **Coste si es un error:** se pierde el viento de crucero, que puede alargar o acortar vuelos largos de este a oeste. Lo cubre en parte el viento en superficie de D20.
 
 ### D17 · Población: se queda `datos-v2` con los 20 hubs, y el alcance se declara

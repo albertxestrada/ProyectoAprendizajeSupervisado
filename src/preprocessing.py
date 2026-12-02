@@ -666,8 +666,8 @@ def join_forecast(
         flights: vuelos con Origin, Dest, CRSDep_utc y CRSArr_utc.
         forecast: salida de src.data.load.load_open_meteo (airport, timestamp_utc).
         columns: variables a cruzar. Por defecto, las que terminan en
-            _previous_day1. El viento a 250 hPa del mismo dia queda fuera
-            mientras D4 siga abierta.
+            _previous_day1. El viento a 250 hPa del mismo dia queda fuera:
+            es posterior a T_corte (D16).
 
     Returns:
         flights con las columnas cruzadas. Un aeropuerto sin pronostico (fuera

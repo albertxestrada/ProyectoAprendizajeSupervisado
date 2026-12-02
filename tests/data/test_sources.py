@@ -119,10 +119,11 @@ class SourcesTests(unittest.TestCase):
         self.assertEqual(self.rel(j), "raw/open_meteo/open_meteo_ATL_2024-02_2026-01.csv")
         self.assertEqual(j.fuente, "open_meteo")
 
-    def test_open_meteo_hourly_is_day1_surface_plus_same_day_250hpa_wind(self):
+    def test_open_meteo_hourly_is_day1_surface_only(self):
         # Sin las siete que vienen vacías con previous_day1 en todo el periodo
         # (snow_depth, cloud_cover_low/mid/high, visibility, convective_inhibition,
-        # freezing_level_height); los niveles de presión no existen con previous_day1.
+        # freezing_level_height). Sin viento a 250 hPa: con previous_day1 no existe
+        # y el del mismo día es fuga (D16).
         day1 = [
             "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
             "precipitation", "rain", "showers", "snowfall", "weather_code", "pressure_msl",
@@ -131,7 +132,7 @@ class SourcesTests(unittest.TestCase):
         ]
         self.assertEqual(
             OPEN_METEO_HOURLY,
-            [f"{v}_previous_day1" for v in day1] + ["wind_speed_250hPa", "wind_direction_250hPa"],
+            [f"{v}_previous_day1" for v in day1],
         )
 
     def test_open_meteo_pace_fits_the_free_limits(self):
