@@ -151,6 +151,20 @@ class ReconstructRainTests(unittest.TestCase):
         np.testing.assert_allclose(out["rain_previous_day1"], [0.8, 1.0, 0.0, 0.3])
         self.assertEqual(out["rain_reconstructed"].tolist(), [1, 1, 1, 0])
 
+    def test_is_idempotent_and_keeps_the_flag(self):
+        # Playbook §5.3 (A07): la segunda pasada ya no ve hueco, pero no puede borrar la marca.
+        from src.quality import frame_signature
+        frame = pd.DataFrame({
+            "precipitation_previous_day1": [1.0, 0.0],
+            "rain_previous_day1": [np.nan, 0.0],
+            "showers_previous_day1": [0.0, 0.0],
+            "snowfall_previous_day1": [0.0, 0.0],
+        })
+        once = reconstruct_rain(frame)
+        twice = reconstruct_rain(once)
+        self.assertEqual(twice["rain_reconstructed"].tolist(), [1, 0])
+        self.assertEqual(frame_signature(once), frame_signature(twice))
+
     def test_missing_columns_fail(self):
         with self.assertRaises(ValueError):
             reconstruct_rain(pd.DataFrame({"rain_previous_day1": [np.nan]}))

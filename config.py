@@ -46,6 +46,8 @@ TEST_END = "2026-01-31"
 # validacion y los dias de pausa: se parte con split_fold(), nunca se usa entero.
 DEV_SPLIT = "desarrollo"
 TEST_SPLIT = "test"
+# Version de data/data_contract.md con la que se congela (P1, P14): va al run_manifest.
+CONTRACT_VERSION = "2.0"
 
 # Clave de negocio de un vuelo (PLAN §9, contrato de datos, D22). OriginAirportID
 # y no Origin: los codigos IATA cambian y se reutilizan entre años. Es la clave

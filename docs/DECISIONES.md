@@ -192,7 +192,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cuándo:** se congela ya con `datos-v2` y el clima de los 20 hubs, para que la fase 2 empiece (decisión del equipo del 1-dic-2026). Ampliar la captura a más aeropuertos (`datos-v3`) queda como ajuste posterior: si se hace, se vuelve a congelar con el mismo comando, y el manifiesto de ejecución distingue una congelación de la otra.
 - **Coste si es un error:** si una regla CRITICAL es demasiado estricta, deja fuera un mes entero. El informe lo muestra, y el umbral se cambia en `src/quality.py` con una fila nueva en el registro.
 
-> **D16 a D22 son propuestas.** Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la [auditoría](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md). Cada una dice qué cambia en el código. Cuando el equipo la apruebe, se cambia «propone» por «decide» con la fecha y quién la cierra; si se elige la alternativa, se reescribe el «Qué» antes de tocar el código.
+> **D16 a D21 están decididas** (2-dic-2026), con la opción recomendada. Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la [auditoría](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md). Cada una dice qué cambia en el código; lo que falta aplicar figura en [ESTADO.md](ESTADO.md).
 
 ### D16 · Fuera el viento a 250 hPa; cierra lo abierto en D4
 
@@ -209,7 +209,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D17 · Población: se queda `datos-v2` con los 20 hubs, y el alcance se declara
 
-**2026-12-02 · propone Emilio, en [§5.1](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) ([A02](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a02--contradicción-de-población-20-hubs-faa_size_origin-constante--3-y-proxy-ilegalcon-fuga-de-faa_size)); cierra lo abierto en D5 y H5 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.1](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) ([A02](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a02--contradicción-de-población-20-hubs-faa_size_origin-constante--3-y-proxy-ilegalcon-fuga-de-faa_size)); cierra lo abierto en D5 y H5**
 
 - **Qué:** la fase 2 empieza con `datos-v2`: vuelos que salen de los 20 hubs de `CORE_HUBS` hacia los 356 destinos. `faa_size_origin` sale de `FEATURES_ALLOWED`. La ficha de la Fase 0 (README, contrato y memoria) dice expresamente que el modelo no cubre los aeropuertos medium, small ni nonhub como origen.
 - **Equidad:** I3 se mide por `faa_size_dest` (large, medium, small, nonhub), por hub de origen, por aerolínea, por mes y por franja horaria. La tabla de representatividad relativa (muestra frente a población) se publica aunque dé 0 en origen para los tres tamaños menores.
@@ -222,7 +222,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D18 · `Delay_Security` se fusiona con `Delay_Carrier`: cinco clases
 
-**2026-12-02 · propone Emilio, en [§5.2](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), [P5](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y C6; cierra lo abierto en H6 y H13 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.2](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), [P5](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y C6; cierra lo abierto en H6 y H13**
 
 - **Qué:** el clasificador trabaja con cinco clases: `OnTime`, `Delay_Carrier`, `Delay_Weather`, `Delay_NAS` y `Delay_LateAircraft`. Un vuelo cuya causa dominante sea `SecurityDelay` se etiqueta como `Delay_Carrier`. El desempate de P5 no cambia. Cambian `CLASSIFICATION_LABELS` en `config.py` y el mapeo de `src/preprocessing.py`, y la clase original queda en una columna aparte para poder auditarla.
 - **Por qué:**
@@ -233,7 +233,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D19 · `weather_code` se agrupa por significado WMO, no por frecuencia
 
-**2026-12-02 · propone Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y [P13](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A05](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a05--debilidades-graves-en-srcpipelinepy-p13-frente-al-playbook-32-42-43-5153-y-negocio)); cambia en parte D14 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y [P13](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A05](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a05--debilidades-graves-en-srcpipelinepy-p13-frente-al-playbook-32-42-43-5153-y-negocio)); cambia en parte D14**
 
 - **Qué:** `weather_code_previous_day1_{lado}` se sustituye en X por `weather_group_previous_day1_{lado}`, que agrupa los códigos WMO que usa Open-Meteo:
 
@@ -253,7 +253,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D20 · Variables nuevas en la lista blanca
 
-**2026-12-02 · propone Emilio, en [P2](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14), P6, P9 y P13; cambia en parte D10 y D11 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P2](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14), P6, P9 y P13; cambia en parte D10 y D11**
 
 - **Qué entra en `FEATURES_ALLOWED`** (cada una con su disponibilidad en `FEATURE_AVAILABILITY`):
   - `recent_delay_was_missing`: 1 si la ventana de P6 está vacía. Es el 25,8 % de los vuelos (H7), y sin el indicador la mediana imputada se confunde con un dato real.
@@ -267,7 +267,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D21 · Probabilidades fuera de pliegue: mes a mes y expansivas desde abril de 2024
 
-**2026-12-02 · propone Emilio, en [§5.4](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), C7 e I1 · pendiente del equipo**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.4](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar), C7 e I1**
 
 - **Qué:** cada mes `m` de abr-2024 a ene-2025 se predice con un clasificador entrenado desde el 1-feb-2024 hasta el día anterior al último de `m − 1`. Es la misma pausa de `SPLIT_GAP_DAYS` que en D13. Son 10 entrenamientos con los hiperparámetros ya fijados en C3, sin búsqueda nueva en cada mes. En abril, julio, octubre y enero el modelo coincide con el del corte oficial. `oof_probs.parquet` guarda `FLIGHT_KEY`, una probabilidad por clase, `p_delay` y `oof_fold` (el mes con el que se entrenó).
 - **Test:** sus probabilidades las da el clasificador final entrenado con los 12 meses.
@@ -285,6 +285,30 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Clave (A04):** `FLIGHT_KEY = (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID)` en `config.py`, la del PLAN §9 y del contrato. `OriginAirportID` y `DestAirportID` se cargan, viajan en los Parquet y en la cuarentena, y están en `BTS_PRE_CUTOFF_COLUMNS` (que tampoco tenía `Flight_Number_Reporting_Airline`). C7 de clasificación une `oof_probs.parquet` por esta clave.
 - **Unicidad en dos niveles** (Playbook §3.3): **C3** exige 0 filas duplicadas exactas; **C6**, 0 conflictos de clave (filas que comparten `FLIGHT_KEY`). La clave anterior de C3 añadía `Dest` y `CRSDep_utc`, y con eso no veía un mismo vuelo con dos destinos. El informe cuenta además los conflictos entre todos los vuelos de hubs, cancelados incluidos (H20).
 - **Coste si es un error:** si BTS repitiera la clave de forma legítima, por ejemplo un mismo número de vuelo saliendo dos veces el mismo día del mismo aeropuerto, C6 dejaría fuera el mes entero. Hoy no pasa en lo congelado (H20). Si pasara, se decide el criterio y se cambia la clave en el PLAN y en el contrato, no solo en el código.
+
+### D23 · Calidad alineada con el Playbook: ocho dimensiones, scorecard e idempotencia
+
+**2026-12-02 · decide Emilio, responsable de [P14](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A07](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a07--cotejo-de-p14-srcqualitypy-y-quality_reportmd-frente-al-playbook-14-15-36-52)); completa D15 y mantiene los controles de D22 · revisa el equipo en el PR**
+
+- **Scorecard** (`results/tables/p14_scorecard.csv`): una fila por mes y control con las nueve columnas del Playbook §1.5 (`control, dimension, observed, operator, threshold, unit, severity, status, on_failure`), más `mes`, `conjunto`, `decision`, `description` y `detail`. `observed` es siempre un número; el detalle legible va aparte (por ejemplo, «1 de 279.987» en W7).
+- **Dimensiones** (Playbook §1.4), con el control que mide cada una. Los números C3, C6, C7 y W7 son los de D22:
+
+  | Dimensión | Controles | Qué cambia respecto a D15 |
+  |---|---|---|
+  | Completitud | C4, C5, W1, W2 (clima en origen), C7 (etiquetas), W4 (meses vecinos), W5 (vacíos en X), W7 (cuarentena de etiqueta) | C7 y W7 como en D22. El informe distingue el vacío «no aplicable» (clima de destino fuera de los hubs) del fallo de captura. |
+  | Unicidad | C3 (duplicados exactos), C6 (conflictos de `FLIGHT_KEY`) | Como en D22. El informe añade los conflictos entre todos los vuelos de hubs (H20). |
+  | Consistencia | C2 (balance de operados), W3 (duración ≤ 0 o > 19,5 h) | La duración imposible estaba en Exactitud, pero es una regla entre campos. Ahora cuenta también la duración ≤ 0. |
+  | Validez | C1 (zona horaria), W6 y W10 (prevalencia entre 10 % y 40 %) | Los recortes de visibilidad y techo se cuentan en el registro de transformaciones. |
+  | Exactitud | W8: la duración en UTC coincide con `CRSElapsedTime` (tolerancia 1 min) en al menos el 99,9 % | Es un contraste con una referencia independiente: BTS publica la duración y la conversión no la usa (H6). Antes se llamaba Exactitud a la duración imposible. |
+  | Puntualidad | W9: P99 de la antigüedad del METAR de origen en T_corte ≤ 120 min | Sustituye a «Actualidad», que mezclaba la puntualidad con la ausencia de fuga. El informe añade la latencia de publicación de BTS (49–52 días) para I6. |
+  | Cobertura | Tabla por tamaño FAA del origen (vuelos y aeropuertos de BTS frente a los congelados) y aerolíneas | Antes solo era la cobertura del clima. |
+  | Representatividad | Representación relativa = % en lo congelado / % en BTS, por tamaño FAA del origen y por mes (S01) | Antes era un único porcentaje. Con los 20 hubs, medium, small y nonhub salen en 0 (D17). |
+
+- **Registro de transformaciones** (`results/decision_log.csv`): esquema del Playbook §5.2 (`step, policy, affected_rows, result`) más `mes`. Además de los vuelos que salen cada mes (las dos cuarentenas, población, cancelados y desviados), registra los pronósticos de destino anulados tras el corte y, con mes «todos», la lluvia reconstruida, los METAR duplicados, las trazas y los recortes de visibilidad, techo y racha. Las filas cuyo `result` empieza por «excluidas» cuadran con leídos − congelados.
+- **Idempotencia** (Playbook §5.3): `python -m src.freeze` construye el primer mes dos veces y compara las firmas (`frame_signature`: SHA-256 del contenido, columnas y tipos), y aplica `reconstruct_rain()` dos veces sobre el pronóstico. Al hacerlo apareció un error: la segunda pasada ponía `rain_reconstructed` a 0 en todas las horas. Ya está corregido y tiene prueba. El resultado va a `run_manifest.json` (`checks.idempotent`) y al informe.
+- **Manifiesto de ejecución:** añade `contract_version` (`config.CONTRACT_VERSION`, «2.0», que el contrato tiene que alcanzar en P1), la URL, la consulta y la fecha de extracción de cada crudo, y el SHA-256 de cada archivo de `data/reference/`.
+- **No cambia los datos:** solo cambian los controles, el informe, el registro y el manifiesto. Los Parquet y `quarantine.parquet` salen con los mismos SHA-256 que la congelación de D22.
+- **Coste si es un error:** los umbrales nuevos (99,9 % en W8, 120 min en W9) son elecciones. Si avisan demasiado, se cambian en `src/quality.py` con una entrada nueva aquí.
 
 ---
 
@@ -482,3 +506,52 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **`Origin` frente a `OriginAirportID`:** cada uno de los 20 hubs tiene un único `OriginAirportID` en el periodo. Para esta población, cambiar la clave no cambia qué filas se consideran el mismo vuelo; lo que cambia es que ahora la clave es la del contrato y se puede comprobar.
 - **Cuarentena de etiqueta:** 11 vuelos de hubs operados quedan fuera de `splits/`: 1 en desarrollo (jul-2024) y 10 en test (2 en sep-2025, 1 en oct-2025 y 7 en nov-2025). 10 son retrasos sin minutos de causa, y 1 no tiene `ArrDelay`.
 - **Congelación con D22:** sobre `65bd8cb`, sin cambios pendientes. Quedan 6.980.084 vuelos congelados (6.980.095 de H18 menos los 11), sin vacíos en las etiquetas y con las mismas decisiones por lote: 19 ACEPTAR y 5 NOTIFICAR. Se republicó la capa `curated` de `datos-v2`: 24 Parquet y `quarantine.parquet`, 25 assets que `mount curated` verificó.
+
+### H21 · En Open-Meteo, `showers` es siempre 0 y `rain` es una resta
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 175.680 horas-hub de feb-2024 a ene-2025**
+
+- **Qué se vio:** el pronóstico está completo (8.784 horas en cada hub), salvo `rain`, vacía en el 84,6 % de las horas (H1). `showers_previous_day1` vale 0 en todas las horas del año, aunque `weather_code` marca chubascos (80–86) en 4.848. En las horas con lluvia, `precipitation = rain + snowfall × 10/7` con un error de 1e-15 mm.
+- **Qué implica:** `rain` y `showers` no aportan nada que no esté en `precipitation` y `snowfall`: una es una resta y la otra, una constante. Propuesta: sacarlas de `FEATURES_ALLOWED` en origen y destino. Si se acepta, `reconstruct_rain()` deja de hacer falta para `X`.
+- **En IEM**, los vacíos grandes son estructurales y significan «no ocurrió» (H2): `gust` y `wxcodes` faltan en el 84 % de los reportes y las capas de nubes 2–4 en el 42–94 %. Las variables de P9 tienen como mucho un 3 % de vacíos (`drct`, viento variable).
+
+### H22 · El METAR no tiene huecos de más de 4 h, y casi la mitad de la lluvia es traza
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 203.270 reportes de los 20 hubs**
+
+- **Huecos:** el intervalo mediano entre reportes es de 60 min en los 20 hubs; el mayor es de 4 h justas (ATL y LAS), sin pasar la tolerancia de P9. Hay de 1,03 a 1,25 reportes por hora, por los SPECI. Las horas sin ningún reporte aparecen en 63 de los 240 hub-mes, y como mucho son el 1,08 % del mes (LAS, mar-2024). La cobertura del clima en origen no depende del hub ni del mes.
+- **Trazas:** el 6,8 % de los reportes trae `T` en `p01i`, y las trazas son el 47 % de los reportes con precipitación positiva. El valor 0,0001 de D3 las deja por encima de 0 y por debajo de la primera cantidad medible: es la codificación correcta. Tratarlas como vacío borraría la mitad de los episodios de lluvia.
+- **Racha:** falta en el 83,9 % de los reportes y se rellena con el viento sostenido (H2).
+
+### H23 · Dos METAR con viento imposible; IQR y MAD no sirven para visibilidad ni precipitación
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`**
+
+- **Detectores:** IQR (3 × IQR) y MAD (5 × MAD) no marcan nada en temperatura, rocío, humedad ni techo, y menos del 0,1 % en viento y presión. En `vsby` y `p01i` el IQR vale 0: IQR marca el 17,6 % y el 14,4 %, y MAD no se puede calcular. Ahí lo «atípico» es la señal (niebla, lluvia), así que no se recorta.
+- **Errores:** LAS, 23-ago-2024 18:56 UTC, `COR 180116G25KT` (116 kt con racha de 25), y MCO, 21-oct-2024 04:46 UTC, `30669KT` (69 kt sin racha ni fenómeno y con una dirección que no acaba en 0). Son los únicos dos reportes con más de 60 kt sin fenómeno. La racha menor que el sostenido aparece en otros dos: el de LAS y MCO el 9-oct-2024 21:53 UTC (huracán Milton), donde el texto dice `06018G27KT` pero IEM da `sknt` = 39, un error de IEM al decodificar el viento. El de LAS llega a 2 vuelos de desarrollo como último METAR antes del corte; el de MCO del 21-oct, a ninguno.
+- **Reales:** los 119 °F de LAS el 7-jul-2024 y el techo de 0 ft (`VV000`) en CLT el 4-mar-2024.
+- **Propuesta para P9 (con D20 y A05):** si la racha informada es menor que el viento sostenido, o este pasa de 60 kt sin fenómeno que lo explique, `sknt` (y la racha que se rellena con él) pasa a NA y `sknt_metar_*_was_missing` vale 1.
+
+### H24 · El pronóstico de 24 h acierta la temperatura y falla las tormentas
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 175.575 pares hora-hub de pronóstico y METAR**
+
+- **Temperatura:** MAE 1,7 °C y Pearson 0,98, con un sesgo frío de 1 °C en 19 de los 20 hubs. Humedad relativa: Pearson 0,88. Viento sostenido: Pearson 0,68, MAE 2,8 kt.
+- **Tormenta:** de 1.342 horas-hub con tormenta observada, el pronóstico (WMO 95–99) la daba en el 13,5 %; de las 1.581 en que la pronosticaba, se observó en el 11,4 %. **Precipitación:** el pronóstico la da en 7.594 horas y el METAR la observa en 16.877; acierta 2 de cada 3 veces que la da, pero solo ve el 30 % de lo observado.
+- **Qué implica:** las dos fuentes no son redundantes. La convección es local y de pocas horas, y solo el METAR en `T_corte` ve la que ya está pasando. Justifica cruzar las dos (P8 y P9) y medir su aporte por separado en I4.
+
+### H25 · Parejas redundantes en el clima
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, Spearman**
+
+- Pronóstico: `temperature_2m` y `apparent_temperature` (0,98), `wind_speed_10m` y `wind_gusts_10m` (0,83), `apparent_temperature` y `lifted_index` (−0,82). METAR: `sknt` y `gust` (0,98), porque la racha se rellena con el sostenido, y `ceiling_ft` y `sky_cover` (−0,88), porque sin capa BKN/OVC el techo vale 30.000 ft.
+- **Qué implica:** en modelos lineales basta una de cada pareja. Racha y techo mezclan si existen y cuánto valen: es lo que separan `gust_excess_metar_*` y `has_ceiling_metar_*` (D20).
+
+### H26 · Nieve, tormenta y engelante en el origen doblan o triplican el retraso
+
+**2026-12-02 · Emilio, `notebooks/02_eda_weather.ipynb`, 3.514.855 vuelos de desarrollo congelados (media de retraso 22,2 %)**
+
+- **Familias WMO pronosticadas en el origen (D19):** nieve 63,7 %, tormenta 48,2 %, chubascos 38,2 %, chubascos de nieve 35,4 %, llovizna 28,6 %, lluvia 28,2 %, despejado o nublado 21,2 % y niebla 13,7 % (la niebla se pronostica de madrugada, cuando hay pocos retrasos: H16). En el destino, el efecto es menor (tormenta 41,1 %).
+- **Umbral de D14:** con códigos sueltos y `min_frequency` = 0,001, diez códigos caerían en «otros» (48, 53, 55, 65, 66, 75, 77, 82, 85 y 86; 0,28 % de los vuelos). Por familias, solo «chubascos de nieve» (1.874 vuelos, 0,05 %) queda por debajo. **Para D19:** unirla a «nieve», o codificar las familias sin `min_frequency`.
+- **Fenómenos del último METAR antes del corte (origen):** engelante 59,9 %, tormenta 56,9 % y nieve 51,5 %, frente al 22 % sin ellos; lluvia 32,5 % y niebla o bruma 29,0 %. Con tormenta, la causa Weather pasa del 3,2 % al 12,1 % de los retrasos y LateAircraft del 37,0 % al 49,4 %; NAS baja del 25,7 % al 16,5 %.
+- **Techo y racha:** con techo de cualquier altura, del 24,9 % al 26,7 %; sin techo, 19,2 %. Con racha informada, 28,3 %; sin ella, 21,0 %. Importa que existan más que su valor: respalda D20.
