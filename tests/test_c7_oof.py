@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from config import FLIGHT_KEY
+from config import FLIGHT_KEY, SPLIT_GAP_DAYS
 from src.oof import check_window, oof_probabilities, oof_windows
 from src.preprocessing import temporal_folds
 
@@ -38,17 +38,17 @@ class WindowTests(unittest.TestCase):
                 self.assertEqual(w.loc[month, "eval_end"], f.eval_end)
         self.assertEqual(int(w["corte_oficial"].sum()), 4)
 
-    def test_training_grows_and_always_leaves_the_pause_day(self):
+    def test_training_grows_and_always_leaves_the_pause_days(self):
         w = oof_windows()
         self.assertTrue(w["train_end"].is_monotonic_increasing)
-        self.assertTrue(((w["eval_start"] - w["train_end"]).dt.days == 2).all())   # un dia de pausa entre los dos
+        self.assertTrue(((w["eval_start"] - w["train_end"]).dt.days == SPLIT_GAP_DAYS + 1).all())   # SPLIT_GAP_DAYS dias de pausa entre los dos
         self.assertTrue((w["train_start"] == pd.Timestamp("2024-02-01")).all())
 
 
 class CheckWindowTests(unittest.TestCase):
     def test_accepts_a_valid_window(self):
-        check_window(pd.Series(pd.date_range("2024-02-01", "2024-03-30")), pd.Series(pd.date_range("2024-04-01", "2024-04-30")),
-                     pd.Timestamp("2024-03-30"), pd.Timestamp("2024-04-01"))
+        check_window(pd.Series(pd.date_range("2024-02-01", "2024-03-29")), pd.Series(pd.date_range("2024-04-01", "2024-04-30")),
+                     pd.Timestamp("2024-03-29"), pd.Timestamp("2024-04-01"))
 
     def test_rejects_training_that_reaches_the_pause_or_the_future(self):
         evaluation = pd.Series(pd.date_range("2024-04-01", "2024-04-30"))
