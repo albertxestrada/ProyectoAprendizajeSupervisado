@@ -193,7 +193,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D16 · Regresión consume Parquet limpio mediante contrato y lista blanca por familias
 
-**2026-12-01 · decide Dylan; parcialmente reemplazada en lo relativo a tipos sin codificar por [D9](#d9--toda-transformación-de-x-viene-de-preprocesamiento-regresión-solo-envuelve-opcionalmente-el-objetivo-y)**
+**2026-12-01 · decide Dylan; reemplazada por [D19](#d19--toda-transformación-de-x-viene-de-preprocesamiento-regresión-solo-envuelve-opcionalmente-el-objetivo-y) y finalmente por [D20](#d20--acoplamiento-de-regresión-a-los-24-parquets-mensuales-de-p14-los-cortes-de-p12-y-el-pipeline-de-p13)**
 
 - **Qué:** el paquete `src/regression/` no implementa limpieza, cruces temporales ni ingeniería de características. Exige recibir `splits/*.parquet` ya limpios desde preprocesamiento y valida la frontera en `src/regression/schema.py` e `io.py` con una lista blanca declarativa por familias (`numeric`, `ordinal`, `categorical` y `prob_*`) y un guardia explícito (`FORBIDDEN_POST_CUTOFF`) que rechaza cualquier variable posterior a $T - 4\text{ h}$. `load_all_splits` carga solo `train` y `val` por defecto para proteger el uso único de `test`.
 - **Por qué:**
@@ -204,7 +204,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D17 · Las ventanas crecientes de regresión dejan días calendario completos de colchón
 
-**2026-12-01 · decide Dylan; alineado con [PLAN.md · 6.2](PLAN.md#62-partición-temporal) y [P12](PLAN.md#p12--partición-temporal-con-separación)**
+**2026-12-01 · decide Dylan; alineado con [PLAN.md · 6.2](PLAN.md#62-partición-temporal) y [P12](PLAN.md#p12--partición-temporal-con-separación); fechas de `OFFICIAL_BLOCKS` actualizadas en [D20](#d20--acoplamiento-de-regresión-a-los-24-parquets-mensuales-de-p14-los-cortes-de-p12-y-el-pipeline-de-p13) según [D13](#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test)**
 
 - **Qué:** `ExpandingTemporalSplitter` (`src/regression/splits.py`) exige al menos `gap_days = 1` día calendario completo vacío entre `train_end` y `val_start` en cada bloque (por ejemplo, en `OFFICIAL_BLOCKS` el bloque 1 entrena hasta el `2024-11-29`, excluye el `2024-11-30` y valida del `2024-12-01` al `2025-01-31`), manteniendo las ventanas de validación contiguas entre sí y rechazando cualquier fecha posterior a `max_allowed_date` cuando se fija la frontera de desarrollo. Si el Parquet provisional cubre un periodo más corto, `build_expanding_blocks` reparte automáticamente el tramo tras el calentamiento inicial con el mismo colchón.
 - **Por qué:**
@@ -227,7 +227,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D19 · Toda transformación de `X` viene de Preprocesamiento; Regresión solo envuelve opcionalmente el objetivo `y`
 
-**2026-12-01 · decide Dylan; reemplaza el supuesto de columnas crudas de D6 y alinea con [PLAN.md · P13](PLAN.md#p13--transformaciones-dentro-de-un-pipeline) y [R3](PLAN.md#r3--métricas-y-cola-larga)**
+**2026-12-01 · decide Dylan; reemplazaba a D16 antes del cierre de Fase 1; reemplazada en el formato físico de `splits/*.parquet` por [D20](#d20--acoplamiento-de-regresión-a-los-24-parquets-mensuales-de-p14-los-cortes-de-p12-y-el-pipeline-de-p13) ([D14](#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train) y [D15](#d15--calidad-por-lote-mensual-y-congelación-en-parquet))**
 
 - **Qué:** se elimina cualquier imputación, escalado o codificación ordinal/one-hot dentro de `src/regression/`. `schema.py` e `io.py` exigen que todas las columnas predictoras `X` de `splits/*.parquet` lleguen **ya numéricas, finitas y sin nulos** desde Preprocesamiento (`P13`/`P14`), separando en `LoadedSplit.meta` las columnas auxiliares no predictoras (`delay_label`, `Origin`, `faa_hub_size`, `dep_hour_local`, `recent_delay_median_raw`). `src/regression/pipeline.py` pasa `X` intacta al estimador y limita su alcance a la variante opcional sobre el objetivo `ArrDelay` (`TransformedTargetRegressor` con `signed_log1p` y `signed_expm1`, propia de `R3`).
 - **Por qué:**
@@ -235,6 +235,21 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
   - Al aceptar automáticamente toda columna numérica finita que no sea clave, fecha, metadato ni columna prohibida post-corte (o validar contra `allowed_features` cuando `P2` congele la lista), las nuevas columnas one-hot y de ingeniería de características que Preprocesamiento vaya añadiendo entran solas a `X` sin tocar código en Regresión.
 - **Cómo se comprueba:** 13 pruebas entre `tests/regression/test_schema_io.py` y `tests/regression/test_pipeline.py` verificando rechazo explícito de texto sin codificar o `NaN` en `X`, paso bit a bit intacto de `X` al estimador e inversibilidad exacta de `signed_log1p`/`signed_expm1`.
 - **Coste si es un error:** si Preprocesamiento guarda una columna auxiliar en texto que no figure en `KNOWN_METADATA_COLS`, `io.py` fallará avisando qué columna llegó sin codificar hasta declararla como metadato o codificarla en `P13`.
+
+### D20 · Acoplamiento de Regresión a los 24 Parquets mensuales de P14, los cortes de P12 y el Pipeline de P13
+
+**2026-12-02 · decide Dylan, al integrar la entrega de Fase 1 ([D10](#d10--convención-de-nombres-y-lista-blanca-de-x), [D13](#d13--partición-cuatro-cortes-que-crecen-y-un-año-de-test), [D14](#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train) y [D15](#d15--calidad-por-lote-mensual-y-congelación-en-parquet)); reemplaza a D16 y D19 en el contrato físico de entrada y actualiza las fechas de D17**
+
+- **Qué:** se alinea `src/regression/` con los artefactos definitivos de Fase 1 montados mediante `python -m src.data mount curated` (`24` lotes `data/processed/splits/{train|test}_AAAA-MM.parquet`, `397 MB`), manteniendo **cero** lógica propia de limpieza, ingeniería o transformación de características en Regresión:
+  - `schema.py` fija `DEFAULT_ALLOWED_FEATURES = tuple(config.FEATURE_AVAILABILITY)` (`109` variables de `P2`), la clave única de 6 columnas de `src.quality.KEY` (`FlightDate`, `Reporting_Airline`, `Flight_Number_Reporting_Airline`, `Origin`, `Dest`, `CRSDep_utc`) y una lista explícita `RAW_POST_CUTOFF_COLUMNS` para no confundir el inventario documental `config.LEAKAGE_COLUMNS` (que incluye `FlightDate` u `Origin`) con columnas prohibidas.
+  - `io.py` conserva `X` en sus tipos originales compactos (`float32`, enteros y categorías en texto con sus `NaN` pre-`P13`), proyecta en `LoadedSplit.meta` las columnas en unidades reales necesarias para `R1` (`recent_delay_median`, `recent_flight_count`) y `R4`/`I3` (`Origin`, `Dest`, `faa_size_origin`, `faa_size_dest`, `CRSDep_utc`, `delay_label`), e incorpora `load_frozen_split` con submuestreo estratificado determinista por mes (`max_rows_per_month` / `sample_frac`, `RANDOM_STATE = 42`) dejando `test_*.parquet` intacto por defecto.
+  - `splits.py` deriva `OFFICIAL_BLOCKS` (`corte_1`..`corte_4`: validaciones estacionales en `abr-2024`, `jul-2024`, `oct-2024` y `ene-2025` con 1 día de pausa) directamente de `src.preprocessing.temporal_folds()`, más `final_train_indices` hasta `FINAL_TRAIN_END = 2025-01-30`.
+  - `pipeline.py` delega el 100 % de la transformación de `X` en `src.pipeline.build_preprocessor(scale=...)` (`float32` por pliegue) y añade únicamente un paso directo en `float32` para las columnas `prob_*` fuera de pliegue en `I1` (que `feature_groups()` rechazaría por no pertenecer a `FEATURES_ALLOWED`) junto a la opción `signed_log1p` sobre `y` (`R3`).
+- **Por qué:**
+  - En validación cruzada temporal (`P12`/`P13`), los estadísticos de imputación, escalado y niveles raros no pueden congelarse precalculados en los Parquets sin filtrar información futura entre `corte_1`..`corte_4`; por eso `P14` congela las `109` variables limpias pre-`ColumnTransformer` y `src.pipeline.build_preprocessor` las transforma a `309` columnas `float32` dentro de cada corte.
+  - Con `363 MB/mes` tras expandir a `309` columnas (`~4,3 GB` el año de entrenamiento), muestrear de forma estratificada mes a mes antes de concatenar evita desbordar los `8 GiB` de RAM al ajustar ensambles, y mantener `prob_*` en `float32` impide que `np.hstack` duplique la matriz a `float64` en `I1`.
+- **Cómo se comprueba:** 27 pruebas en `tests/regression/` (`1,28 s`), incluyendo igualdad exacta índice a índice entre `ExpandingTemporalSplitter.from_official` y `src.preprocessing.cv_splits`, equivalencia bit a bit con `src.pipeline.build_pipeline`, paso en `float32` de `prob_*` y prueba de humo real sobre `data/processed/splits/train_2024-03.parquet`.
+- **Coste si es un error:** al activar `max_rows_per_month` o `sample_frac` para modelos pesados se entrena con una submuestra de los `3,51 M` vuelos de desarrollo; su impacto real sobre `RMSE` y `MedAE` se cuantificará explícitamente en la curva de capacidad cronológica de `R4`.
 
 ---
 

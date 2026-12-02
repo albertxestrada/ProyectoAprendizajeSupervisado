@@ -1,58 +1,45 @@
 # Plan de implementación · Regresión (`R1–R4`, `I1`, `I4`)
 
-Este documento detalla cómo implementar la parte de **Regresión** en tareas pequeñas, verificables y adaptables mientras el equipo cierra el preprocesamiento y la clasificación. Complementa [PLAN.md](PLAN.md) sin modificarlo; el avance real de cada tarea se refleja siempre en [ESTADO.md](ESTADO.md) y las decisiones o hallazgos en [DECISIONES.md](DECISIONES.md).
+Este documento detalla cómo implementar la parte de **Regresión** en tareas pequeñas y verificables sobre los artefactos congelados de Fase 1 (`P2–P14`) y las probabilidades fuera de pliegue de Clasificación (`C7`). Complementa [PLAN.md](PLAN.md) sin modificarlo; el avance real de cada tarea se refleja siempre en [ESTADO.md](ESTADO.md) y las decisiones o hallazgos en [DECISIONES.md](DECISIONES.md).
 
-> **Límite estricto de responsabilidad:** Este plan **no implementa limpieza, cruces temporales, ingeniería de características ni transformación de variables (`X`)** (ni imputación, ni escalado, ni codificación ordinal/one-hot: todo eso pertenece a Preprocesamiento en `P1–P14`). Estipula el **contrato exacto** que Regresión necesita recibir en Parquet ya transformado desde Preprocesamiento y en `oof_probs.parquet` desde Clasificación (`C7`), y diseña `src/regression/` para consumir `X` directamente e incorporar de forma transparente las nuevas variables transformadas cuando se cierre la ingeniería de características.
+> **Límite estricto de responsabilidad:** Este plan **no implementa limpieza, cruces temporales, ingeniería de características ni transformación propia de variables (`X`)** (todo ello ya está implementado en Preprocesamiento: `src/preprocessing.py`, `src/feature_engineering.py`, `src/dataset.py` y `src/pipeline.py`). Regresión consume directamente los 24 Parquets mensuales congelados de `P14` (`python -m src.data mount curated`) y delega el 100 % del preprocesamiento por pliegue al `ColumnTransformer` oficial de [`src/pipeline.py`](../src/pipeline.py) (`P13` / `D14`).
 
 ---
 
 ## 1. Reglas de ejecución del plan
 
 1. **Tareas pequeñas y cerradas.** Cada tarea toca 1–2 módulos de `src/regression/` (o la sección de Dylan en [`src/evaluation.py`](../src/evaluation.py)) más su archivo de pruebas en `tests/regression/`.
-2. **Ciclo TDD rápido y bajo consumo de memoria.** Primero se escriben pruebas unitarias sobre Parquets ya transformados sintéticos en carpetas temporales (`< 2 s`, sin red y muy por debajo del tope de `8 GiB` de RAM); después se implementa lo mínimo para pasarlas.
+2. **Ciclo TDD rápido y bajo consumo de memoria.** Primero se escriben pruebas unitarias sobre lotes sintéticos de 119 columnas en carpetas temporales (`< 2 s`, sin depender de archivos montados conforme a `B7`); después se implementa lo mínimo para pasarlas y se valida una muestra acotada sobre los Parquets reales montados sin superar el tope de `8 GiB` de RAM.
 3. **Trazabilidad obligatoria en cada tarea.** Ninguna tarea se da por terminada sin evaluar y actualizar en el mismo cambio:
    - [`docs/ESTADO.md`](ESTADO.md): estado (`◐` o `●`) y columna «Qué falta» de `R1–R4`, `I1`, `I4` (y hallazgos cerrados).
    - [`docs/DECISIONES.md`](DECISIONES.md): entrada nueva (`D…` si se fija un criterio técnico o de interfaz; `H…` si una corrida sobre datos reales revela un comportamiento empírico).
-4. **Fronteras de equipo.** No se editan [`src/preprocessing.py`](../src/preprocessing.py), [`src/feature_engineering.py`](../src/feature_engineering.py) ni las secciones de Alberto y Héctor/Emilio en [`src/evaluation.py`](../src/evaluation.py). *(Nota para `E3`: incluir `docs/PLAN_REGRESION.md export-ignore` en `.gitattributes` junto a `PLAN.md` y `ESTADO.md`).*
+4. **Fronteras de equipo.** No se editan [`src/preprocessing.py`](../src/preprocessing.py), [`src/feature_engineering.py`](../src/feature_engineering.py), [`src/pipeline.py`](../src/pipeline.py), [`src/dataset.py`](../src/dataset.py), [`src/quality.py`](../src/quality.py), [`src/freeze.py`](../src/freeze.py) ni las secciones de Alberto y Héctor/Emilio en [`src/evaluation.py`](../src/evaluation.py). *(Nota para `E3`: incluir `docs/PLAN_REGRESION.md export-ignore` en `.gitattributes` junto a `PLAN.md` y `ESTADO.md`).*
 
 ---
 
-## 2. Qué necesita Regresión desde Preprocesamiento y Clasificación
+## 2. Contrato real entregado por Preprocesamiento (`P2–P14`) y Clasificación (`C7`)
 
-Para que Regresión funcione sin duplicar pasos ni sufrir fugas de información ([PLAN.md · Cinco principios](PLAN.md#2-cinco-principios)), estas son las entregas y garantías que espera recibir de las fases previas.
+### 2.1 Lotes Parquet congelados y `Pipeline` por corte (`D10`, `D13`, `D14`, `D15`, `D20`)
 
-### 2.1 Requisitos obligatorios del Parquet transformado (`P1–P5`, `P12–P14`)
+Con la Fase 1 cerrada y montada mediante `python -m src.data mount curated`, Regresión opera sobre las siguientes entregas verificadas:
 
-Son las condiciones mínimas que deben cumplir `train.parquet`, `val.parquet` y `test.parquet` en `data/processed/splits/`:
-
-| Requisito | Qué espera recibir Regresión | Por qué es imprescindible |
+| Elemento | Entrega real de Preprocesamiento | Cómo lo consume Regresión |
 |---|---|---|
-| **Archivos y esquema idéntico** | `train.parquet`, `val.parquet` y `test.parquet` en `data/processed/splits/` con exactamente las mismas columnas en los tres conjuntos. | Garantiza evaluación reproducible y que `test.parquet` permanezca intacto hasta `I2` (Principio 5). |
-| **Predictoras `X` ya transformadas (`P13`)** | Todas las columnas predictoras `X` llegan **numéricas (`float`/`int`/`bool`), finitas y sin nulos (`NaN`)**: imputación (incluyendo el hueco `H1`), escalado (ajustado solo en `train`, necesario para `Ridge`/`Lasso`/`ElasticNet`) y codificación ordinal (`skyc1`) y one-hot con agrupación de niveles raros (`P10`) **ya aplicados en Preprocesamiento**. *(Para que `LinearRegression` sin regularización no sufra colinealidad exacta en `R2`, conviene que el one-hot de `P13` descarte categoría de referencia o se documente).* | Regresión **no** re-escala, **no** imputa ni re-codifica `X`; cualquier texto o nulo en `X` lanza `ValueError` en la frontera. |
-| **Población filtrada** | Solo vuelos operados: **sin vuelos cancelados** (`Cancelled == 1` excluido después de calcular `P6`/`P7`) y con criterio cerrado sobre desviados (`P5`). | `ArrDelay` no existe en vuelos cancelados; Regresión no filtra crudos. |
-| **Clave única de vuelo** | Columnas identificadoras presentes y **sin duplicados por split**: `Reporting_Airline`, `Flight_Number_Reporting_Airline`, `FlightDate`, `OriginAirportID` ([PLAN.md §9](PLAN.md#9-fase-0--formulación)) o la tupla equivalente acordada en `P1`. | Permite cruzar `oof_probs.parquet` en `I1` 1:1 por clave, nunca por posición (`C7`). |
-| **Referencia temporal limpia** | `FlightDate` (`datetime64[ns]`) y/o marca UTC (`dep_datetime_utc` / `T_corte_utc` de `P4`), ordenables cronológicamente y respetando la separación temporal entre `train`, `val` y `test` (`P12`). | Permite construir dentro de `train` las ventanas crecientes con `gap_days >= 1` y auditar ausencia de solapamiento. |
-| **Variable objetivo (`target`)** | `ArrDelay` en **minutos reales con signo** (`float64`, sin nulos ni escalado), conforme a [`config.py`](../config.py). | Las métricas (`RMSE`, `MedAE`, `MAE`), los baselines (`0`, mediana, media) y los 5 tramos de `R3` se miden en minutos reales. |
-| **Cero columnas post-$T_{\text{corte}}$ (`P2`)** | Ninguna columna posterior a $T - 4\text{ h}$ ni sus derivados one-hot (`DepTime`, `DepDelay`, `TaxiOut`, `WheelsOff`, `WheelsOn`, `TaxiIn`, `ArrTime`, `ArrDelayMinutes`, `ArrDel15`, `ActualElapsedTime`, `AirTime` salvo si fuera el target, `*Delay` por causa, `Cancelled`, `CancellationCode*`, `Diverted*`, `Tail_Number*`, `Div1*..Div5*`). | Previene fuga temporal (Principios 1 y 2). `io.py` falla en voz alta si detecta cualquiera. |
+| **24 lotes mensuales congelados (`P14` / `D15`)** | `data/processed/splits/train_2024-02.parquet` .. `train_2025-01.parquet` (`3.514.856` vuelos operados de hubs) y `test_2025-02.parquet` .. `test_2026-01.parquet` (`3.465.239` vuelos operados; `397 MB` en total). No existe un archivo `val.parquet` separado. | `load_frozen_split(..., split="train")` carga únicamente los 12 meses de desarrollo; `test_*.parquet` queda bloqueado por defecto hasta `I2`. |
+| **119 columnas exactas por lote (`P2` / `D10`)** | `109` variables de `X` (`config.FEATURE_AVAILABILITY` / `FEATURES_ALLOWED`, en `float32`, enteros y texto) + `10` columnas de clave, tiempos UTC y etiquetas (`FlightDate`, `Flight_Number_Reporting_Airline`, `CRSDep_utc`, `CRSArr_utc`, `T_corte_utc`, `binary_delay`, `delay_label`, `cause_label`, `label_quarantine`, `ArrDelay`). | `schema.py` e `io.py` exigen las `109` columnas de `FEATURES_ALLOWED`, preservan sus tipos `float32` sin inflar la RAM y rechazan cualquier columna post-$T_{\text{corte}}$, vuelo cancelado o desviado. |
+| **Transformación de `X` dentro de cada pliegue (`P13` / `D14`)** | En `splits/*.parquet`, `X` conserva a propósito los `NaN` pre-imputación (`_dest` sin clima en el 58 %, `recent_delay_median` vacía en el 25,8 % de vuelos matinales, `drct_metar_*` con viento `VRB`) y las categorías en texto (`Reporting_Airline`, `Origin`, `Dest`), para no filtrar estadísticos entre cortes. [`src/pipeline.py`](../src/pipeline.py) (`build_preprocessor`) los convierte dentro de cada corte en **`309` columnas `float32` sin nulos** (`scale=True` en lineales, `scale=False` en árboles). | `src/regression/pipeline.py` (`build_regressor`) delega el 100 % de la transformación de `X` en `src.pipeline.build_preprocessor`. *(En `LinearRegression` sin penalización, `lstsq` resuelve por pseudoinversa SVD la colinealidad del one-hot sin `drop`; `Ridge`/`Lasso`/`ElasticNet` fijan coeficientes únicos).* |
+| **Clave única de 6 columnas (`src.quality.KEY`)** | `("FlightDate", "Reporting_Airline", "Flight_Number_Reporting_Airline", "Origin", "Dest", "CRSDep_utc")` (`0` duplicados en los 24 lotes). | `io.py` verifica unicidad estricta en el split cargado y `hierarchical.py` la usa para el cruce 1:1 con `oof_probs.parquet` en `I1`. |
+| **Partición estacional creciente (`P12` / `D13`)** | `src.preprocessing.temporal_folds()` y `cv_splits()`: 4 cortes desde `2024-02-01` que validan `2024-04`, `2024-07`, `2024-10` y `2025-01` con `1` día de pausa previo, y entrenamiento final hasta `2025-01-30` antes del año de `test` (`2025-02-01`..`2026-01-31`). | `OFFICIAL_BLOCKS` en `splits.py` se deriva directamente de `temporal_folds()` y coincide índice a índice con `cv_splits(dates)`. |
+| **Unidades reales para `R1` y `R4` (`P6`, `P10`, `D12`)** | Al llegar `X` pre-escalada, `recent_delay_median` ya viene en **minutos reales** (`H7`), `Origin`/`Dest` en código IATA, `faa_size_origin`/`faa_size_dest` en ordinal `0..3` (`D12`; `3` para los 20 hubs de origen según `H14`) y `CRSDep_utc` en UTC. | `io.py` las proyecta en `LoadedSplit.meta` para evaluar directamente la regla en minutos de `R1` y los desgloses de residuos de `R4`/`I3`. |
+| **Presupuesto de memoria (`8 GiB` de RAM, `ESTADO.md`)** | La matriz expandida a `309` columnas ocupa `~363 MB/mes` en `float32` (`~4,3 GB` los 12 meses de desarrollo). | `load_frozen_split` ofrece submuestreo estratificado determinista por mes (`max_rows_per_month` / `sample_frac`, `RANDOM_STATE = 42`) antes de concatenar. |
 
-### 2.2 Metadatos auxiliares y entrada progresiva de Ingeniería de Características (`P6–P10`)
-
-Como las predictoras `X` vienen escaladas/codificadas y la ingeniería de características se cerrará progresivamente, Regresión estipula qué columnas entran automáticamente en `X` y qué metadatos sin escalar conviene conservar fuera de `X` (`LoadedSplit.meta`):
-
-| Elemento entregado por Preprocesamiento | Cómo debe llegar en el Parquet | Qué pasa en Regresión **antes** de que exista | Qué se activa automáticamente **cuando llegue** |
-|---|---|---|---|
-| **Base transformada de vuelo y clima (`P3–P4`, `P8–P9`, `P13`)** | Columnas numéricas ya escaladas/codificadas (distancia, duración programada, clima `previous_day1`, METAR pre-corte, one-hot de aerolínea/origen/destino, ordinal `skyc1`). | Permite ejecutar ya `R1` (salvo ventana reciente), `R2`, `R3`, `R4` e `I4`. | Se mantienen en `X` junto a las nuevas columnas transformadas de FE. |
-| **Ventana de retrasos recientes (`P6`)** | Sus variables transformadas en `X` **más** una columna auxiliar en minutos reales sin escalar (`recent_delay_median_raw` en metadatos) para evaluar directamente la regla en minutos de `R1` (y `>= 15` en `C1`). | El 4.º baseline de `R1` se reporta como `omitido (pendiente de P6)` sin romper la corrida. | Se activa el 4.º baseline en minutos reales (`R1`) y las variables transformadas entran solas en `X` (`R2`). |
-| **Derivadas de congestión, clima y calendario (`P7–P10`)** | Columnas numéricas ya transformadas (congestión horaria pre-cancelados, `headwind_component` con signo `+V·cos(dir − rumbo)`, techo `skyl1`, antigüedad METAR, banderas `_was_missing`, seno/coseno de hora-día-mes, festivos). | El regresor entrena con las columnas transformadas ya presentes. | Entran automáticamente en `X` al ser numéricas y finitas, sin tocar ningún módulo de `src/regression/`. |
-| **Columnas de corte para diagnóstico (`B3`, `P10`, `R4`, `I3`)** | Metadatos auxiliares fuera de `X`: hora local de salida (`dep_hour_local` o `CRSDepTime_raw`) y tamaño FAA (`faa_hub_size`, o `Origin` mientras llega `B3`). | `R4` agrupa residuos por `Origin` y hora disponible si aún falta `faa_hub_size`. | Se activa el desglose de residuos por tamaño FAA (`R4` e `I3`). |
-
-### 2.3 Requisitos desde Clasificación (`C7` $\rightarrow$ `I1`)
+### 2.2 Requisitos desde Clasificación (`C7` $\rightarrow$ `I1`)
 
 Para la comparación con y sin probabilidades en `I1`, Regresión necesita que `data/processed/oof_probs.parquet` cumpla:
 
-- **Clave exacta:** Las mismas columnas de clave única que `splits/*.parquet`, sin filas duplicadas.
-- **Cobertura temporal explícita:** En `train`, predicciones generadas solo con bloques anteriores al bloque $k$ ([PLAN.md §6.3](PLAN.md#63-clasificación-y-probabilidades-fuera-de-pliegue)), dejando ausente o en `NaN` el bloque inicial de calentamiento; en `val`, clasificador entrenado con todo `train`; en `test` (`I2`), clasificador reentrenado con `train + val`.
-- **Columnas de probabilidad:** Numéricas en $[0, 1]$ (`prob_<clase>`, 6 u 8 clases según §10.3, sumando $1 \pm 10^{-3}$), incluyendo `prob_OnTime` para obtener $P(\text{retraso}) = 1 - P(\text{OnTime})$. Al estar ya en $[0, 1]$, se concatenan directamente a `X` sin transformación adicional.
+- **Clave exacta de 6 columnas:** `FlightDate`, `Reporting_Airline`, `Flight_Number_Reporting_Airline`, `Origin`, `Dest`, `CRSDep_utc`, sin filas duplicadas.
+- **Cobertura temporal alineada con `P12`:** predicciones fuera de pliegue sobre los cortes de validación `corte_1`..`corte_4` (entrenadas únicamente con el `train` de cada corte, nunca con validación ni test), y en `I2` predicciones sobre `test` con el clasificador reentrenado hasta `FINAL_TRAIN_END` (`2025-01-30`).
+- **Columnas de probabilidad:** numéricas en $[0, 1]$ (`prob_<clase>`, para las 6 clases de `config.CLASSIFICATION_LABELS` o 5 si `C6` fusiona `Delay_Security` con `Carrier` según `H13`/`§10.3`, sumando $1 \pm 10^{-3}$), incluyendo `prob_OnTime` para obtener $P(\text{retraso}) = 1 - P(\text{OnTime})$. `build_regressor(..., prob_columns=...)` las concatena en `float32` junto a la salida de `src.pipeline.build_preprocessor` sin alterar sus valores.
 
 ---
 
@@ -60,11 +47,11 @@ Para la comparación con y sin probabilidades en `I1`, Regresión necesita que `
 
 ```mermaid
 flowchart LR
-    PQ["splits/*.parquet<br>(X ya transformada por P13/P14)"] --> IO["schema.py + io.py<br>Contrato, guardia anti-fuga<br>y separación (X, y, keys, meta)"]
-    OOF["oof_probs.parquet<br>(entregado por C7)"] --> HIER["hierarchical.py<br>Unión 1:1 por clave"]
-    IO --> SPL["splits.py<br>Ventanas crecientes + gap"]
+    PQ["splits/{train|test}_AAAA-MM.parquet<br>(P14 · 109 vars de X + claves + ArrDelay)"] --> IO["schema.py + io.py<br>Contrato P2, guardia anti-fuga,<br>muestreo mensual y (X, y, keys, meta)"]
+    OOF["oof_probs.parquet<br>(entregado por C7)"] --> HIER["hierarchical.py<br>Unión 1:1 por clave de 6 cols"]
+    IO --> SPL["splits.py<br>corte_1..corte_4 (P12 / cv_splits)"]
     HIER --> SPL
-    SPL --> WRAP["pipeline.py<br>X directa al estimador<br>(+ opción sign·log1p sobre y)"]
+    SPL --> WRAP["pipeline.py<br>Delega X a src.pipeline.build_preprocessor<br>(+ pasarela prob_* en float32 + sign·log1p en y)"]
     WRAP --> MOD["baselines.py · models.py · tuning.py<br>R1 y R2"]
     MOD --> DIAG["evaluation.py · metrics.py · diagnostics.py<br>R3, R4 e I4"]
 ```
@@ -73,23 +60,24 @@ Estructura de archivos:
 
 ```text
 src/
-├── evaluation.py                  # Completar solo las 3 funciones de regresión de Dylan
+├── evaluation.py                  # Completadas las 3 funciones de regresión de Dylan
 └── regression/
     ├── __init__.py                # API pública del paquete de regresión
-    ├── schema.py                  # Contrato del Parquet transformado, metadatos y guardia anti-fuga
-    ├── io.py                      # Lectura validada: verifica X numérica/sin nulos y separa metadatos
-    ├── splits.py                  # Validación cruzada temporal creciente con separación (gap >= 1d)
+    ├── schema.py                  # Contrato P2 (109 vars), clave de 6 cols y guardia anti-fuga
+    ├── io.py                      # Lectura por lotes mensuales, muestreo estratificado y validación
+    ├── splits.py                  # Cortes estacionales de P12 (paridad 1:1 con cv_splits)
     ├── metrics.py                 # RMSE (principal), MedAE (secundaria), tramos R3, Δk y bootstrap
-    ├── pipeline.py                # Envoltura limpia del regresor (X intacta; opción sign·log1p sobre y)
-    ├── baselines.py               # R1: 0, mediana, media, regla ventana reciente (si existe P6)
+    ├── pipeline.py                # Delegación a src.pipeline.build_preprocessor + opción sign·log1p(y)
+    ├── baselines.py               # R1: 0, mediana, media y regla recent_delay_median (con fallback H7)
+    ├── evaluate.py                # Evaluador común de modelos sobre los 4 cortes de P12
     ├── models.py                  # R2: Lineal, Ridge, Lasso, ElasticNet, Árbol, Bosque, LightGBM
-    ├── tuning.py                  # Evaluación CV y búsqueda hiperparamétrica sobre los mismos bloques
-    ├── diagnostics.py             # R4 e I4: residuos por grupo (vía meta), capacidad, coefs/importancias
-    └── hierarchical.py            # I1: unión OOF por clave y comparativa pareada (sin / binaria / multiclase)
+    ├── tuning.py                  # Búsqueda hiperparamétrica reproducible y parada temprana interna
+    ├── diagnostics.py             # R4 e I4: residuos por grupo (meta), capacidad, coefs/importancias
+    └── hierarchical.py            # I1: unión OOF por clave de 6 cols y comparativa pareada Δk
 tests/
 └── regression/
     ├── __init__.py
-    ├── fakes.py                   # Parquets sintéticos YA transformados (con/sin FE) y oof_probs
+    ├── fakes.py                   # Lotes sintéticos de 119 columnas compatibles con P14
     ├── test_schema_io.py
     ├── test_splits.py
     ├── test_metrics.py
@@ -106,89 +94,70 @@ notebooks/
 
 ## 4. Secuencia de tareas pequeñas
 
-### Task 1 · Tarea 1: Contrato de Parquet transformado, guardia anti-fuga y lectura validada
+### Task 1 · Tarea 1: Contrato de Parquet congelado, guardia anti-fuga y carga mensual (`schema.py`, `io.py`)
 
-**Archivos:** crear `src/regression/__init__.py`, `src/regression/schema.py`, `src/regression/io.py`, `tests/regression/__init__.py`, `tests/regression/fakes.py`, `tests/regression/test_schema_io.py`.
+**Archivos:** `src/regression/__init__.py`, `src/regression/schema.py`, `src/regression/io.py`, `tests/regression/__init__.py`, `tests/regression/fakes.py`, `tests/regression/test_schema_io.py`.
 
-**Interfaces:**
-- Consume: `config.REGRESSION_TARGET`, `config.SPLITS_DIR`, `config.LEAKAGE_COLUMNS`.
+**Interfaces (alineadas con `P2` y `P14` en `D20`):**
+- Consume: `config.FEATURE_AVAILABILITY`, `config.REGRESSION_TARGET`, `config.SPLITS_DIR`, `config.RANDOM_STATE`.
 - Produce:
-  - `FORBIDDEN_POST_CUTOFF` y `FORBIDDEN_PREFIXES` (bloquea crudos y derivados one-hot de variables post-$T_{\text{corte}}$).
-  - `@dataclass(frozen=True) class RegressionSchema`: `target`, `date_col`, `key_cols`, `metadata_cols`, `allowed_features: tuple[str, ...] | None = None`, `prob_prefix = "prob_"`, `include_prob_cols = False`.
-  - `@dataclass(frozen=True) class LoadedSplit`: `X` (`float64`, finita y sin nulos), `y`, `keys`, `dates`, `meta`, `feature_names`, `prob_cols`, `ignored_columns`.
-  - `validate_and_extract(df, schema)` — falla en voz alta si entran cancelados, columnas de fuga, claves duplicadas, `target` nulo o cualquier predictora en `X` sin codificar (texto) o sin imputar (`NaN`/`inf`).
-  - `load_split_parquet` y `load_all_splits(..., include_test=False)`.
+  - `DEFAULT_ALLOWED_FEATURES` (`109` variables de `P2`), `DEFAULT_KEY_COLS` (6 columnas de `src.quality.KEY`), `FORBIDDEN_POST_CUTOFF` y `FORBIDDEN_PREFIXES`.
+  - `RegressionSchema` y `LoadedSplit` (`X` en tipos compactos `float32`/enteros/texto, `y`, `keys`, `dates`, `meta` con proyecciones para `R1` y `R4`, `feature_names`, `prob_cols`, `ignored_columns`).
+  - `validate_and_extract`, `load_split_parquet`, `list_split_parquets`, `sample_month_stratified`, `load_frozen_split` y `load_all_splits(..., include_test=False)`.
 
-- [x] **Paso 1:** constructores de Parquets ya transformados (sin y con FE) en `fakes.py` y pruebas en `test_schema_io.py`.
-- [x] **Paso 2:** verificar fallo inicial en `unittest`.
-- [x] **Paso 3:** implementar `schema.py` e `io.py`.
-- [x] **Paso 4:** pasar `test_schema_io` en `< 1 s`.
-- [x] **Paso 5 (Documentación):** actualizar [`docs/DECISIONES.md`](DECISIONES.md) (`D6` / `D9`) y [`docs/ESTADO.md`](ESTADO.md).
-- [x] **Paso 6 (Commit):** `feat: contrato de entrada parquet y guardia anti-fuga para regresion`.
+- [x] **Implementación, pruebas unitarias y prueba de humo sobre `train_2024-03.parquet` montado con `mount curated`.**
+- [x] **Documentación:** `D16` y actualización `D20` en [`docs/DECISIONES.md`](DECISIONES.md) + [`docs/ESTADO.md`](ESTADO.md).
 
 ---
 
-### Task 2 · Tarea 2: Ventanas temporales crecientes con separación (`splits.py`)
+### Task 2 · Tarea 2: Ventanas temporales crecientes sincronizadas con `P12` (`splits.py`)
 
-**Archivos:** crear `src/regression/splits.py`, `tests/regression/test_splits.py`.
+**Archivos:** `src/regression/splits.py`, `tests/regression/test_splits.py`.
 
-**Interfaces:**
-- Consume: `dates: pd.Series` (`LoadedSplit.dates`).
+**Interfaces (alineadas con `P12` / `D13` en `D20`):**
+- Consume: `src.preprocessing.temporal_folds`, `config.{TRAIN_START, SPLIT_GAP_DAYS, FINAL_TRAIN_END, TEST_START}`.
 - Produce:
-  - `TemporalBlock`, `OFFICIAL_BLOCKS` (4 bloques sobre `feb-2024..ago-2025` con 1 día calendario completo de colchón), `build_expanding_blocks`, `ExpandingTemporalSplitter` y `summarize_blocks`.
+  - `TemporalBlock`, `OFFICIAL_BLOCKS` (`corte_1`..`corte_4`: validaciones en `2024-04`, `2024-07`, `2024-10`, `2025-01` con `1` día de pausa), `DEV_MAX_DATE` (`2025-01-31`), `FINAL_TRAIN_CUTOFF` (`2025-01-30`), `final_train_indices`, `build_expanding_blocks`, `ExpandingTemporalSplitter` (`from_official`) y `summarize_blocks`.
 
-- [x] **Paso 1:** pruebas en `test_splits.py` (bloques oficiales, rangos cortos desordenados, marcas `UTC` en medianoche y guardia contra fechas de `test`).
-- [x] **Paso 2:** verificar fallo inicial en `unittest`.
-- [x] **Paso 3:** implementar `src/regression/splits.py`.
-- [x] **Paso 4:** pasar las pruebas.
-- [x] **Paso 5 (Documentación):** actualizar [`docs/DECISIONES.md`](DECISIONES.md) (`D7`) y [`docs/ESTADO.md`](ESTADO.md).
-- [x] **Paso 6 (Commit):** `feat: ventanas temporales crecientes con separacion para regresion`.
+- [x] **Implementación y pruebas de paridad índice a índice con `src.preprocessing.cv_splits`.**
+- [x] **Documentación:** `D17` y `D20` en [`docs/DECISIONES.md`](DECISIONES.md) + [`docs/ESTADO.md`](ESTADO.md).
 
 ---
 
 ### Task 3 · Tarea 3: Métricas, tramos de cola larga y comparación pareada (`R3`)
 
-**Archivos:** modificar [`src/evaluation.py`](../src/evaluation.py) (solo líneas de regresión de Dylan) y crear `src/regression/metrics.py`, `tests/regression/test_metrics.py`.
+**Archivos:** [`src/evaluation.py`](../src/evaluation.py) (solo líneas de regresión de Dylan), `src/regression/metrics.py`, `tests/regression/test_metrics.py`.
 
 **Interfaces:**
-- Consume: `config.TARGET_MAE`.
+- Consume: `config.TARGET_MAE`, `config.RANDOM_STATE`.
 - Produce:
   - `PRIMARY_METRIC = "rmse"`, `SECONDARY_METRIC = "median_ae"`, `DELAY_BINS`.
   - `regression_metrics`, `plot_predicted_vs_actual` y `plot_residuals` en `src/evaluation.py`.
   - `metrics_by_delay_bin`, `paired_block_comparison` y `bootstrap_metric_ci` en `src/regression/metrics.py`.
 
-- [x] **Paso 1:** escribir `test_metrics.py` comprobando jerarquía `rmse` (atípicos) + `median_ae` (centro), `mape = nan` con valores $\le 0$, 5 tramos de `R3`, $\Delta_k$ y guardado de figuras.
-- [x] **Paso 2:** verificar fallo inicial en `unittest`.
-- [x] **Paso 3:** implementar en `src/evaluation.py` y `src/regression/metrics.py`.
-- [x] **Paso 4:** pasar las pruebas unitarias.
-- [x] **Paso 5 (Documentación):** actualizar [`docs/ESTADO.md`](ESTADO.md) (`R3` en `◐`) y [`docs/DECISIONES.md`](DECISIONES.md) (`D8`).
-- [x] **Paso 6 (Commit):** `feat: metricas de regresion (RMSE principal, MedAE secundaria), tramos y comparacion por bloques`.
+- [x] **Implementación y pruebas unitarias completadas.**
+- [x] **Documentación:** `D18` en [`docs/DECISIONES.md`](DECISIONES.md) + [`docs/ESTADO.md`](ESTADO.md) (`R3` en `◐`).
 
 ---
 
-### Task 4 · Tarea 4: Envoltura limpia del regresor (`X` intacta) y variante opcional `sign·log1p` sobre `y` (`R3`)
+### Task 4 · Tarea 4: Conexión con `src.pipeline.build_preprocessor` (`P13`) y variante `sign·log1p` sobre `y` (`R3`)
 
-**Archivos:** crear `src/regression/pipeline.py`, `tests/regression/test_pipeline.py` y alinear `schema.py`/`io.py` para exigir `X` ya transformada desde Preprocesamiento.
+**Archivos:** `src/regression/pipeline.py`, `tests/regression/test_pipeline.py`.
 
-**Interfaces:**
-- Consume: `sklearn.base.clone`, `TransformedTargetRegressor`.
+**Interfaces (alineadas con `P13` / `D14` en `D20`):**
+- Consume: `src.pipeline.build_preprocessor`, `src.pipeline._to_float32`, `TransformedTargetRegressor`.
 - Produce:
   - `signed_log1p(y)` y `signed_expm1(z)` ($\text{sign}(y)\cdot\ln(1 + |y|)$ e inversa exacta a minutos para `R3`).
-  - `build_regressor(estimator, *, signed_log_target: bool = False)` — clona el estimador recibiendo `X` **exactamente tal como llega del Parquet transformado** (cero transformaciones sobre `X`); si `signed_log_target=True`, envuelve únicamente la etiqueta `y` en `TransformedTargetRegressor`.
-  - `unwrap_estimator(model)` — devuelve el estimador interior ajustado para inspección en `I4`.
+  - `build_regressor(estimator, *, feature_columns=None, prob_columns=(), scale=True, use_preprocessor=True, signed_log_target=False)` — delega el 100 % del preprocesamiento de `X` en `src.pipeline.build_preprocessor` (`float32` por corte), concatena `prob_columns` en `float32` cuando se usa en `I1`, y envuelve opcionalmente `y` con `TransformedTargetRegressor`.
+  - `unwrap_pipeline`, `unwrap_estimator` y `get_transformed_feature_names` para `I4`.
 
-- [x] **Paso 1:** escribir `test_pipeline.py` comprobando: (1) inversibilidad exacta de `signed_log1p`/`signed_expm1` en negativos, cero y cola positiva; (2) que `X` llega idéntica bit a bit al estimador sin re-escalarse ni alterarse; (3) que `io.py` rechaza predictoras con texto sin codificar o nulos sin imputar.
-- [x] **Paso 2:** verificar fallo inicial.
-- [x] **Paso 3:** implementar `src/regression/pipeline.py` sin ninguna transformación de características.
-- [x] **Paso 4:** pasar la suite (`27` pruebas).
-- [x] **Paso 5 (Documentación):**
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) (`D9`, reemplazando el alcance de `D6` respecto a tipos crudos) dejando sentado que toda transformación de `X` viene hecha desde Preprocesamiento (`P13`/`P14`) y que Regresión solo ofrece la transformación opcional del objetivo `y` (`R3`).
-  - Actualizar [`docs/ESTADO.md`](ESTADO.md) dejando constancia en la sección de Regresión.
-- [ ] **Paso 6 (Commit sugerido):** `feat: exigir X pretransformada en regresion y envoltorio opcional sign-log1p del target`.
+- [x] **Implementación y pruebas de equivalencia bit a bit con `src.pipeline.build_pipeline` (`27` pruebas totales en `1,28 s`).**
+- [x] **Documentación:** `D19` y `D20` en [`docs/DECISIONES.md`](DECISIONES.md) + [`docs/ESTADO.md`](ESTADO.md).
+- [ ] **Commit sugerido (cierre Tarea 4 + alineación con Fase 1):** `feat: alinear contrato, cortes y pipeline de regresion con preprocesamiento P12-P14`.
 
 ---
 
-### Task 5 · Tarea 5: Baselines de regresión y evaluador en bloques (`R1`)
+### Task 5 · Tarea 5: Baselines de regresión y evaluador en los cuatro cortes (`R1`)
 
 **Archivos:** crear `src/regression/baselines.py`, `src/regression/evaluate.py`, `tests/regression/test_baselines.py`.
 
@@ -196,18 +165,18 @@ notebooks/
 - Consume: Tasks 1–4 (`LoadedSplit`, `ExpandingTemporalSplitter`, `core_regression_metrics`).
 - Produce:
   - `class ConstantDelayRegressor(BaseEstimator, RegressorMixin)` (`value: float = 0.0` para «llega a su hora»).
-  - `class ColumnRuleRegressor(BaseEstimator, RegressorMixin)` — predice directamente los minutos de una columna ya calculada por `P6` (buscando primero `recent_delay_median_raw` en minutos reales y, si se pasa en `X` sin escalar, la columna indicada).
-  - `build_baselines(split_info: LoadedSplit, *, recent_delay_col: str = "recent_delay_median_raw") -> tuple[dict[str, BaseEstimator], list[str]]` — devuelve los baselines ejecutables (`zero`, `train_median` ancla de **MedAE**, `train_mean` ancla de **RMSE**, y `recent_delay_rule` si ya llegó la entrega de `P6` en minutos) más avisos explícitos si `P6` aún no está presente en el Parquet.
-  - `evaluate_models_cv(models, split_info: LoadedSplit, splitter: ExpandingTemporalSplitter) -> tuple[pd.DataFrame, pd.DataFrame]` — evalúa directamente `model.fit(X_train, y_train)` sobre cada bloque (o pasando la serie auxiliar a `ColumnRuleRegressor`) devolviendo `(summary_df, per_block_df)` ordenados por **RMSE** (principal) y reportando **MedAE** (`median_ae`, secundaria), MAE, $R^2$, brecha `train_rmse - val_rmse` y segundos por bloque.
+  - `class RecentDelayRuleRegressor(BaseEstimator, RegressorMixin)` — predice directamente los minutos reales de `recent_delay_median` (`P6`) y, en el ~25,8 % de vuelos sin llegadas previas en la ventana de 2 h (`recent_delay_median` en `NaN`, `H7`), recurre a un valor de respaldo aprendido solo en `train` (`fallback="train_median"` o `"zero"`), sin tocar `src.pipeline.build_preprocessor`.
+  - `build_baselines(*, recent_delay_col: str = "recent_delay_median") -> dict[str, BaseEstimator]` — devuelve los cuatro baselines de [PLAN.md · R1](PLAN.md#r1--baselines): `zero` (`0 min`), `train_median` (ancla natural de **MedAE** / **MAE**), `train_mean` (ancla natural de **RMSE**) y `recent_delay_rule` (`recent_delay_median` en minutos con respaldo en ventanas vacías).
+  - `evaluate_models_cv(models, split_info: LoadedSplit, splitter: ExpandingTemporalSplitter) -> tuple[pd.DataFrame, pd.DataFrame]` — evalúa cada modelo sobre `corte_1`..`corte_4` devolviendo `(summary_df, per_block_df)` ordenados por **RMSE** (principal) y reportando **MedAE** (`median_ae`, secundaria), MAE, $R^2$, sesgo medio, brecha `train_rmse - val_rmse` y segundos por corte.
 
-- [ ] **Paso 1:** escribir `test_baselines.py` verificando: (1) los 4 baselines corren cuando la columna en minutos de `P6` está presente; (2) si aún falta `P6` en el Parquet, corren los otros 3 y se emite aviso explícito sin excepción; (3) `train_mean` minimiza **RMSE** in-sample entre constantes y `train_median` minimiza el error absoluto central (**MedAE / MAE**).
-- [ ] **Paso 2:** correr `uv run python -m unittest tests.regression.test_baselines -v` (FAIL).
-- [ ] **Paso 3:** implementar `baselines.py` y `evaluate.py` sin ninguna transformación sobre `X`.
-- [ ] **Paso 4:** pasar las pruebas.
+- [ ] **Paso 1:** escribir `test_baselines.py` verificando: (1) los 4 baselines corren sobre un lote con `NaN` en `recent_delay_median` (`H7`) sin fugas ni errores; (2) `train_mean` minimiza **RMSE** in-sample entre constantes y `train_median` minimiza el error absoluto central (**MedAE / MAE**); (3) `evaluate_models_cv` respeta los 4 cortes y ordena por `val_rmse_mean`.
+- [ ] **Paso 2:** verificar fallo inicial en `unittest`.
+- [ ] **Paso 3:** implementar `baselines.py` y `evaluate.py`.
+- [ ] **Paso 4:** pasar las pruebas unitarias y verificar una corrida rápida sobre `train_*.parquet` muestreado.
 - [ ] **Paso 5 (Documentación):**
-  - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R1` pasa a `◐` («Baselines implementados y probados; pendiente ejecutar sobre splits congelados de `P14` y con `P6`»).
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) documentando el requisito de recibir `recent_delay_median_raw` en minutos para la regla directa de `R1` y la degradación limpia mientras falte `P6`.
-- [ ] **Paso 6 (Commit sugerido):** `model: baselines de regresion R1 y evaluacion por bloques temporales`.
+  - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R1` pasa a `◐`.
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) documentando el tratamiento de ventanas vacías (`H7`) en la regla `recent_delay_median` de `R1`.
+- [ ] **Paso 6 (Commit sugerido):** `model: baselines de regresion R1 y evaluacion en los cuatro cortes temporales`.
 
 ---
 
@@ -216,24 +185,21 @@ notebooks/
 **Archivos:** crear `src/regression/models.py`, `src/regression/tuning.py`, `tests/regression/test_models.py`.
 
 **Interfaces:**
-- Consume: Tasks 1–5 (`LoadedSplit` con `X` ya transformada, `build_regressor`, `ExpandingTemporalSplitter`), `config.RANDOM_STATE`.
+- Consume: Tasks 1–5 (`LoadedSplit`, `build_regressor`, `ExpandingTemporalSplitter`), `config.RANDOM_STATE`.
 - Produce:
-  - `build_candidate_models(*, include_optional_xgb: bool = False, signed_log_target: bool = False, n_jobs: int = 2) -> dict[str, BaseEstimator]` — instancia directamente los regresores puros de [PLAN.md · R2](PLAN.md#r2--modelos) sobre `X` ya transformada:
-    - `linear` (`LinearRegression()`),
-    - `ridge`, `lasso`, `elastic_net` (`Ridge`, `Lasso`, `ElasticNet`),
-    - `decision_tree` (`DecisionTreeRegressor`),
-    - `random_forest` (`RandomForestRegressor`, `n_jobs` acotado para respetar `8 GiB` de RAM),
-    - `lightgbm` (`LGBMRegressor`, `objective="regression"` L2 alineado con **RMSE** y variante `regression_l1` para contrastar el centro / **MedAE**).
-  - `fit_boosting_with_chronological_early_stopping(...)` — dentro de cada bloque de entrenamiento separa el tramo cronológico final interno (con `gap_days >= 1`) para parada temprana sin consultar nunca `val_idx` ([PLAN.md · R2 / S06](PLAN.md#r2--modelos)).
-  - `tune_candidate_cv(name, estimator_factory, param_distributions, split_info, splitter, n_iter=10, seed=42) -> TuningResult` — búsqueda aleatoria reproducible sobre exactamente los mismos bloques temporales, seleccionando por **RMSE** medio (con **MedAE** como control secundario del centro) y reportando estabilidad ($\sigma_{\text{RMSE}}$), diferencias $\Delta_k$ entre los dos mejores candidatos y tiempo total.
+  - `build_candidate_models(*, feature_columns=None, prob_columns=(), include_optional_xgb: bool = False, signed_log_target: bool = False, n_jobs: int = 2) -> dict[str, BaseEstimator]` — envuelve con `build_regressor` todas las familias de [PLAN.md · R2](PLAN.md#r2--modelos) delegando `X` a `src.pipeline.build_preprocessor`:
+    - con `scale=True`: `linear` (`LinearRegression`), `ridge` (`Ridge`), `lasso` (`Lasso`), `elastic_net` (`ElasticNet`);
+    - con `scale=False`: `decision_tree` (`DecisionTreeRegressor`), `random_forest` (`RandomForestRegressor`, `n_jobs` acotado para `8 GiB` de RAM), `lightgbm` (`LGBMRegressor` L2 alineado con **RMSE** y variante `lightgbm_l1` para contrastar el centro / **MedAE**).
+  - `fit_boosting_with_chronological_early_stopping(...)` — dentro del `train` de cada corte separa el tramo cronológico final interno (con `gap_days >= 1`) ajustando `build_preprocessor(scale=False)` solo con el sub-entrenamiento interno para parada temprana sin mirar nunca `val_idx` ([PLAN.md · R2 / S06](PLAN.md#r2--modelos)).
+  - `tune_candidate_cv(name, estimator_factory, param_distributions, split_info, splitter, n_iter=10, seed=42) -> TuningResult` — búsqueda aleatoria reproducible sobre `corte_1`..`corte_4`, seleccionando por **RMSE** medio (con **MedAE** como control secundario del centro) y reportando $\sigma_{\text{RMSE}}$, diferencias pareadas $\Delta_k$ entre los dos mejores candidatos y tiempo total.
 
-- [ ] **Paso 1:** escribir `test_models.py` verificando sobre un Parquet transformado sintético que todas las familias de `R2` entrenan directamente sobre `X`, que la parada temprana interna de LightGBM nunca toca `val_idx`, y que `tune_candidate_cv` es determinista con `RANDOM_STATE = 42`.
-- [ ] **Paso 2:** correr `uv run python -m unittest tests.regression.test_models -v` (FAIL).
+- [ ] **Paso 1:** escribir `test_models.py` verificando sobre un lote sintético de 119 columnas que todas las familias de `R2` entrenan vía `src.pipeline.build_preprocessor`, que la parada temprana interna de LightGBM nunca toca `val_idx`, y que `tune_candidate_cv` es determinista con `RANDOM_STATE = 42`.
+- [ ] **Paso 2:** verificar fallo inicial en `unittest`.
 - [ ] **Paso 3:** implementar `models.py` y `tuning.py`.
-- [ ] **Paso 4:** pasar las pruebas en `< 4 s`.
+- [ ] **Paso 4:** pasar las pruebas en `< 5 s`.
 - [ ] **Paso 5 (Documentación):**
   - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R2` pasa a `◐`.
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) registrando el contraste L2 vs. L1 en LightGBM bajo `RMSE + MedAE`, el descarte por defecto de `SVR` si no escala y la parada temprana interna cronológica.
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) registrando el contraste L2 vs. L1 en LightGBM bajo `RMSE + MedAE`, el descarte motivado de `SVR` sobre millones de filas y la parada temprana interna cronológica.
 - [ ] **Paso 6 (Commit sugerido):** `model: catalogo de modelos R2 y busqueda temporal con parada temprana`.
 
 ---
@@ -243,21 +209,21 @@ notebooks/
 **Archivos:** crear `src/regression/diagnostics.py`, `tests/regression/test_diagnostics.py`.
 
 **Interfaces:**
-- Consume: Tasks 1–6 (`LoadedSplit.meta`, `LoadedSplit.feature_names`, `unwrap_estimator`).
+- Consume: Tasks 1–6 (`LoadedSplit.meta`, `unwrap_estimator`, `get_transformed_feature_names`).
 - Produce:
-  - `residuals_by_group(y_true, y_pred, group_series: pd.Series) -> pd.DataFrame` (RMSE, MedAE, MAE, mediana del residuo, sesgo medio y soporte por categoría leída desde `split_info.meta`: hora del día, aeropuerto o tamaño FAA cuando llegue `B3`/`P10`).
-  - `plot_residuals_by_slice(meta_df: pd.DataFrame, y_true, y_pred, *, hour_col="dep_hour_local", size_col="faa_hub_size", fallback_airport_col="Origin", save_path=None)` — usa directamente las columnas auxiliares de `meta_df`, con fallback limpio a `Origin` si `faa_hub_size` aún no está en el Parquet.
-  - `chronological_learning_curve(estimator, split_info: LoadedSplit, val_split: LoadedSplit, fractions=(0.2, 0.4, 0.6, 0.8, 1.0)) -> pd.DataFrame` — entrena con fracciones cronológicas crecientes de `train` y mide brecha `train` vs. `val` en **RMSE** y **MedAE** (`R4`).
-  - `extract_linear_coefficients(fitted_model, feature_names: Sequence[str], top_n: int = 25) -> pd.DataFrame` — lee `.coef_` directamente frente a `feature_names` y cuenta cuántas variables anula exactamente a `0` `Lasso` (`I4`).
-  - `extract_tree_importances(fitted_model, feature_names: Sequence[str], top_n: int = 25) -> pd.DataFrame` — lee `.feature_importances_` directamente frente a `feature_names` (`I4`).
+  - `residuals_by_group(y_true, y_pred, group_series: pd.Series) -> pd.DataFrame` (RMSE, MedAE, MAE, mediana del residuo, sesgo medio y soporte por categoría leída desde `split_info.meta`: franja horaria de `CRSDep_utc`, hub de origen `Origin` y tamaño FAA de destino `faa_size_dest` —teniendo en cuenta `H14`, donde los 20 orígenes son tamaño `3` pero los destinos cubren `0..3`).
+  - `plot_residuals_by_slice(meta_df: pd.DataFrame, y_true, y_pred, *, dep_utc_col="CRSDep_utc", origin_col="Origin", dest_size_col="faa_size_dest", save_path=None)`.
+  - `chronological_learning_curve(estimator, split_info: LoadedSplit, block: TemporalBlock, fractions=(0.2, 0.4, 0.6, 0.8, 1.0)) -> pd.DataFrame` — entrena con fracciones cronológicas crecientes del `train` de un corte oficial y mide brecha `train` vs. `val` en **RMSE** y **MedAE** (`R4`, cuantificando también el efecto del tamaño muestral bajo el tope de `8 GiB`).
+  - `extract_linear_coefficients(fitted_model, top_n: int = 25) -> pd.DataFrame` — cruza `.coef_` con `get_transformed_feature_names(fitted_model)` (`309` columnas de `P13`) y cuenta cuántas variables anula exactamente a `0` `Lasso` (`I4`).
+  - `extract_tree_importances(fitted_model, top_n: int = 25) -> pd.DataFrame` — cruza `.feature_importances_` con `get_transformed_feature_names(fitted_model)` (`I4`).
 
-- [ ] **Paso 1:** escribir `test_diagnostics.py` comprobando: desglose de residuos con y sin `faa_hub_size` en `meta`, curva de aprendizaje cronológica, extracción directa de coeficientes en `Ridge`/`Lasso` (incluyendo conteo de ceros en `Lasso`) e importancias en `RandomForestRegressor`.
-- [ ] **Paso 2:** correr `uv run python -m unittest tests.regression.test_diagnostics -v` (FAIL).
+- [ ] **Paso 1:** escribir `test_diagnostics.py` comprobando desgloses de residuos sobre `LoadedSplit.meta`, curva de aprendizaje cronológica, extracción de coeficientes en `Ridge`/`Lasso` (con conteo de ceros) e importancias en `RandomForestRegressor`.
+- [ ] **Paso 2:** verificar fallo inicial en `unittest`.
 - [ ] **Paso 3:** implementar `diagnostics.py`.
 - [ ] **Paso 4:** pasar las pruebas.
 - [ ] **Paso 5 (Documentación):**
   - Actualizar [`docs/ESTADO.md`](ESTADO.md): `R4` e `I4` (parte de regresión) pasan a `◐`.
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) documentando el uso de `LoadedSplit.meta` para los cortes de `R4` y los límites interpretativos de impureza frente a coeficientes regularizados.
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) documentando los cortes de `R4` ante `H14` y la lectura de coeficientes/importancias sobre las `309` columnas de `P13`.
 - [ ] **Paso 6 (Commit sugerido):** `feat: diagnostico de residuos, curvas de capacidad e interpretacion R4-I4`.
 
 ---
@@ -270,18 +236,18 @@ notebooks/
 - Consume: Tasks 1–6 y archivo `oof_probs.parquet` (`C7`).
 - Produce:
   - `ProbabilityMode = Literal["none", "binary_only", "all_causes"]`.
-  - `load_and_validate_oof(oof_path: Path, key_cols: Sequence[str], *, ontime_col: str = "prob_OnTime", sum_tol: float = 1e-3) -> pd.DataFrame` — verifica clave sin duplicados, valores en $[0, 1]$, suma $\approx 1$ en filas con cobertura OOF y añade `prob_delay_binary = 1.0 - df[ontime_col]` (compatible con 6 u 8 clases).
-  - `attach_oof_probabilities(split_info: LoadedSplit, oof_df: pd.DataFrame, mode: ProbabilityMode) -> tuple[LoadedSplit, dict]` — une por `key_cols` (`validate="one_to_one"`), concatena directamente las probabilidades elegidas a `X` y recorta de forma idéntica el bloque inicial sin cobertura OOF.
-  - `compare_with_and_without_oof(model_builder, split_info: LoadedSplit, oof_df: pd.DataFrame, splitter: ExpandingTemporalSplitter) -> pd.DataFrame` — evalúa sobre **exactamente las mismas filas y bloques con cobertura OOF** las tres variantes de [PLAN.md · I1](PLAN.md#i1--regresor-con-y-sin-probabilidades) (`none`, `binary_only`, `all_causes`) devolviendo $\Delta_k$ bloque a bloque en **RMSE** (atípicos) y **MedAE** (centro), media, dispersión y bloques ganados.
+  - `load_and_validate_oof(oof_path: Path, key_cols: Sequence[str] = DEFAULT_KEY_COLS, *, ontime_col: str = "prob_OnTime", sum_tol: float = 1e-3) -> pd.DataFrame` — verifica clave de 6 columnas sin duplicados, valores en $[0, 1]$, suma $\approx 1$ en filas con cobertura OOF y añade `prob_delay_binary = 1.0 - df[ontime_col]` (compatible con las 6 clases de `CLASSIFICATION_LABELS` o 5 si se fusiona `Delay_Security`).
+  - `attach_oof_probabilities(split_info: LoadedSplit, oof_df: pd.DataFrame, mode: ProbabilityMode) -> tuple[LoadedSplit, dict]` — une 1:1 por `DEFAULT_KEY_COLS` (`validate="one_to_one"`), añade las columnas `prob_*` seleccionadas y filtra de forma idéntica al subconjunto con cobertura OOF válida.
+  - `compare_with_and_without_oof(model_builder, split_info: LoadedSplit, oof_df: pd.DataFrame, splitter: ExpandingTemporalSplitter) -> pd.DataFrame` — evalúa sobre **exactamente las mismas filas y cortes** las tres variantes de [PLAN.md · I1](PLAN.md#i1--regresor-con-y-sin-probabilidades) (`none`, `binary_only`, `all_causes`) pasando `prob_columns` en `float32` a `build_regressor`, y devuelve $\Delta_k$ corte a corte en **RMSE** (atípicos) y **MedAE** (centro), media, dispersión y cortes ganados.
 
-- [ ] **Paso 1:** escribir en `fakes.py` un generador de `oof_probs.parquet` sintético (6 y 8 clases, con calentamiento inicial en `NaN`/ausente) y en `test_hierarchical.py` pruebas para unión 1:1 por clave con filas desordenadas, rechazo de claves duplicadas o sumas inválidas, alineación exacta de muestras y tabla $\Delta_k$.
-- [ ] **Paso 2:** correr `uv run python -m unittest tests.regression.test_hierarchical -v` (FAIL).
+- [ ] **Paso 1:** añadir en `fakes.py` un generador de `oof_probs.parquet` sintético sobre la clave de 6 columnas y en `test_hierarchical.py` pruebas para unión 1:1 con filas desordenadas, rechazo de claves duplicadas o sumas inválidas, alineación exacta de muestras y tabla $\Delta_k$.
+- [ ] **Paso 2:** verificar fallo inicial en `unittest`.
 - [ ] **Paso 3:** implementar `hierarchical.py`.
 - [ ] **Paso 4:** pasar las pruebas.
 - [ ] **Paso 5 (Documentación):**
   - Actualizar [`docs/ESTADO.md`](ESTADO.md): `I1` pasa a `◐`.
-  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) registrando la regla de alineación sobre el subconjunto poscalentamiento para que $\Delta_k$ mida únicamente el aporte de las probabilidades.
-- [ ] **Paso 6 (Commit sugerido):** `feat: acoplamiento de probabilidades OOF y comparacion pareada por bloque I1`.
+  - Actualizar [`docs/DECISIONES.md`](DECISIONES.md) registrando la alineación exacta sobre los cortes con cobertura OOF para aislar el aporte puro de `prob_*`.
+- [ ] **Paso 6 (Commit sugerido):** `feat: acoplamiento de probabilidades OOF y comparacion pareada por corte I1`.
 
 ---
 
@@ -290,14 +256,14 @@ notebooks/
 **Archivos:** crear `notebooks/05_regression.ipynb` (y la sección de comparación con/sin probabilidades de `notebooks/06_hierarchical_pipeline.ipynb`, conforme al reparto de [PLAN.md §4.2](PLAN.md#42-reparto-por-persona)).
 
 **Estructura narrativa obligatoria de `05_regression.ipynb`** (cada celda de código seguida de su celda Markdown con *expectativa $\rightarrow$ diagnóstico $\rightarrow$ decisión*):
-1. **Verificación del contrato recibido:** carga de `splits/train.parquet` y `val.parquet` (`test.parquet` no se toca), comprobación de `X` ya transformada, resumen de bloques temporales y distribución/cola de `ArrDelay`.
-2. **`R1` · Baselines:** criterio de éxito fijado antes de medir y evaluación por bloques (`0`, mediana, media y regla de ventana reciente cuando llegue `P6`).
-3. **`R2` · Modelos candidatos y optimización:** comparación de familias sobre los mismos bloques, selección por **RMSE** controlando **MedAE** y estabilidad $\Delta_k$, y contraste de `sign(y)·log1p(|y|)`.
+1. **Verificación de los 12 lotes de desarrollo (`P14`) y los 4 cortes estacionales (`P12`):** carga con `load_frozen_split(..., split="train")` (`test_*.parquet` intacto), resumen de `corte_1`..`corte_4` (`abr`, `jul`, `oct-2024`, `ene-2025`) y asimetría/cola de `ArrDelay` (`H15`).
+2. **`R1` · Baselines:** criterio de éxito fijado antes de medir y evaluación en los 4 cortes (`0`, mediana, media y `recent_delay_median` con respaldo para el 25,8 % de ventanas vacías de `H7`).
+3. **`R2` · Modelos candidatos y optimización:** comparación de familias usando `src.pipeline.build_preprocessor` (`scale=True` lineales, `scale=False` árboles), selección por **RMSE** controlando **MedAE** y estabilidad $\Delta_k$, y contraste de `sign(y)·log1p(|y|)`.
 4. **`R3` · Cola larga y métricas por tramos:** análisis en los 5 tramos de retraso real.
-5. **`R4` · Residuos y capacidad:** gráficos de residuos (predicción, hora, tamaño FAA / aeropuerto vía `meta`) y curva de aprendizaje cronológica.
-6. **`I4` · Interpretación:** coeficientes de `Ridge`/`Lasso` e importancias en árboles, guardando el regresor seleccionado en `models/regression/` para `06_hierarchical_pipeline.ipynb` (`I1`–`I2`).
+5. **`R4` · Residuos y capacidad:** gráficos de residuos (predicción, franja UTC/local, hub de origen `Origin` y tamaño FAA de destino `faa_size_dest`) y curva de aprendizaje cronológica.
+6. **`I4` · Interpretación:** coeficientes de `Ridge`/`Lasso` e importancias en árboles sobre las `309` columnas de `P13`, guardando el regresor seleccionado para `06_hierarchical_pipeline.ipynb` (`I1`–`I2`).
 
-- [ ] **Paso 1:** construir `notebooks/05_regression.ipynb` (y dejar lista la sección `I1` para `06_hierarchical_pipeline.ipynb`) llamando únicamente a funciones de `src/regression/` y `src/evaluation.py`.
-- [ ] **Paso 2:** ejecutar de principio a fin cuando estén disponibles los splits transformados de Preprocesamiento (`P14`) y `oof_probs.parquet` (`C7`), registrando cada corrida en [`results/experiment_log.md`](../results/experiment_log.md).
+- [ ] **Paso 1:** construir `notebooks/05_regression.ipynb` y ejecutarlo de principio a fin sobre `data/processed/splits/train_*.parquet`, registrando cada corrida en [`results/experiment_log.md`](../results/experiment_log.md).
+- [ ] **Paso 2:** integrar `I1` en `notebooks/06_hierarchical_pipeline.ipynb` cuando `C7` publique `oof_probs.parquet`.
 - [ ] **Paso 3 (Documentación de cierre):** actualizar [`docs/ESTADO.md`](ESTADO.md) (`R1–R4`, `I1`, `I4` a `●`) y [`docs/DECISIONES.md`](DECISIONES.md) con los hallazgos empíricos finales (`H…`).
-- [ ] **Paso 4 (Commit sugerido):** `exp: cuaderno 05_regression y comparativa I1 de regresion`.
+- [ ] **Paso 4 (Commit sugerido):** `exp: cuaderno 05_regression ejecutado sobre parquets congelados de P14`.

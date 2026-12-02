@@ -1,6 +1,14 @@
-"""Paquete de Regresión: validación de contrato Parquet, bloques temporales, métricas y modelos."""
+"""Paquete de Regresión: validación de contrato Parquet, cortes temporales, métricas y conexión con P13."""
 
-from src.regression.io import LoadedSplit, load_all_splits, load_split_parquet, validate_and_extract
+from src.regression.io import (
+    LoadedSplit,
+    list_split_parquets,
+    load_all_splits,
+    load_frozen_split,
+    load_split_parquet,
+    sample_month_stratified,
+    validate_and_extract,
+)
 from src.regression.metrics import (
     DELAY_BINS,
     PRIMARY_METRIC,
@@ -12,28 +20,41 @@ from src.regression.metrics import (
 )
 from src.regression.pipeline import (
     build_regressor,
+    get_transformed_feature_names,
     signed_expm1,
     signed_log1p,
     unwrap_estimator,
+    unwrap_pipeline,
 )
 from src.regression.schema import (
+    CATEGORICAL_FEATURES,
+    DEFAULT_ALLOWED_FEATURES,
+    DEFAULT_KEY_COLS,
     DEFAULT_SCHEMA,
     FORBIDDEN_POST_CUTOFF,
     RegressionSchema,
     forbidden_post_cutoff_for,
 )
 from src.regression.splits import (
+    DEV_MAX_DATE,
+    FINAL_TRAIN_CUTOFF,
     OFFICIAL_BLOCKS,
     ExpandingTemporalSplitter,
     TemporalBlock,
     build_expanding_blocks,
+    final_train_indices,
     summarize_blocks,
 )
 
 __all__ = [
+    "CATEGORICAL_FEATURES",
+    "DEFAULT_ALLOWED_FEATURES",
+    "DEFAULT_KEY_COLS",
     "DEFAULT_SCHEMA",
     "DELAY_BINS",
+    "DEV_MAX_DATE",
     "ExpandingTemporalSplitter",
+    "FINAL_TRAIN_CUTOFF",
     "FORBIDDEN_POST_CUTOFF",
     "LoadedSplit",
     "OFFICIAL_BLOCKS",
@@ -45,14 +66,20 @@ __all__ = [
     "build_expanding_blocks",
     "build_regressor",
     "core_regression_metrics",
+    "final_train_indices",
     "forbidden_post_cutoff_for",
+    "get_transformed_feature_names",
+    "list_split_parquets",
     "load_all_splits",
+    "load_frozen_split",
     "load_split_parquet",
     "metrics_by_delay_bin",
     "paired_block_comparison",
+    "sample_month_stratified",
     "signed_expm1",
     "signed_log1p",
     "summarize_blocks",
     "unwrap_estimator",
+    "unwrap_pipeline",
     "validate_and_extract",
 ]

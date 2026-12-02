@@ -2,7 +2,7 @@
 Métricas de regresión, desglose por tramos de cola larga (R3) y comparación
 pareada por bloques temporales (R2, I1).
 
-Jerarquía de métricas en Regresión (D8):
+Jerarquía de métricas en Regresión (D18):
   - Principal: `rmse` (sensible a casos atípicos y colas severas de retraso).
   - Secundaria: `median_ae` / MedAE (comportamiento robusto en el centro).
   - Complementarias: `mae`, `r2` y `mean_error` (sesgo); `mape = NaN` si y <= 0.

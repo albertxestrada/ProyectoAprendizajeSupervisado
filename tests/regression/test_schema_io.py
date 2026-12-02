@@ -3,10 +3,26 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+from sklearn.linear_model import Ridge
 
-from src.regression.io import load_all_splits, load_split_parquet, validate_and_extract
-from src.regression.schema import DEFAULT_SCHEMA, RegressionSchema, forbidden_post_cutoff_for
-from tests.regression.fakes import make_transformed_fe_df, make_transformed_minimal_df, write_parquet
+from config import FEATURES_ALLOWED, SPLITS_DIR
+from src.regression.io import (
+    list_split_parquets,
+    load_all_splits,
+    load_frozen_split,
+    load_split_parquet,
+    sample_month_stratified,
+    validate_and_extract,
+)
+from src.regression.pipeline import build_regressor
+from src.regression.schema import (
+    DEFAULT_ALLOWED_FEATURES,
+    DEFAULT_KEY_COLS,
+    DEFAULT_SCHEMA,
+    RegressionSchema,
+    forbidden_post_cutoff_for,
+)
+from tests.regression.fakes import make_frozen_parquet_df, write_parquet
 
 
 class SchemaAndIOTests(unittest.TestCase):
@@ -17,50 +33,46 @@ class SchemaAndIOTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def test_transformed_minimal_parquet_loads_ready_to_model_x_and_separates_meta(self):
-        df = make_transformed_minimal_df(n_rows=16)
-        path = write_parquet(df, self.tmp_dir, "train.parquet")
+    def test_frozen_parquet_contract_preserves_109_features_and_separates_keys_and_meta(self):
+        df = make_frozen_parquet_df(n_rows=18)
+        path = write_parquet(df, self.tmp_dir, "train_2024-03.parquet")
 
         split = load_split_parquet(path)
 
-        self.assertEqual(len(split.X), 16)
-        self.assertEqual(len(split.y), 16)
-        self.assertTrue(np.isfinite(split.X.to_numpy()).all())
-        # Ninguna clave, etiqueta de clasificación ni metadato en texto entra en X
-        for non_feat in ("ArrDelay", "delay_label", "FlightDate", "Origin", "Reporting_Airline"):
+        self.assertEqual(len(split.X), 18)
+        self.assertEqual(len(split.y), 18)
+        self.assertEqual(tuple(split.X.columns), DEFAULT_ALLOWED_FEATURES)
+        self.assertEqual(len(split.X.columns), len(FEATURES_ALLOWED))
+        self.assertEqual(tuple(split.keys.columns), DEFAULT_KEY_COLS)
+        # Ninguna etiqueta ni marca UTC entra en X
+        for non_feat in ("ArrDelay", "delay_label", "binary_delay", "FlightDate", "CRSDep_utc", "T_corte_utc"):
             self.assertNotIn(non_feat, split.X.columns)
-        self.assertIn("delay_label", split.meta.columns)
-        self.assertIn("dep_hour_local", split.meta.columns)
-        self.assertIn("num__Distance", split.feature_names)
-        self.assertIn("cat__Origin_ATL", split.feature_names)
+        # Metadatos y proyecciones crudas para R1/R4 disponibles en split.meta
+        for meta_col in ("delay_label", "CRSDep_utc", "Origin", "faa_size_origin", "recent_delay_median"):
+            self.assertIn(meta_col, split.meta.columns)
+        # Los dtypes float32 se preservan sin inflarse a float64
+        self.assertEqual(split.X["Distance"].dtype, np.float32)
 
-    def test_new_transformed_fe_columns_enter_x_automatically(self):
-        df = make_transformed_fe_df(n_rows=12)
-        split = validate_and_extract(df)
+    def test_missing_allowed_feature_or_unknown_column_raises_value_error(self):
+        df_missing = make_frozen_parquet_df(n_rows=10).drop(columns=["recent_delay_median"])
+        with self.assertRaisesRegex(ValueError, "recent_delay_median"):
+            validate_and_extract(df_missing)
 
-        for col in (
-            "num__recent_delay_median",
-            "num__origin_hourly_departures",
-            "num__headwind_component",
-            "num__ceiling_ft_was_missing",
-            "num__hour_sin",
-        ):
-            self.assertIn(col, split.X.columns)
-        # Los metadatos crudos auxiliares se conservan en split.meta, no en X
-        self.assertIn("recent_delay_median_raw", split.meta.columns)
-        self.assertIn("faa_hub_size", split.meta.columns)
-        self.assertNotIn("faa_hub_size", split.X.columns)
+        df_extra = make_frozen_parquet_df(n_rows=10)
+        df_extra["unexpected_col"] = 1.0
+        with self.assertRaisesRegex(ValueError, "unexpected_col"):
+            validate_and_extract(df_extra)
 
-    def test_unencoded_text_or_unimputed_nulls_in_x_raise_value_error(self):
-        df_text = make_transformed_minimal_df(n_rows=8)
-        df_text["unencoded_weather_text"] = "BROKEN_CLOUDS"
-        with self.assertRaisesRegex(ValueError, "codificadas|numéricas"):
+    def test_unexpected_text_in_numeric_feature_or_infinite_values_raise_value_error(self):
+        df_text = make_frozen_parquet_df(n_rows=8)
+        df_text["Distance"] = "MIL_MILLAS"
+        with self.assertRaisesRegex(ValueError, "Distance"):
             validate_and_extract(df_text)
 
-        df_null = make_transformed_minimal_df(n_rows=8)
-        df_null.loc[3, "num__vsby"] = np.nan
-        with self.assertRaisesRegex(ValueError, "imputadas|nulos"):
-            validate_and_extract(df_null)
+        df_inf = make_frozen_parquet_df(n_rows=8)
+        df_inf.loc[2, "Distance"] = np.inf
+        with self.assertRaisesRegex(ValueError, "infinit"):
+            validate_and_extract(df_inf)
 
     def test_post_cutoff_leakage_columns_and_encoded_prefixes_raise_value_error(self):
         for leaked_col, leaked_val in (
@@ -72,39 +84,36 @@ class SchemaAndIOTests(unittest.TestCase):
             ("CancellationCode_A", 1.0),
         ):
             with self.subTest(leaked_col=leaked_col):
-                df = make_transformed_minimal_df(n_rows=8)
+                df = make_frozen_parquet_df(n_rows=8)
                 df[leaked_col] = leaked_val
                 with self.assertRaisesRegex(ValueError, leaked_col):
                     validate_and_extract(df)
 
-    def test_cancelled_flights_are_rejected_explicitly(self):
-        df = make_transformed_minimal_df(n_rows=8)
-        df["Cancelled"] = [0, 0, 1, 0, 0, 0, 0, 0]
+    def test_cancelled_or_diverted_flights_are_rejected_explicitly(self):
+        df_canc = make_frozen_parquet_df(n_rows=8)
+        df_canc["Cancelled"] = [0, 0, 1, 0, 0, 0, 0, 0]
         with self.assertRaisesRegex(ValueError, "cancelad"):
-            validate_and_extract(df)
+            validate_and_extract(df_canc)
 
-    def test_missing_or_null_target_raises_value_error(self):
-        df_no_target = make_transformed_minimal_df(n_rows=6).drop(columns=["ArrDelay"])
+        df_div = make_frozen_parquet_df(n_rows=8)
+        df_div["Diverted"] = [0, 1, 0, 0, 0, 0, 0, 0]
+        with self.assertRaisesRegex(ValueError, "desviad"):
+            validate_and_extract(df_div)
+
+    def test_missing_or_null_target_and_duplicate_keys_raise_value_error(self):
+        df_no_target = make_frozen_parquet_df(n_rows=6).drop(columns=["ArrDelay"])
         with self.assertRaisesRegex(ValueError, "ArrDelay"):
             validate_and_extract(df_no_target)
 
-        df_null_target = make_transformed_minimal_df(n_rows=6)
+        df_null_target = make_frozen_parquet_df(n_rows=6)
         df_null_target.loc[2, "ArrDelay"] = np.nan
         with self.assertRaisesRegex(ValueError, "nulos"):
             validate_and_extract(df_null_target)
 
-    def test_duplicate_flight_keys_raise_value_error(self):
-        df = make_transformed_minimal_df(n_rows=6)
-        df.loc[4, list(DEFAULT_SCHEMA.key_cols)] = df.loc[1, list(DEFAULT_SCHEMA.key_cols)].values
+        df_dup = make_frozen_parquet_df(n_rows=6)
+        df_dup.loc[4, list(DEFAULT_SCHEMA.key_cols)] = df_dup.loc[1, list(DEFAULT_SCHEMA.key_cols)].values
         with self.assertRaisesRegex(ValueError, "duplicad"):
-            validate_and_extract(df)
-
-    def test_explicit_allowed_features_whitelist_rejects_unlisted_column(self):
-        df = make_transformed_minimal_df(n_rows=6)
-        df["unexpected_col"] = 1.0
-        schema = RegressionSchema(allowed_features=("num__Distance", "num__CRSElapsedTime"))
-        with self.assertRaisesRegex(ValueError, "unexpected_col"):
-            validate_and_extract(df, schema=schema)
+            validate_and_extract(df_dup)
 
     def test_airtime_target_is_permitted_if_schema_switches_target(self):
         forbidden_arr = forbidden_post_cutoff_for("ArrDelay")
@@ -114,20 +123,48 @@ class SchemaAndIOTests(unittest.TestCase):
         self.assertNotIn("AirTime", forbidden_air)
         self.assertIn("ArrDelay", forbidden_air)
 
-    def test_load_all_splits_keeps_test_excluded_by_default_and_checks_schema_consistency(self):
-        train_df = make_transformed_minimal_df(n_rows=10, seed=1)
-        val_df = make_transformed_minimal_df(n_rows=6, seed=2)
-        test_df = make_transformed_minimal_df(n_rows=6, seed=3)
-        write_parquet(train_df, self.tmp_dir, "train.parquet")
-        write_parquet(val_df, self.tmp_dir, "val.parquet")
-        write_parquet(test_df, self.tmp_dir, "test.parquet")
+    def test_monthly_batches_loader_filters_dates_samples_stratified_and_excludes_test(self):
+        m1 = make_frozen_parquet_df(n_rows=20, seed=1, start_date="2024-02-01")
+        m2 = make_frozen_parquet_df(n_rows=20, seed=2, start_date="2024-03-01")
+        t1 = make_frozen_parquet_df(n_rows=14, seed=3, start_date="2025-02-01")
+        write_parquet(m1, self.tmp_dir, "train_2024-02.parquet")
+        write_parquet(m2, self.tmp_dir, "train_2024-03.parquet")
+        write_parquet(t1, self.tmp_dir, "test_2025-02.parquet")
 
-        dev_splits = load_all_splits(self.tmp_dir)
-        self.assertEqual(set(dev_splits.keys()), {"train", "val"})
-        self.assertEqual(list(dev_splits["train"].X.columns), list(dev_splits["val"].X.columns))
+        self.assertEqual(len(list_split_parquets(self.tmp_dir, "train")), 2)
+        self.assertEqual(len(list_split_parquets(self.tmp_dir, "train", start="2024-03")), 1)
 
-        all_splits = load_all_splits(self.tmp_dir, include_test=True)
-        self.assertEqual(set(all_splits.keys()), {"train", "val", "test"})
+        sampled = sample_month_stratified(m1, max_rows=10, seed=42)
+        self.assertEqual(len(sampled), 10)
+
+        dev_only = load_all_splits(self.tmp_dir, max_rows_per_month=8)
+        self.assertEqual(set(dev_only.keys()), {"train"})
+        self.assertEqual(len(dev_only["train"].X), 16)
+
+        with_test = load_all_splits(self.tmp_dir, include_test=True, max_rows_per_month=8)
+        self.assertEqual(set(with_test.keys()), {"train", "test"})
+        self.assertEqual(len(with_test["test"].X), 8)
+
+    @unittest.skipUnless(
+        (SPLITS_DIR / "train_2024-03.parquet").is_file(),
+        "Parquets congelados de P14 no montados localmente (`python -m src.data mount curated`).",
+    )
+    def test_real_mounted_curated_parquet_smoke_end_to_end_with_p13_preprocessor(self):
+        split = load_frozen_split(
+            SPLITS_DIR,
+            split="train",
+            start="2024-03",
+            end="2024-03",
+            max_rows_per_month=400,
+            seed=42,
+        )
+        self.assertEqual(len(split.X), 400)
+        self.assertEqual(tuple(split.X.columns), DEFAULT_ALLOWED_FEATURES)
+        model = build_regressor(Ridge(alpha=1.0), scale=True)
+        model.fit(split.X.iloc[:300], split.y.iloc[:300])
+        preds = model.predict(split.X.iloc[300:])
+        self.assertEqual(preds.shape, (100,))
+        self.assertTrue(np.isfinite(preds).all())
 
 
 if __name__ == "__main__":

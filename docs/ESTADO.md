@@ -88,12 +88,12 @@ Cada ID enlaza con su ficha en el plan.
 
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
-| [R1](PLAN.md#r1--baselines) | Baselines | Dylan | ○ | Sin empezar; contrato de Parquet transformado y bloques listos en `src/regression/` |
-| [R2](PLAN.md#r2--modelos) | Modelos | Dylan | ○ | Sin empezar; base lista para consumir `X` pretransformada |
-| [R3](PLAN.md#r3--métricas-y-cola-larga) | Métricas y cola larga | Dylan | ◐ | `src/evaluation.py` (regresión), `metrics.py` y envoltorio opcional `sign·log1p` sobre `y` (`pipeline.py`) listos y probados; falta ejecutar sobre splits congelados en `05_regression` |
-| [R4](PLAN.md#r4--residuos-y-capacidad) | Residuos y capacidad | Dylan | ○ | Gráficas base de residuos en `src/evaluation.py`; faltan cortes por grupo y curvas de capacidad |
+| [R1](PLAN.md#r1--baselines) | Baselines | Dylan | ○ | Sin empezar; contrato alineado con los 24 Parquets de `P14`, los cortes de `P12` y `recent_delay_median` en minutos (`P6`) disponible en `LoadedSplit.meta` |
+| [R2](PLAN.md#r2--modelos) | Modelos | Dylan | ○ | Sin empezar; `build_regressor` ya delega 100 % en `src.pipeline.build_preprocessor` (`scale=True` lineales, `scale=False` árboles) en `float32` |
+| [R3](PLAN.md#r3--métricas-y-cola-larga) | Métricas y cola larga | Dylan | ◐ | `src/evaluation.py` (regresión), `metrics.py` y envoltorio opcional `sign·log1p` sobre `y` (`pipeline.py`) listos y probados; falta ejecutar sobre `train_*.parquet` en `05_regression` |
+| [R4](PLAN.md#r4--residuos-y-capacidad) | Residuos y capacidad | Dylan | ○ | Gráficas base de residuos en `src/evaluation.py` y cortes (`Origin`, `faa_size_origin`/`_dest`, `CRSDep_utc`) listos en `LoadedSplit.meta`; faltan desgloses por grupo y curvas de capacidad |
 
-**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md)): Tareas 1 a 4 completadas (`schema.py`, `io.py`, `splits.py`, `metrics.py`, `pipeline.py` y sección de regresión de `src/evaluation.py`; 27 pruebas en `tests/regression/`). Exige `X` ya transformada (numérica y sin nulos) desde Preprocesamiento (`P13`/`P14`), bloquea fugas post-corte, separa metadatos auxiliares, aplica ventanas crecientes con `gap_days >= 1`, jerarquía `RMSE` (principal) + `MedAE` (secundaria) y envoltorio opcional `sign(y)·log1p(|y|)` únicamente sobre el objetivo.
+**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md)): Tareas 1 a 4 completadas y alineadas con Fase 1 (`D10`, `D13`, `D14`, `D15`, `D20`; 27 pruebas en `tests/regression/` en `1,3 s`, incluida prueba de humo sobre `train_2024-03.parquet` montado con `python -m src.data mount curated`). Valida las `109` variables de `FEATURES_ALLOWED` y la clave única de 6 columnas (`src.quality.KEY`), bloquea fugas post-corte, incorpora carga mensual con muestreo estratificado determinista (`load_frozen_split`) para caber en `8 GiB` de RAM manteniendo `test_*.parquet` excluido por defecto, sincroniza `OFFICIAL_BLOCKS` índice a índice con `src.preprocessing.cv_splits()`, delega el 100 % de la transformación de `X` en `src.pipeline.build_preprocessor` (`float32` + pasarela para `prob_*` en `I1`) y aplica jerarquía `RMSE` (principal) + `MedAE` (secundaria).
 
 ### Integración
 
@@ -137,5 +137,4 @@ Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por
 | P11, P13, R, I | No existen los notebooks 02, 03, 05, 06 ni 07. | No hay recorrido reproducible de preparación, modelado e integración. |
 | P13, §10.1 | Solo hay clima para los 20 hubs: el 58 % de los vuelos no tiene clima de destino (H5). | Se congela así para no frenar la fase 2; el `Pipeline` lo imputa con train y lo marca (D14). Ampliar la captura (`datos-v3`, con 50 destinos el 80 % tendría clima) queda como ajuste posterior, con una nueva congelación. |
 | C1 | Las funciones de clasificación y tablas de `src/evaluation.py` siguen vacías en `main`. | Las métricas de regresión ya están en `src/evaluation.py`; las de clasificación siguen solo en la rama de Alberto. |
-| C1, R3 | `src/evaluation.py` son plantillas vacías en `main`. | Las métricas de clasificación están solo en la rama de Alberto, y las de regresión no existen. |
 | C1–C3 | El notebook 04 no está ejecutado, usa SMOTE y `is_unbalance`. | SMOTE distorsiona las probabilidades que recibe el regresor, e `is_unbalance` no hace nada en multiclase. |

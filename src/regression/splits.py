@@ -1,17 +1,27 @@
 """
-Validación cruzada temporal por ventanas crecientes con separación (gap).
+Validación cruzada temporal por ventanas crecientes con separación (gap),
+alineada 1:1 con `src.preprocessing.temporal_folds()` y `cv_splits()` (P12 / D13).
 
-Implementa el esquema de PLAN.md (§6.2 y P12): cada bloque entrena únicamente
-con el pasado anterior al corte menos al menos `gap_days` días calendario
-completos de separación, evitando que ventanas recientes o vuelos nocturnos
-crucen entre entrenamiento y validación, y protegiendo la exclusión de `test`.
+Los cuatro cortes oficiales (`corte_1`..`corte_4`) entrenan desde `TRAIN_START`
+(`2024-02-01`) y validan los meses estacionales `2024-04`, `2024-07`, `2024-10`
+y `2025-01` dejando `SPLIT_GAP_DAYS = 1` día calendario completo de pausa antes
+de cada validación, mientras que `final_train_indices` respeta `FINAL_TRAIN_END`
+(`2025-01-30`) antes del año de `test` (`2025-02-01`..`2026-01-31`).
 """
 
 from dataclasses import dataclass
+from pathlib import Path
+import sys
 from typing import Iterator, Sequence
 
 import numpy as np
 import pandas as pd
+
+if str(Path(__file__).resolve().parents[2]) not in sys.path:
+    sys.path.append(str(Path(__file__).resolve().parents[2]))
+
+from config import FINAL_TRAIN_END, SPLIT_GAP_DAYS, TEST_START, TRAIN_START
+from src.preprocessing import temporal_folds
 
 
 def _normalize_day(ts: pd.Timestamp | str) -> pd.Timestamp:
@@ -38,47 +48,54 @@ class TemporalBlock:
     train_end: pd.Timestamp
     val_start: pd.Timestamp
     val_end: pd.Timestamp
+    train_start: pd.Timestamp | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "train_end", _normalize_day(self.train_end))
         object.__setattr__(self, "val_start", _normalize_day(self.val_start))
         object.__setattr__(self, "val_end", _normalize_day(self.val_end))
+        if self.train_start is not None:
+            object.__setattr__(self, "train_start", _normalize_day(self.train_start))
 
 
-# Cuatro bloques de PLAN.md (§6.2) sobre feb-2024..ago-2025 dejando 1 día calendario
-# completo de colchón antes de cada ventana de validación (>= 24 h reales incluso de 23:59 a 00:00).
-OFFICIAL_BLOCKS: tuple[TemporalBlock, ...] = (
-    TemporalBlock(
-        name="bloque_1",
-        train_end=pd.Timestamp("2024-11-29"),
-        val_start=pd.Timestamp("2024-12-01"),
-        val_end=pd.Timestamp("2025-01-31"),
-    ),
-    TemporalBlock(
-        name="bloque_2",
-        train_end=pd.Timestamp("2025-01-30"),
-        val_start=pd.Timestamp("2025-02-01"),
-        val_end=pd.Timestamp("2025-03-31"),
-    ),
-    TemporalBlock(
-        name="bloque_3",
-        train_end=pd.Timestamp("2025-03-30"),
-        val_start=pd.Timestamp("2025-04-01"),
-        val_end=pd.Timestamp("2025-05-31"),
-    ),
-    TemporalBlock(
-        name="bloque_4",
-        train_end=pd.Timestamp("2025-05-30"),
-        val_start=pd.Timestamp("2025-06-01"),
-        val_end=pd.Timestamp("2025-08-31"),
-    ),
-)
+def _build_official_blocks() -> tuple[TemporalBlock, ...]:
+    """Deriva los cuatro cortes oficiales directamente de `src.preprocessing.temporal_folds()`."""
+    folds = temporal_folds()
+    val_folds = folds.loc[folds["uso"] == "validacion"]
+    return tuple(
+        TemporalBlock(
+            name=str(row["corte"]),
+            train_end=pd.Timestamp(row["train_end"]),
+            val_start=pd.Timestamp(row["eval_start"]),
+            val_end=pd.Timestamp(row["eval_end"]),
+            train_start=pd.Timestamp(row["train_start"]),
+        )
+        for _, row in val_folds.iterrows()
+    )
+
+
+# Cuatro cortes estacionales oficiales de P12 (D13): abr-2024, jul-2024, oct-2024 y ene-2025.
+OFFICIAL_BLOCKS: tuple[TemporalBlock, ...] = _build_official_blocks()
+
+# Último día permitido al trabajar sobre los 12 lotes de desarrollo (`train_*.parquet`),
+# anterior a `TEST_START` (`2025-02-01`). Para ajustar el modelo final previo a test se
+# recorta hasta `FINAL_TRAIN_CUTOFF` (`2025-01-30`), dejando el 31-ene-2025 como día de pausa.
+DEV_MAX_DATE: pd.Timestamp = _normalize_day(TEST_START) - pd.Timedelta(days=1)
+FINAL_TRAIN_CUTOFF: pd.Timestamp = _normalize_day(FINAL_TRAIN_END)
+
+
+def final_train_indices(dates: pd.Series | Sequence) -> np.ndarray:
+    """Índices del entrenamiento final (`TRAIN_START`..`FINAL_TRAIN_END`, con pausa antes de test)."""
+    norm = _normalize_calendar_series(dates)
+    start = _normalize_day(TRAIN_START)
+    mask = (norm >= start) & (norm <= FINAL_TRAIN_CUTOFF)
+    return np.flatnonzero(mask.to_numpy())
 
 
 def build_expanding_blocks(
     dates: pd.Series | Sequence,
     n_blocks: int = 4,
-    gap_days: int = 1,
+    gap_days: int = SPLIT_GAP_DAYS,
     min_train_fraction: float = 0.4,
 ) -> tuple[TemporalBlock, ...]:
     """Construye `n_blocks` ventanas crecientes contiguas en validación con `gap_days` de colchón."""
@@ -117,10 +134,11 @@ def build_expanding_blocks(
         t_end = v_start - pd.Timedelta(days=gap_days + 1)
         blocks.append(
             TemporalBlock(
-                name=f"bloque_{idx + 1}",
+                name=f"corte_{idx + 1}",
                 train_end=t_end,
                 val_start=v_start,
                 val_end=v_end,
+                train_start=min_day,
             )
         )
     return tuple(blocks)
@@ -135,7 +153,7 @@ class ExpandingTemporalSplitter:
         blocks: Sequence[TemporalBlock] | None = None,
         *,
         n_blocks: int = 4,
-        gap_days: int = 1,
+        gap_days: int = SPLIT_GAP_DAYS,
         min_train_fraction: float = 0.4,
         max_allowed_date: pd.Timestamp | str | None = None,
     ) -> None:
@@ -170,6 +188,11 @@ class ExpandingTemporalSplitter:
             raise ValueError("La lista de bloques temporales no puede estar vacía.")
 
         for block in resolved_blocks:
+            if block.train_start is not None and block.train_end < block.train_start:
+                raise ValueError(
+                    f"El bloque '{block.name}' tiene train_end < train_start "
+                    f"({block.train_end.date()} < {block.train_start.date()})."
+                )
             if block.val_end < block.val_start:
                 raise ValueError(
                     f"El bloque '{block.name}' tiene val_end < val_start "
@@ -184,6 +207,16 @@ class ExpandingTemporalSplitter:
 
         self.blocks: tuple[TemporalBlock, ...] = resolved_blocks
 
+    @classmethod
+    def from_official(cls, dates: pd.Series | Sequence) -> "ExpandingTemporalSplitter":
+        """Instancia el divisor con los 4 cortes oficiales de P12 y bloqueo anti-test (`2025-01-31`)."""
+        return cls(
+            dates=dates,
+            blocks=OFFICIAL_BLOCKS,
+            gap_days=SPLIT_GAP_DAYS,
+            max_allowed_date=DEV_MAX_DATE,
+        )
+
     def get_n_splits(self, X=None, y=None, groups=None) -> int:
         return len(self.blocks)
 
@@ -197,7 +230,13 @@ class ExpandingTemporalSplitter:
 
         dates_arr = self._norm_dates.to_numpy()
         for block in self.blocks:
-            train_idx = np.flatnonzero(dates_arr <= block.train_end.to_datetime64())
+            if block.train_start is not None:
+                train_mask = (dates_arr >= block.train_start.to_datetime64()) & (
+                    dates_arr <= block.train_end.to_datetime64()
+                )
+            else:
+                train_mask = dates_arr <= block.train_end.to_datetime64()
+            train_idx = np.flatnonzero(train_mask)
             val_idx = np.flatnonzero(
                 (dates_arr >= block.val_start.to_datetime64())
                 & (dates_arr <= block.val_end.to_datetime64())
