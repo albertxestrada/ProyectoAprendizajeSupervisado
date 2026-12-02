@@ -5,7 +5,9 @@ una tabla con claves, etiquetas y las variables de X.
 Orden, el del PLAN §6.1:
   1. BTS del mes con todos los orígenes (hubs=None) y los bordes de los meses
      vecinos: la cola del anterior para P6 y los bordes de los dos para P7.
-  2. Horas UTC y T_corte (P4); los vuelos sin zona van a cuarentena y se cuentan.
+  2. Horas UTC y T_corte (P4); los vuelos sin zona, y los de duración programada
+     imposible (≤ 0 o > 19,5 h, A09), van a cuarentena y se cuentan. Así no
+     entran tampoco en la ventana de P6 ni en el conteo de P7.
   3. Etiquetas (P5), antes de quitar nada.
   4. Retrasos recientes (P6) y congestión programada (P7) sobre el dataset sin
      filtrar; después se quedan los vuelos que salen de hubs (D5).
@@ -32,8 +34,9 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import (CORE_HUBS, DATA_DIR, DEV_SPLIT, EDA_END, FLIGHT_KEY, PREDICTION_HORIZON_H,
-                    RECENT_DELAY_WINDOW_H, SPLITS_DIR, TEST_END, TEST_SPLIT, TEST_START, TRAIN_START)
+from config import (CORE_HUBS, DATA_DIR, DEV_SPLIT, EDA_END, FLIGHT_KEY, IMPOSSIBLE_DURATION_H,
+                    PREDICTION_HORIZON_H, RECENT_DELAY_WINDOW_H, SPLITS_DIR, TEST_END, TEST_SPLIT, TEST_START,
+                    TRAIN_START)
 from src.data.load import load_bts, select_features
 from src.feature_engineering import add_scheduled_congestion, apply_all_features, recent_delays
 from src.preprocessing import (build_classification_label, convert_crs_to_utc, join_forecast, join_metar,
@@ -48,7 +51,7 @@ BTS_COLUMNS = [
 ]
 # Clave de negocio primero; después lo que identifica el vuelo para leerlo y cruzarlo.
 KEY_COLUMNS = [*FLIGHT_KEY, "Origin", "Dest", "DestAirportID", "CRSDep_utc", "CRSArr_utc", "T_corte_utc"]
-LABEL_COLUMNS = ["binary_delay", "delay_label", "cause_label", "ArrDelay"]
+LABEL_COLUMNS = ["binary_delay", "delay_label", "cause_label", "cause_label_original", "ArrDelay"]
 # Una fila por vuelo retirado: clave, mes, conjunto (lo pone freeze), paso y motivo.
 QUARANTINE_COLUMNS = [*FLIGHT_KEY, "Origin", "Dest", "CRSDepTime", "paso", "motivo"]
 
@@ -68,20 +71,56 @@ BORDER = pd.Timedelta(hours=36)
 P6_LOOKBACK = pd.Timedelta(hours=PREDICTION_HORIZON_H + RECENT_DELAY_WINDOW_H + 24)
 
 
+def impossible_duration(timed: pd.DataFrame, max_hours: float = IMPOSSIBLE_DURATION_H) -> pd.Series:
+    """
+    Motivo de cuarentena por duración programada imposible (A09, H9), o NA si es válida.
+
+    - "duracion_no_positiva": CRSArr_utc <= CRSDep_utc, o CRSElapsedTime <= 0.
+    - "duracion_mayor_{max_hours}h": CRSArr_utc − CRSDep_utc > max_hours.
+    Son errores de horario de BTS. Un vuelo sin horas UTC no se evalúa aquí: ya
+    está en la cuarentena horaria.
+    """
+    duration_h = (timed["CRSArr_utc"] - timed["CRSDep_utc"]).dt.total_seconds() / 3600
+    elapsed = pd.to_numeric(timed["CRSElapsedTime"], errors="coerce") if "CRSElapsedTime" in timed else None
+    non_positive = duration_h.le(0)
+    if elapsed is not None:
+        non_positive |= elapsed.le(0)
+    too_long = duration_h.gt(max_hours)
+    reason = pd.Series(pd.NA, index=timed.index, dtype="object")
+    reason[too_long] = f"duracion_mayor_{max_hours:g}h"
+    reason[non_positive] = "duracion_no_positiva"
+    return reason
+
+
 def load_month(month: str, raiz: Path = DATA_DIR) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
     """
     BTS de un mes, todos los orígenes, con horas UTC (P4).
 
+    Salen a la cuarentena, con clave y motivo, los vuelos sin hora UTC válida
+    (paso «P4 hora UTC») y los de duración programada imposible («P4 duración»).
+
     Returns:
-        (vuelos con hora UTC, conteos, cuarentena horaria con clave y motivo).
+        (vuelos con hora UTC, conteos, cuarentena de P4 con clave y motivo).
     """
     raw = load_bts(start=month, end=month, hubs=None, columns=BTS_COLUMNS, raiz=raiz)
     timed = convert_crs_to_utc(raw, on_missing_timezone="quarantine")
-    quarantine = timed["time_quarantine"].fillna(False).astype(bool)
-    counts = {"bts_leidos": len(raw), "cuarentena_hora": int(quarantine.sum())}
-    quarantined = _quarantine_rows(timed.loc[quarantine], "P4 hora UTC",
-                                   timed.loc[quarantine, "time_quarantine_reason"])
-    return timed.loc[~quarantine].reset_index(drop=True), counts, quarantined
+    return _split_p4_quarantine(timed, len(raw))
+
+
+def _split_p4_quarantine(timed: pd.DataFrame, read: int) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
+    """Separa las dos cuarentenas de P4 de los vuelos válidos y las cuenta por separado."""
+    bad_time = timed["time_quarantine"].fillna(False).astype(bool)
+    duration_reason = impossible_duration(timed).where(~bad_time)
+    bad_duration = duration_reason.notna()
+    counts = {"bts_leidos": read, "cuarentena_hora": int(bad_time.sum()),
+              "cuarentena_duracion": int(bad_duration.sum())}
+    quarantined = pd.concat([
+        _quarantine_rows(timed.loc[bad_time], "P4 hora UTC", timed.loc[bad_time, "time_quarantine_reason"]),
+        _quarantine_rows(timed.loc[bad_duration], "P4 duración", duration_reason[bad_duration]),
+    ], ignore_index=True)
+    if counts["cuarentena_duracion"]:
+        log.info("P4: %d vuelos con duración programada imposible, a la cuarentena", counts["cuarentena_duracion"])
+    return timed.loc[~bad_time & ~bad_duration].reset_index(drop=True), counts, quarantined
 
 
 def _border(frame: pd.DataFrame | None, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame | None:

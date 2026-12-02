@@ -39,6 +39,7 @@ import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 import config
+from config import IMPOSSIBLE_DURATION_H
 from src.data.load import IEM_TRACE_VALUE, load_iem, load_open_meteo
 from src.data.manifest import read_manifest
 from src.dataset import QUARANTINE_COLUMNS, build_month, load_month
@@ -129,10 +130,13 @@ REMOVED = "excluidas"   # result de los pasos que quitan vuelos: cuadran con le�
 
 def _decision_rows(month: str, c: dict, decision: str) -> list[dict]:
     """Una fila por paso que quita o cambia vuelos en el mes."""
-    fuera_hubs = c["bts_leidos"] - c["cuarentena_hora"] - c["vuelos_hub"]
+    duracion = c.get("cuarentena_duracion", 0)
+    fuera_hubs = c["bts_leidos"] - c["cuarentena_hora"] - duracion - c["vuelos_hub"]
     rows = [
         ("cuarentena horaria", "sin zona horaria para pasar a UTC (P4)", c["cuarentena_hora"],
          f"{REMOVED}: a quarantine.parquet con clave y motivo"),
+        ("cuarentena de duración", f"duración programada ≤ 0 o > {IMPOSSIBLE_DURATION_H} h: error de horario de BTS "
+         "(P4, A09); tampoco entra en P6 ni P7", duracion, f"{REMOVED}: a quarantine.parquet con clave y motivo"),
         ("población", "el origen no es uno de los 20 hubs (D5, D17)", fuera_hubs,
          f"{REMOVED}; se usaron para P6 y P7"),
         ("cancelados", "sin llegada: fuera de clasificación y regresión (P5)", c["cancelados"],

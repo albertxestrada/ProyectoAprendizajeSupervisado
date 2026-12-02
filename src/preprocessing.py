@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import (
     AIRPORTS_REF_PATH,
+    CAUSE_MERGES,
     CEILING_COVERS,
     CEILING_UNLIMITED_FT,
     CLASSIFICATION_LABELS,
@@ -314,6 +315,10 @@ def build_classification_label(df: pd.DataFrame) -> pd.DataFrame:
     - El desempate usa el orden Carrier, Weather, NAS, Security, LateAircraft.
     - Si el retraso no tiene causa positiva, queda en cuarentena para la
       multiclase (la binaria sigue valiendo 1).
+    - Despues del desempate, CAUSE_MERGES fusiona las clases raras (D18):
+      Security pasa a Carrier. cause_label y delay_label llevan la clase del
+      modelo; cause_label_original, la causa dominante sin fusionar, para
+      auditarla. Ninguna de las tres entra en X.
 
     La auditoria (``attrs["label_audit"]``) comprueba que
     clases validas + desviados + sin ArrDelay + sin causa = vuelos operados.
@@ -326,7 +331,8 @@ def build_classification_label(df: pd.DataFrame) -> pd.DataFrame:
 
     Returns:
         DataFrame con 'binary_delay', 'is_delayed' (alias), 'cause_label',
-        'delay_label', 'label_quarantine' y 'quarantine_reason'.
+        'cause_label_original', 'delay_label', 'label_quarantine' y
+        'quarantine_reason'.
     """
     needed_cols = {"ArrDelay", "CarrierDelay",
                    "WeatherDelay", "NASDelay", "SecurityDelay", "LateAircraftDelay"}
@@ -344,13 +350,14 @@ def build_classification_label(df: pd.DataFrame) -> pd.DataFrame:
     ]
     caused = out[cause_columns].fillna(0).clip(lower=0)
     cause_max = caused.max(axis=1)
-    dominant = caused.idxmax(axis=1).map({
+    dominant_original = caused.idxmax(axis=1).map({
         "CarrierDelay": "Delay_Carrier",
         "WeatherDelay": "Delay_Weather",
         "NASDelay": "Delay_NAS",
         "SecurityDelay": "Delay_Security",
         "LateAircraftDelay": "Delay_LateAircraft"
     })
+    dominant = dominant_original.replace(CAUSE_MERGES)
     arr_delay = pd.to_numeric(out["ArrDelay"], errors="coerce")
     cancelled = (
         out["Cancelled"].fillna(0).astype(float).eq(1)
@@ -377,6 +384,7 @@ def build_classification_label(df: pd.DataFrame) -> pd.DataFrame:
     quarantined = no_arrival | missing_cause
 
     out["cause_label"] = dominant.where(delayed & ~missing_cause)
+    out["cause_label_original"] = dominant_original.where(delayed & ~missing_cause)
     out["delay_label"] = pd.Series(pd.NA, index=out.index, dtype="object")
     out.loc[ontime, "delay_label"] = "OnTime"
     valid_delayed = delayed & ~missing_cause
@@ -430,6 +438,11 @@ def build_classification_label(df: pd.DataFrame) -> pd.DataFrame:
         "valid_label_rows": int((~quarantined).sum()),
         "class_frequencies": {
             str(k): int(v) for k, v in class_counts.sort_index().items()
+        },
+        # D18: cuantos vuelos validos cambian de clase al fusionar.
+        "merged_rows": {
+            f"{src}->{dst}": int((out.loc[~quarantined, "cause_label_original"] == src).sum())
+            for src, dst in CAUSE_MERGES.items()
         },
         "operated_reconciled": True,
         "operated_cancellation_codes": cancellation_codes,

@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from config import DEV_SPLIT, FLIGHT_KEY
+from config import DEV_SPLIT, FLIGHT_KEY, IMPOSSIBLE_DURATION_H
 
 # Etiquetas que no pueden tener vacíos en splits/: lo que no tiene etiqueta va a la cuarentena (D22).
 LABELS_REQUIRED = ("ArrDelay", "binary_delay", "delay_label")
@@ -36,7 +36,6 @@ LABELS_REQUIRED = ("ArrDelay", "binary_delay", "delay_label")
 # fuera de los hubs (H5), la ventana de retrasos vacía (H7) y el viento de
 # dirección variable, VRB (H10). Todas tienen su indicador.
 EXPECTED_MISSING = ("_dest", "recent_delay_median", "recent_delay_rate", "drct_metar_origin")
-IMPOSSIBLE_DURATION_H = 19.5
 ELAPSED_TOLERANCE_MIN = 1          # CRSElapsedTime es entero en minutos
 METAR_AGE_SLA_MIN = 120            # Puntualidad: P99 de la antigüedad del METAR en origen
 DIMENSIONS = ("Completitud", "Unicidad", "Consistencia", "Validez", "Exactitud", "Puntualidad", "Cobertura",
@@ -130,8 +129,10 @@ def evaluate_batch(frame: pd.DataFrame, counts: dict, month: str, split: str, x_
              "meses que faltan", "WARNING", ", ".join(no_neighbor))
     _control(r, "W5", "Completitud", "Variables de X (fuera de los vacíos esperados) con más del 1 % vacío",
              len(unexpected), "==", 0, "variables", "WARNING", ", ".join(f"{c} {v:.1%}" for c, v in unexpected.items()))
-    _control(r, "W3", "Consistencia", f"Duración programada entre 0 y {IMPOSSIBLE_DURATION_H} h (H9)",
-             impossible, "==", 0, "vuelos", "WARNING")
+    # Guarda: P4 ya manda estas filas a la cuarentena (A09); si alguna llega aquí, algo se saltó ese paso.
+    _control(r, "W3", "Consistencia", f"Ningún vuelo congelado con duración programada ≤ 0 o > {IMPOSSIBLE_DURATION_H} h: "
+             "van a la cuarentena en P4 (H9, A09)", impossible, "==", 0, "vuelos", "WARNING",
+             f"{int(counts.get('cuarentena_duracion', 0))} en la cuarentena de duración")
     _control(r, "W8", "Exactitud", "Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
              round(agree, 6), ">=", 0.999, "proporción", "WARNING")
     _control(r, "W9", "Puntualidad", "P99 de la antigüedad del METAR de origen en T_corte (SLA)",
@@ -297,8 +298,9 @@ CRITICAL que falla: {ON_FAILURE['CRITICAL']}. WARNING que falla: {ON_FAILURE['WA
    incluidos, hay {int(counts.get('conflictos_clave_hubs', 0)):,} filas con la clave repetida (H20).
 3. **Consistencia** (C2, W3). En cada lote, operados + cancelados + desviados = vuelos de hubs. Fuera del problema:
    {int(counts['cancelados']):,} cancelados y {int(counts['desviados']):,} desviados.
-   {sum(b.metrics['duraciones_imposibles'] for b in batches):,} vuelos con duración programada ≤ 0 o mayor de
-   {IMPOSSIBLE_DURATION_H} h: errores de horario de BTS (H9).
+   {int(counts.get('cuarentena_duracion', 0)):,} vuelos (todos los orígenes) con duración programada ≤ 0 o mayor de
+   {IMPOSSIBLE_DURATION_H} h, errores de horario de BTS (H9), van a la cuarentena en P4 y no entran en P6 ni P7 (A09);
+   en lo congelado quedan {sum(b.metrics['duraciones_imposibles'] for b in batches):,}.
 4. **Validez** (C1, W6, W10). {int(counts.get('cuarentena_hora', 0)):,} vuelos sin zona horaria, en la cuarentena
    (P4). Visibilidad y
    techo se recortan a sus topes (D11): los recortes se cuentan en el registro de transformaciones.
