@@ -23,7 +23,7 @@ import requests
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from config import CORE_HUBS, DATA_END, DATA_START, OPEN_METEO_DAY1
 from src.data.manifest import ManifestRow, asset_name, describe_file, params_text
-from src.data.reference import airport_coords
+from src.data.reference import airport_coords, airport_icao
 from src.data.transfer import CHUNK_SIZE, Job
 
 # Coordenadas de los 20 hubs, leídas de data/reference/airports.csv (B3). Son
@@ -95,7 +95,12 @@ def bts_job(year: int, month: int, root: Path) -> Job:
 
 
 def open_meteo_job(iata: str, root: Path) -> Job:
-    lat, lon = HUB_COORDS[iata]
+    # Los hubs usan las coordenadas con las que se capturó datos-v2; otro aeropuerto, las de la tabla.
+    lat, lon = HUB_COORDS[iata] if iata in HUB_COORDS else airport_coords([iata])[iata]
+    # Open-Meteo incluye la fecha final, pero un vuelo que sale después de las 23:30 UTC
+    # del último día se cruza con la hora 00:00 del día siguiente, y su llegada aún
+    # más tarde. Sin este día, en datos-v2 quedaron 2.235 vuelos sin pronóstico (H9).
+    end = date.fromisoformat(DATA_END) + timedelta(days=1)
     return Job(
         url=OPEN_METEO_URL,
         dest=Path(root) / "raw" / "open_meteo" / f"open_meteo_{iata}_{period_tag()}.csv",
@@ -103,7 +108,7 @@ def open_meteo_job(iata: str, root: Path) -> Job:
             "latitude": lat,
             "longitude": lon,
             "start_date": DATA_START,
-            "end_date": DATA_END,
+            "end_date": end.isoformat(),
             "hourly": ",".join(OPEN_METEO_HOURLY),
             "timezone": "UTC",
             "format": "csv",
@@ -121,7 +126,8 @@ def iem_job(iata: str, root: Path) -> Job:
         url=IEM_URL,
         dest=Path(root) / "raw" / "iem" / f"iem_{iata}_{period_tag()}.csv",
         params={
-            "station": "K" + iata,
+            # ICAO de airports.csv: «K» + IATA falla en AK, HI, PR y territorios (B6).
+            "station": airport_icao([iata])[iata],
             "data": IEM_VARIABLES,
             "year1": start.year,
             "month1": start.month,
