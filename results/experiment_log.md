@@ -14,15 +14,18 @@
 | # | Fecha | Modelo | Hiperparametros | Corte | Prevalencia | AUC-PR | ROC-AUC | Log-loss | Brier | Notas |
 |---|---|---|---|---|---|---|---|---|---|---|
 | C01 | | DummyClassifier(prior) | — | 1 / 2 / 3 / 4 | | | | | | Referencia: AUC-PR = prevalencia |
-| C02 | | LogisticRegression | C=1, max_iter=300 | 1 / 2 / 3 / 4 | | | | | | Baseline (C1) |
-| C03 | | LightGBM | por defecto del cuaderno | 1 / 2 / 3 / 4 | | | | | | Candidato (C2) |
-| C04 | | LightGBM afinado | `results/tables/c3_search.csv` | 1 / 2 / 3 / 4 | | | | | | Búsqueda sobre los cuatro cortes (C3) |
+| C02 | | Regla `recent_delay_median >= 15` | umbral 15, probabilidades de train | 1 / 2 / 3 / 4 | | | | | | Baseline (C1) |
+| C03 | | LogisticRegression | C=1, max_iter=1000, `heavy_log1p=True` | 1 / 2 / 3 / 4 | | | | | | Baseline (C1) |
+| C04 | | DecisionTree | max_depth=8, min_samples_leaf=100 | 1 / 2 / 3 / 4 | | | | | | Candidato (C2) |
+| C05 | | RandomForest | 150 árboles, max_depth=14, max_samples=0,3 | 1 / 2 / 3 / 4 | | | | | | Candidato (C2) |
+| C06 | | LightGBM | por defecto del cuaderno | 1 / 2 / 3 / 4 | | | | | | Candidato (C2) |
+| C07 | | LightGBM afinado | `results/tables/c3_search.csv` | 1 / 2 / 3 / 4 | | | | | | Búsqueda sobre los cuatro cortes (C3) |
 
 Resumen entre cortes (media ± desviación) y causa:
 
 | Modelo | AUC-PR media ± desv | Log-loss media ± desv | AUC-PR macro por causa (corte 4) | Notas |
 |---|---|---|---|---|
-| C01–C04 | | | | `results/tables/c6_cause_metrics.csv`, `c5_operating_points.csv` |
+| C01–C07 | | | | `results/tables/c6_cause_metrics.csv`, `c5_operating_points.csv` |
 
 ## Regresion (AirTime en minutos)
 

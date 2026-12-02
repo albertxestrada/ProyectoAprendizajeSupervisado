@@ -378,7 +378,7 @@ Los vuelos cancelados y desviados quedan fuera de la población (se cuentan apar
 - **Validación:** cuatro cortes temporales que crecen desde feb-2024 (D13), media y desviación entre cortes. El test no se abre hasta la evaluación final.
 - **Sin remuestreo:** no se usan SMOTE ni `is_unbalance`; la clase rara se mide con AUC-PR y se calibra.
 - **Probabilidades para el regresor:** estrictamente fuera de pliegue y cronológicas, de abril de 2024 a enero de 2025 (`src/oof.py`, D21), en `data/processed/oof_probs.parquet`, unidas por `FLIGHT_KEY`.
-- **Modelos:** prior (referencia), regresión logística y LightGBM, con búsqueda de hiperparámetros sobre los cuatro cortes.
+- **Modelos:** prior y regla `recent_delay_median >= 15` (referencias), regresión logística, árbol, Random Forest y LightGBM, con búsqueda de hiperparámetros sobre los cuatro cortes y comparación de los dos mejores corte a corte. Diagnóstico de capacidad con una curva de aprendizaje.
 - **Estado:** el cuaderno 04 está probado con una muestra; los resultados completos se registran en [`results/experiment_log.md`](results/experiment_log.md) cuando se corra con todos los datos.
 
 ### Regresión: tiempo en el aire

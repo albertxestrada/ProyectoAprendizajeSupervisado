@@ -160,6 +160,36 @@ class CauseTests(unittest.TestCase):
         self.assertAlmostEqual(normalized.loc["Delay_NAS"].sum(), 1.0)
 
 
+class CausePrecisionRecallTests(unittest.TestCase):
+    def test_precision_and_recall_use_the_most_probable_class(self):
+        y = np.array(["OnTime"] * 6 + ["Delay_NAS"] * 2 + ["Delay_Weather"] * 2)
+        proba = np.zeros((10, 5))
+        proba[:6, 4] = 1.0
+        proba[6:8, 2] = 1.0
+        proba[8:, 2] = 0.6
+        proba[8:, 3] = 0.4
+        table = ev.cause_metrics(y, proba, CLASSES)
+        self.assertAlmostEqual(table.loc["Delay_NAS", "recall"], 1.0)
+        self.assertAlmostEqual(table.loc["Delay_NAS", "precision"], 0.5)      # 4 marcados como NAS, 2 de ellos lo son
+        self.assertAlmostEqual(table.loc["Delay_Weather", "recall"], 0.0)
+        self.assertTrue(np.isnan(table.loc["Delay_Carrier", "precision"]))   # nunca se predice y no hay soporte: NaN, fuera de la media
+        self.assertAlmostEqual(table.loc["media macro", "recall"], table.drop(index="media macro")["recall"].mean())
+
+
+class PairedDifferenceTests(unittest.TestCase):
+    def test_delta_per_cut_with_mean_and_wins(self):
+        a = {f"corte_{k}": {"auc_pr": v} for k, v in enumerate([0.50, 0.40, 0.45, 0.30], start=1)}
+        b = {f"corte_{k}": {"auc_pr": v} for k, v in enumerate([0.45, 0.42, 0.40, 0.25], start=1)}
+        table = ev.paired_cut_difference(a, b)
+        np.testing.assert_allclose(table.loc[[f"corte_{k}" for k in range(1, 5)], "delta"], [0.05, -0.02, 0.05, 0.05])
+        self.assertAlmostEqual(table.loc["media", "delta"], 0.0325)
+        self.assertEqual(table.loc["cortes_gana_A", "delta"], 3)
+
+    def test_rejects_different_cuts(self):
+        with self.assertRaises(ValueError):
+            ev.paired_cut_difference({"corte_1": {"auc_pr": 1.0}}, {"corte_2": {"auc_pr": 1.0}})
+
+
 class FigureTests(unittest.TestCase):
     """Las figuras se devuelven (sin plt.show) y se guardan si hay ruta."""
 
