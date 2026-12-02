@@ -275,6 +275,17 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Por qué no la opción 1** (solo los cuatro meses de validación): el regresor del corte 2 aprendería con un solo mes (abril), y el del corte 4 con tres. Con la opción 2 aprende con 3, 6 y 9 meses, más parecido al modelo final.
 - **Coste si es un error:** 10 entrenamientos del clasificador en lugar de 4. Además, el plan habla de cuatro cortes en I1 y aquí son tres; hay que decirlo así en la memoria, porque el corte 1 no se puede salvar sin usar el futuro.
 
+### D22 · Cuarentena aparte y clave de negocio con `OriginAirportID`
+
+**2026-12-02 · decide Camilo, en [A01](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a01--filas-en-cuarentena-dentro-de-los-parquet-congelados-y-ausencia-de-artefacto-de-cuarentena) y [A04](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a04--clave-de-negocio-incumplida-originairportid-ausente-y-control-de-unicidad-c3-permisivo) de la auditoría de Emilio; P5 y P14**
+
+- **Cuarentena (A01):** los vuelos operados con `label_quarantine` (retrasados sin minutos de causa, u operados sin `ArrDelay`) ya no van a `splits/`. Van a `data/processed/quarantine.parquet`, junto con los que no tienen zona horaria (P4). Cada fila lleva `FLIGHT_KEY`, origen, destino, hora programada, mes, conjunto, paso (`P4 hora UTC` o `P5 etiqueta`) y motivo. La tabla se escribe siempre, aunque esté vacía, y se publica en la capa `curated` con su SHA-256.
+- **Etiquetas sin vacíos:** la regla CRITICAL **C7** exige 0 vacíos en `ArrDelay`, `binary_delay` y `delay_label` en cada lote congelado. La columna `label_quarantine` deja de estar en los Parquet: lo que queda ya es limpio, y `load_fold()` se puede pasar a `fit()` sin filtrar.
+- **W7:** cuenta los vuelos en cuarentena de etiqueta en número absoluto («7 de 279.987»), en lugar de una proporción redondeada que daba 0,0. Se aplica también al test, porque cuenta filas sin etiqueta válida, no cuántas se retrasan. La prevalencia (W6) sigue siendo solo de desarrollo. `decision_log.csv` tiene una fila «cuarentena de etiqueta» por mes.
+- **Clave (A04):** `FLIGHT_KEY = (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID)` en `config.py`, la del PLAN §9 y del contrato. `OriginAirportID` y `DestAirportID` se cargan, viajan en los Parquet y en la cuarentena, y están en `BTS_PRE_CUTOFF_COLUMNS` (que tampoco tenía `Flight_Number_Reporting_Airline`). C7 de clasificación une `oof_probs.parquet` por esta clave.
+- **Unicidad en dos niveles** (Playbook §3.3): **C3** exige 0 filas duplicadas exactas; **C6**, 0 conflictos de clave (filas que comparten `FLIGHT_KEY`). La clave anterior de C3 añadía `Dest` y `CRSDep_utc`, y con eso no veía un mismo vuelo con dos destinos. El informe cuenta además los conflictos entre todos los vuelos de hubs, cancelados incluidos (H20).
+- **Coste si es un error:** si BTS repitiera la clave de forma legítima, por ejemplo un mismo número de vuelo saliendo dos veces el mismo día del mismo aeropuerto, C6 dejaría fuera el mes entero. Hoy no pasa en lo congelado (H20). Si pasara, se decide el criterio y se cambia la clave en el PLAN y en el contrato, no solo en el código.
+
 ---
 
 ## Hallazgos
@@ -462,3 +473,12 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Decisión:** `prepare_metar()` se queda con el reporte con más campos informados de cada (estación, minuto); con empate, el primero del CSV. El número de reportes quitados queda en `attrs["metar_duplicates_dropped"]`, y `python -m src.freeze` lo escribirá en `decision_log.csv` (fila `todos · METAR duplicados`).
 - **Efecto sobre los vuelos de hubs:** 14 vuelos más con tormenta en origen (49.696), 15 más con techo por debajo de 1.000 ft y 29 más con visibilidad por debajo de 3 millas. Los porcentajes de H10 no cambian al primer decimal.
 - **Pendiente:** los Parquet de `datos-v2` se congelaron antes del arreglo. Se corrige en la próxima congelación, junto con A01, A04 y A07.
+
+### H20 · La clave de negocio se repite una vez en 24 meses, y en un vuelo cancelado
+
+**2026-12-02 · Camilo, al revisar [A04](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a04--clave-de-negocio-incumplida-originairportid-ausente-y-control-de-unicidad-c3-permisivo); los 7.098.968 vuelos que salen de hubs, feb-2024 a ene-2026**
+
+- **Conflictos de `FLIGHT_KEY`:** una sola clave repetida, dos filas. Es F9 3237 del 4-ene-2026 desde JFK (`OriginAirportID` 12478): una fila va a CVG y otra a LAS, las dos a las 06:59 y las dos **canceladas**. Por eso no llega a los Parquet, y C6 da 0 en todos los lotes.
+- **`Origin` frente a `OriginAirportID`:** cada uno de los 20 hubs tiene un único `OriginAirportID` en el periodo. Para esta población, cambiar la clave no cambia qué filas se consideran el mismo vuelo; lo que cambia es que ahora la clave es la del contrato y se puede comprobar.
+- **Cuarentena de etiqueta:** 11 vuelos de hubs operados quedan fuera de `splits/`: 1 en desarrollo (jul-2024) y 10 en test (2 en sep-2025, 1 en oct-2025 y 7 en nov-2025). 10 son retrasos sin minutos de causa, y 1 no tiene `ArrDelay`.
+- **Congelación con D22:** sobre `65bd8cb`, sin cambios pendientes. Quedan 6.980.084 vuelos congelados (6.980.095 de H18 menos los 11), sin vacíos en las etiquetas y con las mismas decisiones por lote: 19 ACEPTAR y 5 NOTIFICAR. Se republicó la capa `curated` de `datos-v2`: 24 Parquet y `quarantine.parquet`, 25 assets que `mount curated` verificó.

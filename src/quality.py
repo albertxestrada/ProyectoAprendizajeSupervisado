@@ -21,9 +21,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from config import DEV_SPLIT
+from config import DEV_SPLIT, FLIGHT_KEY
 
-KEY =["FlightDate", "Reporting_Airline", "Flight_Number_Reporting_Airline", "Origin", "Dest", "CRSDep_utc"]
+# Etiquetas que no pueden tener vacíos en splits/: lo que no tiene etiqueta va a la cuarentena (D22).
+LABELS_REQUIRED = ("ArrDelay", "binary_delay", "delay_label")
 # Variables cuyo vacío es esperable y no es un problema de calidad: el destino
 # fuera de los hubs (H5), la ventana de retrasos vacía (H7) y el viento de
 # dirección variable, VRB (H10). Todas tienen su indicador.
@@ -54,7 +55,10 @@ def evaluate_batch(frame: pd.DataFrame, counts: dict, month: str, split: str, x_
     """Aplica las reglas a un mes ya construido (src.dataset.build_month)."""
     b = Batch(month, split, counts)
     n = max(len(frame), 1)
-    dup = int(frame.duplicated(KEY).sum())
+    exact = int(frame.duplicated().sum())
+    conflicts = int(frame.duplicated(FLIGHT_KEY, keep=False).sum())
+    label_gaps = {c: int(frame[c].isna().sum()) for c in LABELS_REQUIRED}
+    n_gaps = sum(label_gaps.values())
     duration_h = (frame["CRSArr_utc"] - frame["CRSDep_utc"]).dt.total_seconds() / 3600
     impossible = int((duration_h > IMPOSSIBLE_DURATION_H).sum())
     cov_fc = counts["con_pronostico_origen"] / n
@@ -67,7 +71,10 @@ def evaluate_batch(frame: pd.DataFrame, counts: dict, month: str, split: str, x_
     r = b.rules
     _rule(r, "C1", "CRITICAL", "Todo vuelo tiene zona horaria (P4)", counts["cuarentena_hora"], counts["cuarentena_hora"] == 0)
     _rule(r, "C2", "CRITICAL", "Operados + cancelados + desviados = vuelos de hubs (P5)", balance, balance)
-    _rule(r, "C3", "CRITICAL", "Sin vuelos duplicados por clave", dup, dup == 0)
+    _rule(r, "C3", "CRITICAL", "Sin filas duplicadas exactas", exact, exact == 0)
+    _rule(r, "C6", "CRITICAL", "Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22)", conflicts, conflicts == 0)
+    _rule(r, "C7", "CRITICAL", "Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",
+          ", ".join(f"{c} {v}" for c, v in label_gaps.items() if v) or "ninguno", n_gaps == 0)
     _rule(r, "C4", "CRITICAL", "Pronóstico en origen para ≥ 95 % de los vuelos (P8)", round(cov_fc, 4), cov_fc >= 0.95)
     _rule(r, "C5", "CRITICAL", "METAR en origen para ≥ 95 % de los vuelos (P9)", round(cov_metar, 4), cov_metar >= 0.95)
     _rule(r, "W1", "WARNING", "Pronóstico en origen para ≥ 99,5 %", round(cov_fc, 4), cov_fc >= 0.995)
@@ -79,16 +86,19 @@ def evaluate_batch(frame: pd.DataFrame, counts: dict, month: str, split: str, x_
     _rule(r, "W5", "WARNING", "Ninguna variable de X fuera del destino con más del 1 % vacío",
           ", ".join(f"{c} {v:.1%}" for c, v in unexpected.items()) or "ninguna", unexpected.empty)
 
+    # W7 cuenta filas sin etiqueta válida, no mira cuántos se retrasan: vale también en test.
+    quarantined = counts["cuarentena_etiqueta"]
+    _rule(r, "W7", "WARNING", "Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)",
+          f"{quarantined} de {counts['operados']:,}", quarantined <= 0.001 * counts["operados"])
+
     prevalence = None
     if split == DEV_SPLIT:
         operated = frame["binary_delay"].notna()
         prevalence = float(frame.loc[operated, "binary_delay"].astype(float).mean())
-        no_cause = counts["sin_etiqueta_multiclase"] / max(counts["operados"], 1)
         _rule(r, "W6", "WARNING", "Prevalencia de retraso entre 10 % y 40 % (H12)", round(prevalence, 4), 0.10 <= prevalence <= 0.40)
-        _rule(r, "W7", "WARNING", "Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)", round(no_cause, 5), no_cause <= 0.001)
 
     b.metrics = {
-        "filas": len(frame), "duplicados": dup, "duraciones_imposibles": impossible,
+        "filas": len(frame), "duplicados": exact, "conflictos_clave": conflicts, "duraciones_imposibles": impossible,
         "cobertura_pronostico_origen": cov_fc, "cobertura_metar_origen": cov_metar,
         "cobertura_pronostico_destino": float(frame["temperature_2m_previous_day1_dest"].notna().mean()),
         "edad_metar_origen_p99": float(frame["metar_age_min_origin"].quantile(0.99)),
@@ -137,7 +147,7 @@ Reglas y decisión por lote en `{run['scorecard']}`; manifiesto de ejecución en
 
 ## Decisión por lote
 
-| Mes | Conjunto | Vuelos operados | Decisión | Reglas que fallan |
+| Mes | Conjunto | Vuelos congelados | Decisión | Reglas que fallan |
 |---|---|---|---|---|
 {lote}
 
@@ -153,9 +163,13 @@ Un lote en CUARENTENA no se congela. NOTIFICAR se congela y queda aquí avisado.
    ({100 * other.iloc[0]:.2f} %); las de destino llegan al {100 * vacios[dest_cols].max():.1f} %, porque solo hay clima
    para los 20 hubs (H5). Los vacíos se imputan dentro del `Pipeline` con train y se marcan (D14).
 2. **Validez.** Las horas pasan a UTC con la zona de cada aeropuerto (P4); visibilidad y techo se recortan a
-   sus topes (D11). {int(counts.get('cuarentena_hora', 0)):,} vuelos sin zona horaria.
-3. **Unicidad.** {sum(b.metrics['duplicados'] for b in batches):,} vuelos duplicados por clave
-   ({', '.join(KEY)}).
+   sus topes (D11). En cuarentena, fuera de `splits/` y con su clave y motivo en `{run.get('cuarentena', 'la tabla de cuarentena')}`:
+   {int(counts.get('cuarentena_hora', 0)):,} vuelos sin zona horaria (P4) y {int(counts.get('cuarentena_etiqueta', 0)):,}
+   operados sin etiqueta válida, por retraso sin minutos de causa o sin `ArrDelay` (P5, D22).
+3. **Unicidad.** En dos niveles (D22): {sum(b.metrics['duplicados'] for b in batches):,} filas duplicadas exactas y
+   {sum(b.metrics['conflictos_clave'] for b in batches):,} conflictos de clave en lo congelado, con la clave de negocio
+   ({', '.join(FLIGHT_KEY)}). Entre todos los vuelos de hubs, cancelados incluidos, hay
+   {int(counts.get('conflictos_clave_hubs', 0)):,} filas con la clave repetida (H20).
 4. **Consistencia.** En cada lote, operados + cancelados + desviados = vuelos de hubs (regla C2).
    Fuera del problema: {int(counts['cancelados']):,} cancelados y {int(counts['desviados']):,} desviados.
 5. **Exactitud.** {sum(b.metrics['duraciones_imposibles'] for b in batches):,} vuelos con más de

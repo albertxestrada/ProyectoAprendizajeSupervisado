@@ -3,7 +3,8 @@ Congelación de los datos preparados (P14, D15).
 
 Uso, desde la raíz:
     python -m src.freeze                                   # los 24 meses, a data/processed/splits/
-    python -m src.freeze --start 2024-03 --end 2024-03 --dest <carpeta> --informes <carpeta>   # prueba
+    python -m src.freeze --start 2024-03 --end 2024-03 --dest <carpeta> --informes <carpeta> \
+        --cuarentena <carpeta>/quarantine.parquet                       # prueba, sin tocar lo congelado
 
 Mes a mes: construye la tabla con src.dataset (P4–P10, con los meses vecinos),
 la evalúa con src.quality, y si el lote no está en CUARENTENA la escribe en
@@ -12,6 +13,7 @@ la evalúa con src.quality, y si el lote no está en CUARENTENA la escribe en
 desarrollo; los de TEST_START a TEST_END, test. Se leen con src.dataset.load_frozen()
 y load_fold().
 Escribe además:
+    data/processed/quarantine.parquet  vuelos retirados (sin hora UTC, sin etiqueta válida), con clave y motivo (D22)
     results/quality_report.md      decisión por lote y las ocho dimensiones
     results/tables/p14_scorecard.csv
     results/decision_log.csv       cuántas filas quita cada paso y por qué
@@ -38,7 +40,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 import config
 from src.data.load import load_iem, load_open_meteo
 from src.data.manifest import read_manifest
-from src.dataset import build_month, load_month
+from src.dataset import QUARANTINE_COLUMNS, build_month, load_month
 from src.preprocessing import prepare_metar, reconstruct_rain
 from src.quality import evaluate_batch, scorecard, utc_now, write_report
 
@@ -127,15 +129,19 @@ def _decision_rows(month: str, c: dict, decision: str) -> list[dict]:
         ("población", fuera_hubs, "el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7"),
         ("cancelados", c["cancelados"], "sin llegada: fuera de clasificación y regresión (P5)"),
         ("desviados", c["desviados"], "no llegan a su destino (P5)"),
+        ("cuarentena de etiqueta", c["cuarentena_etiqueta"],
+         "operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"),
     ]
     if decision == "CUARENTENA":
-        rows.append(("lote", c["operados"], "el lote falla una regla CRITICAL y no se congela (P14)"))
+        rows.append(("lote", c["operados"] - c["cuarentena_etiqueta"],
+                     "el lote falla una regla CRITICAL y no se congela (P14)"))
     return [{"mes": month, "paso": p, "filas_quitadas": int(n), "motivo": m} for p, n, m in rows]
 
 
 def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path = config.DATA_DIR,
-        dest: Path = config.SPLITS_DIR, informes: Path = config.RESULTS_DIR) -> dict:
-    dest, informes = Path(dest), Path(informes)
+        dest: Path = config.SPLITS_DIR, informes: Path = config.RESULTS_DIR,
+        cuarentena: Path = config.QUARANTINE_PATH) -> dict:
+    dest, informes, cuarentena = Path(dest), Path(informes), Path(cuarentena)
     dest.mkdir(parents=True, exist_ok=True)
     (informes / "tables").mkdir(parents=True, exist_ok=True)
     started = utc_now()
@@ -149,7 +155,7 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
     available = months_between(config.DATA_START, config.DATA_END)
     wanted = [m for m in months_between(start, end) if split_of(m)]
 
-    loaded: dict[str, tuple[pd.DataFrame, dict]] = {}
+    loaded: dict[str, tuple[pd.DataFrame, dict, pd.DataFrame]] = {}
 
     def get(month):
         if month not in available:
@@ -158,19 +164,21 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
             loaded[month] = load_month(month, raiz)
         return loaded[month]
 
-    batches, outputs, decisions = [], [], []
+    batches, outputs, decisions, quarantine = [], [], [], []
     for month in wanted:
         log.info("P14 %s", month)
-        current, load_counts = get(month)
+        current, load_counts, time_quarantine = get(month)
         prev_month = str(pd.Period(month, freq="M") - 1)
         next_month = str(pd.Period(month, freq="M") + 1)
         previous, following = get(prev_month), get(next_month)
-        frame, counts = build_month(current, previous and previous[0], following and following[0], forecast, metar)
+        frame, counts, label_quarantine = build_month(current, previous and previous[0], following and following[0],
+                                                      forecast, metar)
         counts = {**load_counts, **counts}
         x_cols = [c for c in config.FEATURE_AVAILABILITY]
         batch = evaluate_batch(frame, counts, month, split_of(month), x_cols)
         batches.append(batch)
         decisions += _decision_rows(month, counts, batch.decision)
+        quarantine += [q.assign(mes=month, conjunto=batch.split) for q in (time_quarantine, label_quarantine) if len(q)]
         if batch.decision != "CUARENTENA":
             path = dest / f"{batch.split}_{month}.parquet"
             _compact(frame).to_parquet(path, index=False)
@@ -178,6 +186,14 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
                             "columnas": frame.shape[1], "decision": batch.decision, "sha256": sha256(path)})
         for old in [m for m in loaded if m < prev_month]:
             del loaded[old]
+
+    # La cuarentena se escribe siempre, aunque esté vacía: su ausencia no debe confundirse con «nada retirado».
+    cuarentena.parent.mkdir(parents=True, exist_ok=True)
+    q_cols = ["mes", "conjunto", *QUARANTINE_COLUMNS]
+    q = pd.concat(quarantine, ignore_index=True)[q_cols] if quarantine else pd.DataFrame(columns=q_cols)
+    q.to_parquet(cuarentena, index=False)
+    outputs.append({"archivo": _rel(cuarentena), "mes": "todos", "conjunto": "cuarentena", "filas": len(q),
+                    "columnas": q.shape[1], "decision": "—", "sha256": sha256(cuarentena)})
 
     card_path = informes / "tables" / "p14_scorecard.csv"
     scorecard(batches).to_csv(card_path, index=False)
@@ -209,6 +225,7 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
         "entorno": {"python": platform.python_version(), "pandas": pd.__version__, "numpy": np.__version__,
                     "scikit-learn": sklearn.__version__},
         "salidas": outputs,
+        "cuarentena": _rel(cuarentena),
         "scorecard": _rel(card_path),
         "decision_log": _rel(log_path),
         "manifest": _rel(informes / "run_manifest.json"),
@@ -226,8 +243,9 @@ def main(argv=None) -> int:
     parser.add_argument("--raiz", type=Path, default=config.DATA_DIR)
     parser.add_argument("--dest", type=Path, default=config.SPLITS_DIR)
     parser.add_argument("--informes", type=Path, default=config.RESULTS_DIR)
+    parser.add_argument("--cuarentena", type=Path, default=config.QUARANTINE_PATH)
     args = parser.parse_args(argv)
-    result = run(args.start, args.end, args.raiz, args.dest, args.informes)
+    result = run(args.start, args.end, args.raiz, args.dest, args.informes, args.cuarentena)
     for b in result["lotes"]:
         print(f"{b.month} {b.split:5s} {b.metrics['filas']:>9,} {b.decision}")
     return 1 if any(b.decision == "CUARENTENA" for b in result["lotes"]) else 0

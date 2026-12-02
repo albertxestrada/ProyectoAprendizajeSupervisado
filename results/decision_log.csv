@@ -1,97 +1,122 @@
 mes,paso,filas_quitadas,motivo
+todos,METAR duplicados,36,"reportes METAR, no vuelos: misma estación y minuto en IEM; se conserva el más completo (A06, H19)"
 2024-02,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-02,población,257446,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-02,cancelados,1291,sin llegada: fuera de clasificación y regresión (P5)
 2024-02,desviados,539,no llegan a su destino (P5)
+2024-02,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-03,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-03,población,294571,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-03,cancelados,2684,sin llegada: fuera de clasificación y regresión (P5)
 2024-03,desviados,657,no llegan a su destino (P5)
+2024-03,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-04,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-04,población,288284,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-04,cancelados,1968,sin llegada: fuera de clasificación y regresión (P5)
 2024-04,desviados,652,no llegan a su destino (P5)
+2024-04,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-05,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-05,población,300476,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-05,cancelados,4379,sin llegada: fuera de clasificación y regresión (P5)
 2024-05,desviados,1136,no llegan a su destino (P5)
+2024-05,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-06,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-06,población,305553,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-06,cancelados,4234,sin llegada: fuera de clasificación y regresión (P5)
 2024-06,desviados,1076,no llegan a su destino (P5)
+2024-06,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-07,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-07,población,317646,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-07,cancelados,9983,sin llegada: fuera de clasificación y regresión (P5)
 2024-07,desviados,1236,no llegan a su destino (P5)
+2024-07,cuarentena de etiqueta,1,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-08,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-08,población,306409,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-08,cancelados,6216,sin llegada: fuera de clasificación y regresión (P5)
 2024-08,desviados,1086,no llegan a su destino (P5)
+2024-08,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-09,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-09,población,287144,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-09,cancelados,1456,sin llegada: fuera de clasificación y regresión (P5)
 2024-09,desviados,462,no llegan a su destino (P5)
+2024-09,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-10,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-10,población,303794,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-10,cancelados,2675,sin llegada: fuera de clasificación y regresión (P5)
 2024-10,desviados,394,no llegan a su destino (P5)
+2024-10,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-11,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-11,población,284211,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-11,cancelados,1326,sin llegada: fuera de clasificación y regresión (P5)
 2024-11,desviados,462,no llegan a su destino (P5)
+2024-11,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2024-12,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2024-12,población,291944,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2024-12,cancelados,1908,sin llegada: fuera de clasificación y regresión (P5)
 2024-12,desviados,839,no llegan a su destino (P5)
+2024-12,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-01,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-01,población,264748,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-01,cancelados,7102,sin llegada: fuera de clasificación y regresión (P5)
 2025-01,desviados,694,no llegan a su destino (P5)
+2025-01,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-02,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-02,población,248737,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-02,cancelados,2987,sin llegada: fuera de clasificación y regresión (P5)
 2025-02,desviados,584,no llegan a su destino (P5)
+2025-02,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-03,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-03,población,297917,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-03,cancelados,3106,sin llegada: fuera de clasificación y regresión (P5)
 2025-03,desviados,884,no llegan a su destino (P5)
+2025-03,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-04,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-04,población,289489,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-04,cancelados,2476,sin llegada: fuera de clasificación y regresión (P5)
 2025-04,desviados,661,no llegan a su destino (P5)
+2025-04,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-05,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-05,población,300257,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-05,cancelados,3096,sin llegada: fuera de clasificación y regresión (P5)
 2025-05,desviados,857,no llegan a su destino (P5)
+2025-05,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-06,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-06,población,306348,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-06,cancelados,4574,sin llegada: fuera de clasificación y regresión (P5)
 2025-06,desviados,1207,no llegan a su destino (P5)
+2025-06,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-07,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-07,población,316043,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-07,cancelados,7295,sin llegada: fuera de clasificación y regresión (P5)
 2025-07,desviados,1582,no llegan a su destino (P5)
+2025-07,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-08,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-08,población,299526,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-08,cancelados,3316,sin llegada: fuera de clasificación y regresión (P5)
 2025-08,desviados,966,no llegan a su destino (P5)
+2025-08,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-09,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-09,población,278645,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-09,cancelados,1547,sin llegada: fuera de clasificación y regresión (P5)
 2025-09,desviados,631,no llegan a su destino (P5)
+2025-09,cuarentena de etiqueta,2,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-10,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-10,población,300396,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-10,cancelados,1548,sin llegada: fuera de clasificación y regresión (P5)
 2025-10,desviados,549,no llegan a su destino (P5)
+2025-10,cuarentena de etiqueta,1,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-11,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-11,población,282599,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-11,cancelados,7359,sin llegada: fuera de clasificación y regresión (P5)
 2025-11,desviados,605,no llegan a su destino (P5)
+2025-11,cuarentena de etiqueta,7,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2025-12,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2025-12,población,288440,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2025-12,cancelados,4352,sin llegada: fuera de clasificación y regresión (P5)
 2025-12,desviados,776,no llegan a su destino (P5)
+2025-12,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"
 2026-01,cuarentena horaria,0,sin zona horaria para la hora UTC (P4)
 2026-01,población,267821,el origen no es uno de los 20 hubs (D5); se usaron para P6 y P7
 2026-01,cancelados,12857,sin llegada: fuera de clasificación y regresión (P5)
 2026-01,desviados,603,no llegan a su destino (P5)
+2026-01,cuarentena de etiqueta,0,"operados sin etiqueta válida (retraso sin causa o sin ArrDelay): a quarantine.parquet (P5, D22)"

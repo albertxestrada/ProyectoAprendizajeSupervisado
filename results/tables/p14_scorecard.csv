@@ -1,7 +1,9 @@
 mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-02,desarrollo,NOTIFICAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-02,desarrollo,NOTIFICAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-02,desarrollo,NOTIFICAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-02,desarrollo,NOTIFICAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-02,desarrollo,NOTIFICAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-02,desarrollo,NOTIFICAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-02,desarrollo,NOTIFICAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-02,desarrollo,NOTIFICAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-02,desarrollo,NOTIFICAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -9,11 +11,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-02,desarrollo,NOTIFICAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-02,desarrollo,NOTIFICAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,anterior,False
 2024-02,desarrollo,NOTIFICAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-02,desarrollo,NOTIFICAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 259,945",True
 2024-02,desarrollo,NOTIFICAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1733,True
-2024-02,desarrollo,NOTIFICAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-03,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-03,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-03,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-03,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-03,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-03,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-03,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-03,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-03,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -21,11 +25,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-03,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-03,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-03,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-03,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 293,855",True
 2024-03,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2303,True
-2024-03,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-04,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-04,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-04,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-04,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-04,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-04,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-04,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-04,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-04,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -33,11 +39,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-04,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-04,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-04,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-04,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 291,281",True
 2024-04,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2092,True
-2024-04,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-05,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-05,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-05,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-05,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-05,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-05,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-05,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-05,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-05,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -45,11 +53,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-05,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-05,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-05,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-05,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 303,752",True
 2024-05,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2877,True
-2024-05,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-06,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-06,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-06,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-06,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-06,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-06,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-06,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-06,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-06,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -57,11 +67,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-06,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-06,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-06,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-06,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 300,269",True
 2024-06,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2769,True
-2024-06,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-07,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-07,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-07,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-07,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-07,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-07,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-07,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-07,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-07,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -69,11 +81,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-07,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-07,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-07,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-07,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","1 de 305,748",True
 2024-07,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.3239,True
-2024-07,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-08,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-08,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-08,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-08,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-08,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-08,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-08,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-08,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-08,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -81,11 +95,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-08,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-08,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-08,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-08,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 305,314",True
 2024-08,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2627,True
-2024-08,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-09,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-09,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-09,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-09,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-09,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-09,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-09,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-09,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-09,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -93,11 +109,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-09,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-09,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-09,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-09,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 293,560",True
 2024-09,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1688,True
-2024-09,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-10,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-10,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-10,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-10,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-10,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-10,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-10,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-10,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-10,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -105,11 +123,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-10,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-10,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-10,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-10,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 308,634",True
 2024-10,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1399,True
-2024-10,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-11,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-11,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-11,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-11,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-11,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-11,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-11,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-11,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-11,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -117,11 +137,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-11,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-11,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-11,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-11,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 289,405",True
 2024-11,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1586,True
-2024-11,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2024-12,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2024-12,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2024-12,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2024-12,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2024-12,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2024-12,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2024-12,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2024-12,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2024-12,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -129,11 +151,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2024-12,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2024-12,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2024-12,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2024-12,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 295,890",True
 2024-12,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.2167,True
-2024-12,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2025-01,desarrollo,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-01,desarrollo,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-01,desarrollo,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-01,desarrollo,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-01,desarrollo,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-01,desarrollo,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-01,desarrollo,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-01,desarrollo,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-01,desarrollo,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -141,11 +165,13 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-01,desarrollo,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2025-01,desarrollo,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-01,desarrollo,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-01,desarrollo,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 267,203",True
 2025-01,desarrollo,ACEPTAR,W6,WARNING,Prevalencia de retraso entre 10 % y 40 % (H12),0.1958,True
-2025-01,desarrollo,ACEPTAR,W7,WARNING,"Vuelos retrasados sin causa ≤ 0,1 % de los operados (P5)",0.0,True
 2025-02,test,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-02,test,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-02,test,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-02,test,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-02,test,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-02,test,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-02,test,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-02,test,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-02,test,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -153,9 +179,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-02,test,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2025-02,test,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-02,test,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-02,test,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 252,576",True
 2025-03,test,NOTIFICAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-03,test,NOTIFICAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-03,test,NOTIFICAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-03,test,NOTIFICAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-03,test,NOTIFICAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-03,test,NOTIFICAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-03,test,NOTIFICAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-03,test,NOTIFICAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-03,test,NOTIFICAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -163,9 +192,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-03,test,NOTIFICAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),1,False
 2025-03,test,NOTIFICAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-03,test,NOTIFICAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-03,test,NOTIFICAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 298,965",True
 2025-04,test,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-04,test,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-04,test,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-04,test,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-04,test,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-04,test,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-04,test,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-04,test,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-04,test,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -173,9 +205,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-04,test,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2025-04,test,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-04,test,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-04,test,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 291,324",True
 2025-05,test,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-05,test,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-05,test,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-05,test,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-05,test,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-05,test,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-05,test,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-05,test,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-05,test,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -183,9 +218,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-05,test,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2025-05,test,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-05,test,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-05,test,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 301,438",True
 2025-06,test,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-06,test,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-06,test,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-06,test,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-06,test,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-06,test,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-06,test,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-06,test,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),0.9998,True
 2025-06,test,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -193,9 +231,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-06,test,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2025-06,test,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-06,test,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-06,test,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 299,446",True
 2025-07,test,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-07,test,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-07,test,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-07,test,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-07,test,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-07,test,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-07,test,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-07,test,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-07,test,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -203,9 +244,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-07,test,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2025-07,test,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-07,test,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-07,test,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 306,508",True
 2025-08,test,NOTIFICAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-08,test,NOTIFICAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-08,test,NOTIFICAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-08,test,NOTIFICAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-08,test,NOTIFICAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-08,test,NOTIFICAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-08,test,NOTIFICAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-08,test,NOTIFICAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-08,test,NOTIFICAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -213,9 +257,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-08,test,NOTIFICAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),1,False
 2025-08,test,NOTIFICAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-08,test,NOTIFICAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-08,test,NOTIFICAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 298,570",True
 2025-09,test,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-09,test,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-09,test,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-09,test,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-09,test,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-09,test,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-09,test,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-09,test,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),0.9998,True
 2025-09,test,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -223,9 +270,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-09,test,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2025-09,test,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-09,test,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-09,test,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","2 de 281,616",True
 2025-10,test,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-10,test,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-10,test,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-10,test,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-10,test,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-10,test,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-10,test,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-10,test,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-10,test,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -233,9 +283,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-10,test,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2025-10,test,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-10,test,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-10,test,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","1 de 303,351",True
 2025-11,test,NOTIFICAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-11,test,NOTIFICAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-11,test,NOTIFICAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-11,test,NOTIFICAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-11,test,NOTIFICAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-11,test,NOTIFICAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-11,test,NOTIFICAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-11,test,NOTIFICAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-11,test,NOTIFICAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -243,9 +296,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-11,test,NOTIFICAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),1,False
 2025-11,test,NOTIFICAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-11,test,NOTIFICAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-11,test,NOTIFICAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","7 de 279,987",True
 2025-12,test,ACEPTAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2025-12,test,ACEPTAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2025-12,test,ACEPTAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2025-12,test,ACEPTAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2025-12,test,ACEPTAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2025-12,test,ACEPTAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2025-12,test,ACEPTAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),1.0,True
 2025-12,test,ACEPTAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2025-12,test,ACEPTAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",1.0,True
@@ -253,9 +309,12 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2025-12,test,ACEPTAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),0,True
 2025-12,test,ACEPTAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7,ambos,True
 2025-12,test,ACEPTAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2025-12,test,ACEPTAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 288,736",True
 2026-01,test,NOTIFICAR,C1,CRITICAL,Todo vuelo tiene zona horaria (P4),0,True
 2026-01,test,NOTIFICAR,C2,CRITICAL,Operados + cancelados + desviados = vuelos de hubs (P5),True,True
-2026-01,test,NOTIFICAR,C3,CRITICAL,Sin vuelos duplicados por clave,0,True
+2026-01,test,NOTIFICAR,C3,CRITICAL,Sin filas duplicadas exactas,0,True
+2026-01,test,NOTIFICAR,C6,CRITICAL,Sin conflictos de clave: ningún FLIGHT_KEY repetido (D22),0,True
+2026-01,test,NOTIFICAR,C7,CRITICAL,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",ninguno,True
 2026-01,test,NOTIFICAR,C4,CRITICAL,Pronóstico en origen para ≥ 95 % de los vuelos (P8),0.9925,True
 2026-01,test,NOTIFICAR,C5,CRITICAL,METAR en origen para ≥ 95 % de los vuelos (P9),1.0,True
 2026-01,test,NOTIFICAR,W1,WARNING,"Pronóstico en origen para ≥ 99,5 %",0.9925,False
@@ -263,3 +322,4 @@ mes,conjunto,decision,id,nivel,regla,valor,ok
 2026-01,test,NOTIFICAR,W3,WARNING,Sin duraciones programadas de más de 19.5 h (H9),1,False
 2026-01,test,NOTIFICAR,W4,WARNING,Meses vecinos disponibles para los bordes de P6 y P7, siguiente,False
 2026-01,test,NOTIFICAR,W5,WARNING,Ninguna variable de X fuera del destino con más del 1 % vacío,ninguna,True
+2026-01,test,NOTIFICAR,W7,WARNING,"Vuelos en cuarentena de etiqueta ≤ 0,1 % de los operados (P5, D22)","0 de 262,722",True
