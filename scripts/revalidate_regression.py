@@ -278,12 +278,43 @@ def _run_r4(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--diagnostics-only",
         action="store_true",
         help="Recalcula R3/R4 con el modelo dual elegible de la tabla R2 ya generada.",
     )
+    mode.add_argument(
+        "--full-confirmation",
+        action="store_true",
+        help="Confirma LightGBM L1 contra train_mean/zero en desarrollo completo, por corte.",
+    )
+    parser.add_argument("--dense", action="store_true", help="En full-dev, desactiva la salida dispersa.")
+    parser.add_argument(
+        "--memory-limit-gib",
+        type=float,
+        default=8.0,
+        help="En full-dev, límite RSS máximo (GiB), por defecto 8.",
+    )
+    parser.add_argument(
+        "--no-save-model",
+        action="store_true",
+        help="En full-dev, no ajusta ni guarda el modelo provisional final.",
+    )
     args = parser.parse_args()
+    if args.full_confirmation:
+        from scripts.confirm_regression_full import run_full_confirmation
+
+        if args.memory_limit_gib <= 0:
+            parser.error("--memory-limit-gib debe ser mayor que cero.")
+        run_full_confirmation(
+            sparse=not args.dense,
+            memory_limit_gib=args.memory_limit_gib,
+            save_model=not args.no_save_model,
+        )
+        return
+    if args.dense or args.no_save_model or args.memory_limit_gib != 8.0:
+        parser.error("--dense, --memory-limit-gib y --no-save-model solo aplican con --full-confirmation.")
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     split_info = load_frozen_split(
         SPLITS_DIR,

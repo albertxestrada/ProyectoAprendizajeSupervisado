@@ -216,6 +216,39 @@ Curva cronológica en corte 4:
 
 Las tablas reproducibles son `r2_full_candidates_sample_summary_2026-12-03.csv`, `r2_full_candidates_sample_per_block_2026-12-03.csv`, `r3_delay_bins_recheck_2026-12-03.csv`, `r3_lightgbm_l1_bins_by_block_2026-12-03.csv` y los artefactos `r4_recheck_*_2026-12-03.csv` en `results/tables/`. El contexto de corrida está en `r2_r4_recheck_context_2026-12-03.json`.
 
+### Preparación de confirmación full-dev (2026-12-03)
+
+- La carga conjunta de los datos de desarrollo terminó con código 137 antes de entrenar; no generó resultados ni métricas. No se interpreta como fallo del modelo.
+- Se preparó `scripts/confirm_regression_full.py` para procesar cada corte por separado, con comparación L1 frente a `train_mean` y `zero`, diagnósticos R3/R4 y control de memoria. Ahora informa el avance en consola y guarda un checkpoint de estado y métricas por corte; el JSON indica `status=running` si la ejecución se interrumpe. El modo muestral predeterminado del ejecutor existente no cambia.
+- En una comprobación acotada de preprocesamiento (20.000 filas de un lote de desarrollo), la salida dispersa tuvo 283 columnas codificadas, densidad 0,2687 y ocupó 11,7 MiB; la salida densa equivalente ocupó 21,6 MiB. Es una medición de muestra, no sustituye la confirmación completa ni demuestra el pico máximo de memoria.
+- **Ejecuciones parciales anteriores:** varias invocaciones se interrumpieron durante la carga de `corte_2` o el ajuste de `corte_3`; una lanzó `MemoryError` al alcanzar el guard de RSS de 8 GiB. No produjeron una confirmación completa. Los checkpoints parciales se conservaron como evidencia; los resultados válidos y completos son los de la sección siguiente.
+- **Presupuesto de memoria:** el runner detecta el límite cgroup y reserva preventivamente 1,5 GiB. La ejecución completa posterior usó cgroup y guard RSS de 12 GiB; alcanzó 11,46 GiB y terminó los cuatro cortes. No se usaron probabilidades sintéticas ni se leyeron archivos `test_*.parquet`.
+
+### Confirmación R2–R4 de L1 sobre desarrollo completo (2026-12-03)
+
+**Ejecución completada** con `--full-confirmation --no-save-model --memory-limit-gib 12.0`, en un cgroup con `MemoryMax=12G`. El contexto declara `status=completed`, `candidate_dual_pass_all_blocks=true`, `test_parquets_read=false`, `oof_probs_read=false`; se verificó el hash de los 12 Parquet de desarrollo (`datos-v2`, 3.514.854 filas limpias), 115 features y pausa de dos días. El pico RSS fue 11,46 GiB; el ajuste de L1 en los cuatro cortes duró 468,55 s en total.
+
+| Corte | Train / validación | RMSE L1 | RMSE `train_mean` | Δ RMSE | MedAE L1 | MedAE `zero` | Δ MedAE | Regla dual |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| corte_1 | 534.966 / 291.281 | 50,734 | 51,130 | −0,396 | 10,459 | 13,000 | −2,541 | Pasa |
+| corte_2 | 1.430.148 / 305.747 | 71,570 | 72,246 | −0,676 | 13,801 | 15,000 | −1,199 | Pasa |
+| corte_3 | 2.332.608 / 308.634 | 39,374 | 41,032 | −1,658 | 9,201 | 13,000 | −3,799 | Pasa |
+| corte_4 | 3.229.093 / 267.203 | 50,294 | 51,328 | −1,034 | 11,393 | 15,000 | −3,607 | Pasa |
+
+**Resultado:** L1 supera ambas referencias en 4/4 cortes. Mejora el RMSE relativo a `train_mean` entre 0,77 % y 4,04 %, y MedAE relativo a `zero` entre 7,99 % y 29,22 %. El promedio no ponderado por corte es RMSE 52,993 (σ 11,651), MedAE 11,213, MAE 22,769 y sesgo firmado −11,305 min. Ponderando las 1.172.865 filas de validación, RMSE es 54,394 frente a 55,255 de `train_mean`, MAE 22,809 y sesgo −11,369 min. El sesgo negativo medio no es representativo del centro: la mediana del residuo por mes/corte oscila entre −1,11 y +1,12 min, lo que apunta a que la cola extrema explica gran parte del promedio.
+
+**R3, cola de retrasos reales:** los retrasos >180 min forman 0,55–2,86 % de cada corte, pero concentran 60,5–73,0 % del MSE. Los tramos 60–180 y >180 min juntos aportan 83,6–93,5 %. En >180 min, el error medio (`pred − real`) va de −304 a −350 min; en las llegadas anticipadas (`y < 0`) va de +6,4 a +10,7 min. El modelo comprime ambos extremos hacia el centro, con daño cuadrático dominado por la cola positiva. Esto explica por qué la mejora de MedAE, que refleja el centro, es más marcada que la de RMSE en los cortes 1–2.
+
+**R4, heterogeneidad:** julio es el corte de mayor RMSE (71,57), pero `train_mean` también alcanza 72,25: L1 mejora solo 0,94 % en ese corte. En hora local, 19–22 h tienen RMSE consistentemente alto; combinando sus cuatro tablas, cada hora tiene entre 36.946 y 73.008 filas y RMSE aproximado de 63–68 min. El efecto no se convierte en regla operativa: puede reflejar mezcla de rutas, compañías y operaciones nocturnas. FAA size no tiene un orden monotónico estable (destinos `3_large` son peores en cortes 1–2, `0_nonhub` en 3–4). Con soporte agregado ≥10.000, F9 tiene RMSE 72,34 (n=42.378), AA 70,77 (n=219.129) y OH 70,72 (n=28.661); no se ajusta por compañía sobre los mismos cortes.
+
+Diez peores errores del corte 4 tienen retraso real entre 1.326 y 3.296 min y predicciones entre −14 y +33 min. **Seguimiento de calidad:** antes de plantear winsorización, filtrado o cambio de objetivo, cotejar esos vuelos con el dato de origen BTS y mantener la decisión H28 de no recortar retrasos hasta disponer de evidencia de errores de fuente.
+
+**Acción derivada:** fijar el LightGBM L1 confirmado y el artefacto recargable como baseline sin OOF para I1; no recalibrar globalmente ni retocar segmentos/objetivo a partir de las mismas validaciones. Comparar I1 en las filas OOF comunes, revisar si las probabilidades ayudan en los tramos >60 min y mantener el desglose de colas en los informes. La confirmación no incluye bootstrap/intervalos de incertidumbre y solo contiene cuatro cortes temporales; no interpretar diferencias pequeñas como una garantía de mejora futura.
+
+La evaluación de cuatro cortes se ejecutó primero con `--no-save-model`. Después se repitió sin esa opción, con cgroup y guard RSS de 12 GiB. El contexto final registra un pico RSS de 11,29 GiB y el artefacto provisional `models/regression/best_regressor_no_oof_full_dev_2026-12-03.joblib`. Se ajustó sobre 3.496.665 filas (2024-02-01 a 2025-01-29), con 115 features, salida dispersa y semilla 42; tiempo de ajuste 232,69 s. Se verificó guardar/recargar: `prediccion_control` y `reload_prediction` coinciden exactamente (`−11,3710501992` min). El JSON lateral registra `provisional=true`, `selection_is_final=false`, hash combinado de datos `678cf87c9970d8dadd3001d49a3eb93a1d13c136777bcd873997ff7d96ff2bef` y hash del manifiesto `5a9f0b1d5839dfabd49e51beb79d253281af753eee853169dcd2a8605cc4b71d`. El modelo queda como candidato provisional: la elección final todavía espera I1 con OOF real.
+
+Artefactos: `r2_r4_full_dev_context_2026-12-03.json`, `r2_full_dev_confirmation_summary_2026-12-03.csv`, `r2_full_dev_confirmation_per_block_2026-12-03.csv`, `r3_full_dev_delay_bins_2026-12-03.csv` y `r4_full_dev_*_2026-12-03.csv`.
+
 ### I1 · Regresión con probabilidades OOF (bloqueado; sin métricas)
 
 **Expectativa:** comprobar si `P(retraso)` o las probabilidades por causa aportan señal adicional frente al mejor regresor sin OOF. El contraste previsto usa la misma muestra enlazada 1:1, los mismos cortes activos y semilla; informa cobertura, parámetros, RMSE, MedAE, MAE, sesgo y Δ pareadas por corte, y exige superar `train_mean` en RMSE y `zero` en MedAE en cada corte.

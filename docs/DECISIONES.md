@@ -403,6 +403,25 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Comprobación:** `test_heavy_column_with_zero_iqr_stays_bounded_by_default` en `tests/test_p13_pipeline.py` (techo con IQR 0 y lluvia casi siempre 0: ninguna numérica pasa de 50 por defecto, y sin `log1p` el techo pasa de 1.000).
 - **Coste si es un error:** cambia la escala de las 36 variables de colas pesadas en los lineales (logística de C1, Ridge y Lasso de R1): los coeficientes se leen en log. Quien ya pasaba `heavy_log1p=True` (notebook 04) obtiene lo mismo que antes.
 
+### D36 · L1 supera la confirmación de regresión sobre desarrollo completo
+
+**2026-12-03 · confirmación de candidato; selección final pendiente**
+
+- **Qué:** se confirmó LightGBM L1 en los cuatro cortes temporales oficiales sobre desarrollo completo, con 115 features y preprocesamiento disperso. Debe superar `train_mean` en RMSE y `zero` en MedAE en cada corte.
+- **Medido** (`datos-v2`, 3.514.854 filas limpias; pausa de dos días; `n_estimators=300`, `num_leaves=63`, `learning_rate=0,05`; salida dispersa; semilla 42):
+
+  | Corte | Train / validación | RMSE L1 / `train_mean` | MedAE L1 / `zero` | Regla dual |
+  |---|---:|---:|---:|---|
+  | 1 | 534.966 / 291.281 | 50,734 / 51,130 | 10,459 / 13,000 | Pasa |
+  | 2 | 1.430.148 / 305.747 | 71,570 / 72,246 | 13,801 / 15,000 | Pasa |
+  | 3 | 2.332.608 / 308.634 | 39,374 / 41,032 | 9,201 / 13,000 | Pasa |
+  | 4 | 3.229.093 / 267.203 | 50,294 / 51,328 | 11,393 / 15,000 | Pasa |
+
+  L1 pasa 4/4. Las mejoras de RMSE frente a `train_mean` son 0,77 %, 0,94 %, 4,04 % y 2,01 % por corte; las de MedAE frente a `zero`, 19,55 %, 7,99 %, 29,22 % y 24,05 %. El promedio no ponderado de los cuatro cortes es RMSE 52,993 (σ 11,651), MedAE 11,213 y MAE 22,769 min; al ponderar las 1.172.865 filas de validación, RMSE es 54,394 frente a 55,255 de `train_mean`, MAE 22,809 y sesgo medio −11,369 min. El signo negativo no describe por sí solo el error típico: la mediana del residuo mensual queda entre −1,11 y +1,12 min, mientras el promedio firmado va de −5,95 a −19,16 min.
+- **Diagnóstico R3 de la cola:** retrasos reales >180 min representan 0,55–2,86 % de cada validación, pero aportan 60,5–73,0 % del MSE; incluyendo 60–180 min, ambos tramos explican 83,6–93,5 %. El error medio en >180 min es de −304 a −350 min (`predicción − real`), patrón coherente con fuerte subestimación de casos extremos. En contraste, vuelos con llegada anticipada (`y < 0`) tienen error medio positivo de +6,4 a +10,7 min: el ajuste hacia el centro aparece en ambos extremos, pero la cola de retrasos domina el sesgo y RMSE.
+- **Diagnóstico R4:** julio es el corte de mayor RMSE absoluto (71,57), pero `train_mean` también sube a 72,25; la ventaja relativa de L1 es solo 0,94 %. Los grupos de salida local 19–22 h muestran RMSE alto de forma consistente, con RMSE combinado aproximado de 63–68 min y soporte de 36.946–73.008 filas por hora; esto es una asociación descriptiva, no evidencia de que la hora cause el error. Por tamaño FAA de destino no hay gradiente monotónico estable: `3_large` lidera el RMSE en cortes 1–2, mientras `0_nonhub` lo hace en 3–4. Entre aerolíneas con soporte agregado ≥10.000, F9 (n=42.378; RMSE 72,34), AA (219.129; 70,77) y OH (28.661; 70,72) tienen RMSE alto; mezcla de retrasos, rutas y temporada puede explicarlo, por lo que no se justifica un ajuste específico por grupo con estos mismos cortes.
+- **Acción y límites:** conservar LightGBM L1 y sus parámetros como baseline sin OOF para I1; no aplicar corrección global de sesgo, recorte del target ni ajuste por hora/aerolínea a partir de estos mismos cortes. R4 incluye diez errores absolutos de corte 4 entre 1.326 y 3.296 min; se deben contrastar con el origen BTS antes de considerar cualquier tratamiento de datos. El artefacto provisional se guardó y recargó; la predicción de control `−11,3710502` min se reprodujo exactamente. Metadata: `provisional=true`, `selection_is_final=false`, 3.496.665 filas de entrenamiento, 115 features y hashes de procedencia. L1 queda elegible para I1, no como regresor final; la selección final espera OOF real y no se abrió test.
+
 ---
 
 ## Hallazgos

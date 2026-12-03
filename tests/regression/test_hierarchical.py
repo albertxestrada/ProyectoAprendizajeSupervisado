@@ -66,6 +66,7 @@ class RegressionHierarchicalTests(unittest.TestCase):
         self.assertIn("prob_Delay_Carrier", clean.columns)
         self.assertIn("prob_delay_binary", clean.columns)
         self.assertIn("oof_fold", clean.columns)
+        self.assertIn("oof_month", clean.columns)
         np.testing.assert_allclose(
             clean["prob_delay_binary"],
             1.0 - clean["prob_OnTime"],

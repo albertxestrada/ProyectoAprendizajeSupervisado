@@ -237,8 +237,11 @@ def load_and_validate_oof(
             )
     clean[BINARY_PROB_COL] = bin_delay
 
-    if "oof_fold" in work.columns:
-        clean["oof_fold"] = work.loc[valid_mask, "oof_fold"].astype(str).to_numpy()
+    for provenance_col in ("oof_fold", "oof_month"):
+        if provenance_col in work.columns:
+            clean[provenance_col] = (
+                work.loc[valid_mask, provenance_col].astype(str).to_numpy()
+            )
 
     clean.attrs["multiclass_prob_cols"] = tuple(mc_cols)
     clean.attrs["key_cols"] = tuple(resolved_key)
