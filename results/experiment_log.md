@@ -31,6 +31,8 @@ Resumen entre cortes (media ± desviación) y causa:
 
 ### Baselines `R1` sobre el 100 % de `desarrollo` (`3.514.855` vuelos limpios, `drop_quarantine=True`)
 
+> **Histórico (2-dic):** esta tabla corresponde a la congelación y cortes anteriores. La revalidación con el release actual (115 features, pausa de dos días) está en «Revalidación 3-dic» más abajo; no mezclar ambas.
+
 | # | Fecha | Modelo | Configuracion | corte_1 (abr-24) RMSE | corte_2 (jul-24) RMSE | corte_3 (oct-24) RMSE | corte_4 (ene-25) RMSE | RMSE medio ± σ | MedAE medio ± σ | MAE medio | R² medio | Tiempo (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R1-01 | 2026-12-02 | `train_mean` | DummyRegressor(strategy='mean') | 47.76 | 72.18 | 41.29 | 54.49 | **53.93 ± 11.36** | 19.74 ± 2.13 | 28.02 | -0.029 | 0.09 |
@@ -39,6 +41,8 @@ Resumen entre cortes (media ± desviación) y causa:
 | R1-04 | 2026-12-02 | `recent_delay_rule` | `recent_delay_median` (P6) + respaldo `train_median` | 49.36 | 74.41 | 41.07 | 55.03 | 54.97 ± 12.12 | 12.75 ± 1.48 | 25.39 | -0.064 | 0.23 |
 
 ### Candidatos `R2` sobre muestra estratificada (`15.000`/mes = `180.000` vuelos, `src.pipeline.build_preprocessor` por corte)
+
+> **Histórico (2-dic):** estos resultados usan el contrato anterior y no representan la corrida actual de R2. Véase «Revalidación 3-dic».
 
 | # | Fecha | Modelo | Hiperparametros clave | corte_1 RMSE | corte_2 RMSE | corte_3 RMSE | corte_4 RMSE | RMSE medio ± σ | MedAE medio ± σ | MAE medio | R² medio | Tiempo fit (s) | Candidato JSON |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -111,15 +115,114 @@ Pareadas $\Delta_k$ respecto a las anclas (`RMSE_modelo − RMSE_train_mean`; `M
 
 Las tablas completas y reproducibles están en `results/tables/r5_controlled_summary.csv`, `r5_controlled_per_block.csv`, `r5_paired_deltas.csv` y `r5_corte_2_*.csv`. Los JSON de los cuatro candidatos R5 incluyen `git_commit` y `datos_sha256` del manifiesto actual, parámetros, métricas por corte y `prediccion_control` calculada con el ajuste final **de la muestra** sobre la primera fila de la misma muestra determinista: Ridge `−4,71`, LightGBM L2 `−4,02`, L1 `−11,84` y Huber `+1,82` min. Ese control no sustituye al del modelo final de desarrollo completo. Los registros R2 históricos no incluidos en R5 conservan su procedencia anterior y no se mezclan con esta comparación.
 
-**Confirmación de desarrollo completo pendiente.** El lector estricto rechaza un vuelo de `desarrollo_2024-08.parquet` con `Flight_Number_Reporting_Airline` nulo (25-ago-2024, F9, MIA→ATL; `ArrDelay=-5`, `OnTime`), aunque las etiquetas no sean nulas. Una extracción experimental que sustituyó solo la clave técnica de validación por un ID de fila llegó a 4,839 GiB de RSS observado y terminó por `SIGKILL` en el entorno compartido antes de completar la carga; no se obtuvieron métricas completas ni se guardó un modelo final. La anomalía no se descartó silenciosamente. Véase H30 y el bloqueo registrado en `docs/ESTADO.md`.
+**Estado histórico (2-dic):** el lector estricto rechazaba una clave incompleta en `desarrollo_2024-08.parquet` y una extracción experimental terminó por `SIGKILL` antes de completar el modelo. P14 resolvió la clave al mandar ese vuelo a cuarentena (H30/H32). La revalidación actual de R1 leyó 3.514.854 filas limpias; no se ajustó un modelo final con desarrollo completo.
+
+### Revalidación R1/R2 tras P14/D35 (2026-12-03)
+
+**Expectativa:** verificar primero el artefacto publicado de desarrollo y evaluar R1 con todo el desarrollo; recontrastar los dos LightGBM candidatos de R5 en una muestra mensual fija de 15.000 vuelos, semilla 42, los cuatro cortes oficiales y las mismas filas por candidato. La decisión dual exige `RMSE < train_mean` y `MedAE < zero` en cada corte. No evaluar test ni utilizar probabilidades sintéticas.
+
+**Procedencia y cobertura:** `datos-v2`, 12/12 Parquet de desarrollo con SHA-256 y tamaño coincidentes con `data/manifest.csv`, 115 features y 3.514.854 vuelos; lector estricto exitoso mes a mes. Huella agregada SHA-256 de los doce hashes del manifiesto: `b2803fa032798df7ab83cb15b27deb7b2d16d70436a560a28887e02638e7400b`. Código en `a6e5ad5ef9`; `RANDOM_STATE=42`, `SPLIT_GAP_DAYS=2`. Ningún `test_*.parquet` fue abierto.
+
+**R1 — desarrollo completo, lectura acotada por mes:** se cargaron solo `FlightDate`, `ArrDelay`, `CRSElapsedTime`, `CRSDep_utc`, `CRSArr_utc` y `recent_delay_median`, evitando materializar las 115 columnas. `n_val` es el bloque de validación completo; el hueco entre entrenamiento y validación respeta los dos días configurados.
+
+| Corte | Train/validación | Modelo | RMSE | MedAE | MAE | Sesgo |
+|---|---:|---|---:|---:|---:|---:|
+| 1 | 534.966 / 291.281 | `train_mean` | 51,13 | 16,17 | 24,68 | −1,34 |
+| 1 | 534.966 / 291.281 | `train_median` | 52,62 | 11,00 | 22,39 | −12,51 |
+| 1 | 534.966 / 291.281 | `zero` | 51,52 | 13,00 | 23,01 | −6,51 |
+| 1 | 534.966 / 291.281 | `recent_delay_rule` | 52,78 | 12,00 | 23,92 | −12,68 |
+| 2 | 1.430.148 / 305.747 | `train_mean` | 72,25 | 20,31 | 35,12 | −11,39 |
+| 2 | 1.430.148 / 305.747 | `train_median` | 75,50 | 14,00 | 33,98 | −24,70 |
+| 2 | 1.430.148 / 305.747 | `zero` | 74,28 | 15,00 | 33,75 | −20,70 |
+| 2 | 1.430.148 / 305.747 | `recent_delay_rule` | 74,31 | 15,00 | 34,93 | −22,17 |
+| 3 | 2.332.608 / 308.634 | `train_mean` | 41,03 | 21,44 | 24,77 | +11,47 |
+| 3 | 2.332.608 / 308.634 | `train_median` | 39,51 | 11,00 | 17,58 | −2,97 |
+| 3 | 2.332.608 / 308.634 | `zero` | 39,41 | 13,00 | 18,94 | +1,03 |
+| 3 | 2.332.608 / 308.634 | `recent_delay_rule` | 40,85 | 11,00 | 18,61 | −7,26 |
+| 4 | 3.229.093 / 267.203 | `train_mean` | 51,33 | 21,12 | 27,54 | +4,46 |
+| 4 | 3.229.093 / 267.203 | `train_median` | 51,86 | 13,00 | 23,07 | −8,66 |
+| 4 | 3.229.093 / 267.203 | `zero` | 51,26 | 15,00 | 24,17 | −3,66 |
+| 4 | 3.229.093 / 267.203 | `recent_delay_rule` | 51,94 | 13,00 | 24,09 | −10,35 |
+
+Pareadas por corte para `recent_delay_rule`: `ΔRMSE` frente a `train_mean` = `+1,65`, `+2,06`, `−0,18`, `+0,61`; `ΔMedAE` frente a `zero` = `−1`, `0`, `−2`, `−2` min. **No pasa la regla dual**: no mejora RMSE en tres cortes y empata MedAE en el segundo.
+
+**R2 — muestra común de 180.000 filas (15.000 por mes):** ambos LightGBM y las referencias se evaluaron sobre exactamente la misma muestra y cortes. L2 usa `objective=regression`, `n_estimators=300`, `learning_rate=0.03`, `num_leaves=95`, `min_child_samples=100`, `subsample=0.8`, `subsample_freq=1`, `colsample_bytree=0.7`, `reg_alpha=0.5`, `reg_lambda=15`, `n_jobs=2`, `random_state=42`. L1 usa `objective=regression_l1`, `n_estimators=300`, `learning_rate=0.05`, `num_leaves=63`, `min_child_samples=50`, `subsample=0.8`, `subsample_freq=1`, `colsample_bytree=0.8`, `reg_alpha=0`, `reg_lambda=0`, `n_jobs=2`, `random_state=42`.
+
+| Corte | Modelo | n train / n val | RMSE | ΔRMSE vs `train_mean` | MedAE | ΔMedAE vs `zero` | MAE | Sesgo |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | LightGBM L1 | 29.054 / 15.000 | 49,41 | −0,36 | 10,79 | −2,21 | 21,24 | −9,95 |
+| 2 | LightGBM L1 | 74.062 / 15.000 | 64,61 | −0,59 | 13,93 | −1,07 | 30,70 | −18,13 |
+| 3 | LightGBM L1 | 118.913 / 15.000 | 45,82 | −1,17 | 9,44 | −3,56 | 17,10 | −5,81 |
+| 4 | LightGBM L1 | 164.019 / 15.000 | 49,58 | −0,92 | 11,69 | −3,31 | 21,68 | −8,79 |
+| 1 | LightGBM L2 | 29.054 / 15.000 | 48,59 | −1,19 | 15,14 | +2,14 | 23,77 | −0,40 |
+| 2 | LightGBM L2 | 74.062 / 15.000 | 61,99 | −3,21 | 20,72 | +5,72 | 33,38 | −3,23 |
+| 3 | LightGBM L2 | 118.913 / 15.000 | 45,51 | −1,47 | 13,18 | +0,18 | 19,58 | +1,96 |
+| 4 | LightGBM L2 | 164.019 / 15.000 | 48,71 | −1,79 | 15,48 | +0,48 | 23,81 | −0,23 |
+
+Medias de muestra: L1 RMSE `52,36`, MedAE `11,46`, MAE `22,68`, sesgo `−10,67` min; L2 RMSE `51,20`, MedAE `16,13`, MAE `25,14`, sesgo `−0,47` min. **Decisión:** L1 pasa la regla dual en 4/4 de esta muestra; L2 mejora RMSE en 4/4, pero falla MedAE en los cuatro. El sesgo negativo de L1, especialmente en julio, requiere diagnóstico R3/R4; no se atribuye causalidad ni se declara modelo final.
+
+Las tablas de la primera comprobación L1/L2 están en `results/tables/r1_full_recheck_2026-12-03.csv`, `r2_sample_recheck_summary_2026-12-03.csv` y `r2_sample_recheck_per_block_2026-12-03.csv`.
+
+### Revalidación ampliada R2–R4 sobre la misma muestra (2026-12-03)
+
+**Expectativa:** comparar todas las familias candidatas activas y las cuatro referencias en idénticos vuelos/cortes; aplicar la regla dual por corte y diagnosticar R3/R4 solo con una variante elegible. No confundir la muestra con la confirmación de desarrollo completo ni usar información no disponible en `T_corte`.
+
+**Diseño y cobertura:** el runner [`scripts/revalidate_regression.py`](../scripts/revalidate_regression.py) carga únicamente `split="desarrollo"` de `2024-02` a `2025-01`, excluye cuarentena, fija 15.000 filas estratificadas por mes con semilla 42 (180.000 en total), usa las 115 variables actuales y los cuatro cortes oficiales con pausa de dos días. Todos los modelos tienen `n_val=15.000` por corte y los mismos `n_train` (29.054, 74.062, 118.913 y 164.019). `src.regression.evaluate.evaluate_model_cv` elimina cada copia tras el corte y el runner fuerza recolección entre modelos; R4 también recolecta entre cortes. Los candidatos usan `src.pipeline.build_preprocessor` (P13), con escalado en los modelos lineales; las referencias R1 se evalúan directamente. No se leyó `test_*.parquet` ni se consumieron probabilidades de clasificación.
+
+**Diagnóstico R2:** se compararon 15 variantes: los candidatos supervisados usan el preprocesador P13 y sus parámetros exactos están registrados en la columna `params` del CSV; las cuatro referencias se evalúan directamente. Solo `lightgbm_l1` cumple la regla dual en los cuatro cortes; la variante con menor RMSE medio (`lightgbm_tuned`) falla MedAE en 4/4.
+
+| Modelo | RMSE medio | MedAE medio | MAE medio | Sesgo medio | Cortes con regla dual |
+|---|---:|---:|---:|---:|---:|
+| `lightgbm_tuned` | **51,20** | 16,13 | 25,14 | −0,47 | 0/4 |
+| `lightgbm` (L2 base) | 51,40 | 16,16 | 25,38 | −0,44 | 0/4 |
+| `random_forest` | 51,43 | 17,46 | 25,66 | +0,26 | 0/4 |
+| `lasso` | 51,56 | 16,92 | 25,53 | −1,26 | 2/4 |
+| `elastic_net` | 51,56 | 16,77 | 25,42 | −1,43 | 2/4 |
+| `ridge` | 51,59 | 16,91 | 25,67 | −1,25 | 2/4 |
+| `linear` | 51,62 | 16,91 | 25,66 | −1,30 | 2/4 |
+| `linear_ols_pruned` | 51,63 | 16,83 | 25,65 | −1,30 | 2/4 |
+| `lightgbm_l1` | 52,36 | **11,46** | **22,68** | −10,67 | **4/4** |
+| `decision_tree` | 52,49 | 16,43 | 26,52 | +0,14 | 0/4 |
+| `lightgbm_signed_log` | 52,74 | 13,23 | 23,77 | −7,80 | 3/4 |
+| `train_mean` | 53,11 | 19,41 | 27,54 | +0,52 | ancla |
+| `zero` | 53,41 | 14,00 | 24,73 | −7,19 | ancla |
+| `train_median` | 54,18 | 12,25 | 24,00 | −11,94 | 1/4 |
+| `recent_delay_rule` | 54,21 | 12,88 | 25,10 | −12,82 | 1/4 |
+
+Para L1, las diferencias pareadas por corte (`modelo − ancla`) son `ΔRMSE` = `−0,36`, `−0,59`, `−1,17`, `−0,92` min frente a `train_mean`, y `ΔMedAE` = `−2,21`, `−1,07`, `−3,56`, `−3,31` min frente a `zero`. El L2 afinado reduce RMSE en todos los cortes (−1,19, −3,21, −1,47, −1,79), pero empeora MedAE en todos (+2,14, +5,72, +0,18, +0,48). Por tanto, no sustituye a L1 bajo la regla dual del proyecto.
+
+**Diagnóstico R3 — tramos de retraso real:** en el conjunto de validaciones, el 1,375 % de vuelos con retraso `>=180 min` aporta el 66,46 % del MSE de L1; al sumar `60–180 min` (6,305 % de vuelos), ambos tramos aportan el 89,22 % del MSE. La contribución extrema es consistente entre cortes (63,70–71,53 %), aunque el soporte varía:
+
+| Corte | n `>=180` | % validación | RMSE `>=180` | Sesgo `>=180` | % MSE `>=180` | % MSE conjunto `>=60` |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 153 | 1,02 % | 390,51 | −328,37 | 63,70 % | 88,07 % |
+| 2 | 425 | 2,83 % | 314,52 | −278,19 | 67,13 % | 91,86 % |
+| 3 | 86 | 0,57 % | 511,76 | −417,65 | 71,53 % | 87,77 % |
+| 4 | 161 | 1,07 % | 382,01 | −319,51 | 63,73 % | 87,11 % |
+
+**Diagnóstico R4 — segmentos y capacidad:** L1 mantiene sesgo medio negativo en los cuatro cortes, con mayor magnitud en julio. En corte 2 la hora local 23 muestra RMSE 97,41 min y sesgo −27,83 min (`n=216`); en corte 4 el RMSE por hora llega a 71,92 min a las 22 (`n=363`). Entre hubs con al menos 100 observaciones, IAH en corte 4 tiene RMSE 97,82 (`n=521`), CLT en corte 2 84,13 (`n=906`) y MSP en corte 3 86,74 (`n=503`). Los grupos de tamaño FAA cambian por corte y algunos tienen poco soporte, por lo que son descripciones, no fundamento causal para añadir variables. En enero, el mayor error muestreado es un retraso real de 1.729 min predicho como −6,11 min.
+
+Curva cronológica en corte 4:
+
+| Fracción de train | n train | RMSE train | RMSE validación | Brecha val−train | MedAE validación |
+|---:|---:|---:|---:|---:|---:|
+| 0,2 | 32.804 | 45,96 | 49,43 | +3,47 | 12,19 |
+| 0,4 | 65.608 | 47,10 | 49,34 | +2,24 | 12,15 |
+| 0,6 | 98.411 | 51,52 | 49,32 | −2,21 | 12,05 |
+| 0,8 | 131.215 | 52,28 | 49,38 | −2,90 | 11,92 |
+| 1,0 | 164.019 | 51,66 | 49,62 | −2,05 | 11,62 |
+
+**Decisión provisional:** L1 se mantiene como candidato para análisis, no como regresor final. La mejora central coexiste con subestimación de la cola severa/extrema; no se añadieron variables ni se atribuye causalidad. R3/R4 se midieron en la muestra común, y la confirmación de candidatos sobre desarrollo completo sigue pendiente. I1 continúa bloqueado por la ausencia de `data/processed/oof_probs.parquet`: no hay conclusión sobre la contribución ni estabilidad de probabilidades.
+
+Las tablas reproducibles son `r2_full_candidates_sample_summary_2026-12-03.csv`, `r2_full_candidates_sample_per_block_2026-12-03.csv`, `r3_delay_bins_recheck_2026-12-03.csv`, `r3_lightgbm_l1_bins_by_block_2026-12-03.csv` y los artefactos `r4_recheck_*_2026-12-03.csv` en `results/tables/`. El contexto de corrida está en `r2_r4_recheck_context_2026-12-03.json`.
 
 ### I1 · Regresión con probabilidades OOF (bloqueado; sin métricas)
 
 **Expectativa:** comprobar si `P(retraso)` o las probabilidades por causa aportan señal adicional frente al mejor regresor sin OOF. El contraste previsto usa la misma muestra enlazada 1:1, los mismos cortes activos y semilla; informa cobertura, parámetros, RMSE, MedAE, MAE, sesgo y Δ pareadas por corte, y exige superar `train_mean` en RMSE y `zero` en MedAE en cada corte.
 
-**Diagnóstico:** en esta revisión de `dylan_branch`, `data/processed/oof_probs.parquet` no existe y el notebook 04 no tiene una corrida completa guardada. El productor C7 escribe `p_<clase>`; se adaptó y probó el cargador I1 para normalizar ese formato a `prob_<clase>`. Los 12 lotes de desarrollo montados no cumplen el contrato activo: falta `recent_delay_was_missing`, sobra la histórica `faa_size_origin` y agosto contiene una clave nula. R1 (desarrollo completo) y R2/R5 (muestra de 180.000 filas) son universos distintos; además, los resultados muestreados preceden a la pausa de dos días y al contrato actual. No se pueden reutilizar como contraste I1. Las pruebas dirigidas de I1/C7 pasan (15/15); la suite de regresión pasa 47/49 y sus dos errores son las comprobaciones smoke contra esos Parquet incompatibles.
+**Diagnóstico:** `data/processed/oof_probs.parquet` sigue sin existir y el notebook 04 no tiene una corrida completa guardada. El productor C7 escribe `p_<clase>`; el cargador I1 normaliza ese formato a `prob_<clase>`. Los 12 Parquet de desarrollo ya coinciden con el manifiesto y pasan el lector activo de 115 features; la suite dirigida actual de regresión pasa 49/49. R1 (desarrollo completo) y R2 (muestra de 180.000 filas) son universos distintos y no se mezclan. Sin probabilidades reales no se puede medir su contribución.
 
-**Decisión:** experimento **no ejecutado**. No se generaron predicciones ni se simularon probabilidades. P14 debe reconciliar y volver a publicar desarrollo sin falsificar claves; después Alberto podrá generar OOF real con C7 y se reanudará I1 desde `notebooks/05_regression.ipynb`. No hay conclusión sobre la utilidad de la clasificación para la regresión ni selección final.
+**Decisión:** I1 permanece **bloqueado solo por C7/OOF**. No se generaron predicciones ni se simularon probabilidades. Cuando Alberto entregue OOF real con la cobertura acordada, se reanudará I1 sobre filas comunes y cortes activos. No hay conclusión sobre la utilidad de la clasificación para la regresión ni selección final.
 
 ## Objetivos (`PLAN_v2.md` §4)
 
@@ -156,7 +259,8 @@ Las tablas completas y reproducibles están en `results/tables/r5_controlled_sum
 | P12 | 2026-12-01 | Partición temporal | La del PLAN (D13): 4 cortes que crecen, validación abr/jul/oct-2024 y ene-2025, test feb-2025 a ene-2026, 1 día de pausa (H17) | `config.py`; `src/preprocessing.py`; `tests/test_p12_partition.py`; `auditorias/audit_p12.py` |
 | P13 | 2026-12-01 | Pipeline de preprocesado | `ColumnTransformer` con 5 ramas (D14); 109 variables pasan a 309 columnas float32 sin nulos; se reajusta en cada corte con `cv_splits()` | `src/pipeline.py`; `tests/test_p13_pipeline.py` |
 | P14 | 2026-12-01 | Calidad y congelación (código) | Cadena por mes, scorecard (ACEPTAR/NOTIFICAR/CUARENTENA), informe de 8 dimensiones y manifiesto con SHA-256; probado con mar-2024 (ACEPTAR). Congelación de los 24 meses pendiente de `datos-v3` | `src/dataset.py`; `src/quality.py`; `src/freeze.py`; `tests/test_p14_quality.py` |
+| P12/P13/P14 | 2026-12-03 | Contrato activo y revalidación R1–R4 | Se usaron 115 features y dos días de pausa; los 12 lotes de desarrollo coinciden con el manifiesto (3.514.854 filas limpias). R1 se midió completo; R2–R4, en muestra común de 180.000; no se abrió test | `config.py`; `src/regression/splits.py`; `results/tables/r1_full_recheck_2026-12-03.csv`; `r2_r4_recheck_context_2026-12-03.json` |
 
 ---
 
-*Última actualización: 2026-12-02*
+*Última actualización: 2026-12-03*

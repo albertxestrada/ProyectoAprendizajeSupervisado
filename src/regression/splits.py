@@ -4,9 +4,9 @@ alineada 1:1 con `src.preprocessing.temporal_folds()` y `cv_splits()` (P12 / D13
 
 Los cuatro cortes oficiales (`corte_1`..`corte_4`) entrenan desde `TRAIN_START`
 (`2024-02-01`) y validan los meses estacionales `2024-04`, `2024-07`, `2024-10`
-y `2025-01` dejando `SPLIT_GAP_DAYS = 1` día calendario completo de pausa antes
+y `2025-01` dejando `SPLIT_GAP_DAYS = 2` días calendario completos de pausa antes
 de cada validación, mientras que `final_train_indices` respeta `FINAL_TRAIN_END`
-(`2025-01-30`) antes del año de `test` (`2025-02-01`..`2026-01-31`).
+(`2025-01-29`) antes del año de `test` (`2025-02-01`..`2026-01-31`).
 """
 
 from dataclasses import dataclass
@@ -79,7 +79,7 @@ OFFICIAL_BLOCKS: tuple[TemporalBlock, ...] = _build_official_blocks()
 
 # Último día permitido al trabajar sobre los 12 lotes de desarrollo (`train_*.parquet`),
 # anterior a `TEST_START` (`2025-02-01`). Para ajustar el modelo final previo a test se
-# recorta hasta `FINAL_TRAIN_CUTOFF` (`2025-01-30`), dejando el 31-ene-2025 como día de pausa.
+# recorta hasta `FINAL_TRAIN_CUTOFF` (`2025-01-29`), dejando 30 y 31-ene-2025 como pausa.
 DEV_MAX_DATE: pd.Timestamp = _normalize_day(TEST_START) - pd.Timedelta(days=1)
 FINAL_TRAIN_CUTOFF: pd.Timestamp = _normalize_day(FINAL_TRAIN_END)
 
