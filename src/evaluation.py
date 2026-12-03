@@ -28,8 +28,10 @@ from sklearn.metrics import (average_precision_score, brier_score_loss, confusio
                              precision_recall_curve, roc_auc_score)
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import CLASSIFICATION_LABELS, TARGET_MAE, RESULTS_DIR
+import config as _config
+from config import CLASSIFICATION_LABELS, RESULTS_DIR, TARGET_MAE
 
+TARGET_MACRO_F1 = getattr(_config, "TARGET_MACRO_F1", 0.55)
 ON_TIME = "OnTime"
 BLUE, ORANGE, INK2 = "#257de0", "#f47230", "#666666"
 
@@ -328,41 +330,98 @@ def plot_reliability(tables: dict, title: str = "Diagrama de fiabilidad", save_p
 
 def regression_metrics(y_true, y_pred) -> dict:
     """
-    Calcula metricas de regresion principales.
+    Calcula metricas de regresion encabezadas por RMSE (principal, sensible a
+    casos atipicos) y MedAE / median_ae (secundaria, robusta en el centro),
+    seguidas de MAE, R² y sesgo medio. MAPE queda en NaN si hay valores <= 0.
 
     Returns:
-        dict con mae, rmse, r2, mape, meets_target.
-
-    TODO (Dylan):
-        - Usar sklearn: mean_absolute_error, mean_squared_error, r2_score
-        - MAPE manual evitando division por 0
-        - meets_target = mae <= TARGET_MAE
+        dict con rmse, median_ae, mae, r2, mean_error, mape, meets_target.
     """
-    raise NotImplementedError("Pendiente: Dylan")
+    from src.regression.metrics import core_regression_metrics
+    import config as _cfg
+
+    return core_regression_metrics(y_true, y_pred, target_mae=getattr(_cfg, "TARGET_MAE", None))
 
 
-def plot_predicted_vs_actual(y_true, y_pred, title="Predicted vs Actual AirTime",
-                             save_path=None):
+def _subsample_pair(y_true, y_pred, max_points: int, seed: int = 42):
+    yt = np.asarray(y_true, dtype="float64").ravel()
+    yp = np.asarray(y_pred, dtype="float64").ravel()
+    if yt.size > max_points:
+        rng = np.random.default_rng(seed)
+        idx = rng.choice(yt.size, size=max_points, replace=False)
+        return yt[idx], yp[idx]
+    return yt, yp
+
+
+def plot_predicted_vs_actual(y_true, y_pred, title="Predicción vs Valor Real (minutos)",
+                             save_path=None, max_points: int = 20_000):
     """
     Scatter plot de prediccion vs real con linea de identidad (perfecto).
-
-    TODO (Dylan):
-        - Scatter con alpha bajo (muchos puntos)
-        - Linea roja y=x como referencia
+    Submuestrea de forma determinista si hay mas de `max_points` puntos.
     """
-    raise NotImplementedError("Pendiente: Dylan")
+    import matplotlib.pyplot as plt
+    from src.regression.metrics import _as_valid_pair
+
+    yt_all, yp_all = _as_valid_pair(y_true, y_pred)
+    yt, yp = _subsample_pair(yt_all, yp_all, max_points=max_points)
+
+    fig, ax = plt.subplots(figsize=(6.5, 6.0))
+    ax.scatter(yt, yp, alpha=0.25, s=10, edgecolors="none", label="Vuelos (muestra)")
+    lo = float(min(yt.min(), yp.min()))
+    hi = float(max(yt.max(), yp.max()))
+    ax.plot([lo, hi], [lo, hi], "r--", linewidth=1.5, label="Identidad (y = x)")
+    ax.set_xlabel("Valor real (min)")
+    ax.set_ylabel("Predicción (min)")
+    ax.set_title(title)
+    ax.legend(loc="best")
+    ax.grid(True, alpha=0.25)
+    fig.tight_layout()
+
+    if save_path is not None:
+        out_path = Path(save_path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return fig
 
 
-def plot_residuals(y_true, y_pred, title="Distribucion de Residuos",
-                   save_path=None):
+def plot_residuals(y_true, y_pred, title="Distribución de Residuos (pred − real)",
+                   save_path=None, max_points: int = 20_000):
     """
     Histograma de residuos + scatter residuos vs valor real.
-
-    TODO (Dylan):
-        - Subplot 1: histograma de (y_pred - y_true)
-        - Subplot 2: scatter y_true vs residuo, linea en 0
     """
-    raise NotImplementedError("Pendiente: Dylan")
+    import matplotlib.pyplot as plt
+    from src.regression.metrics import _as_valid_pair
+
+    yt_all, yp_all = _as_valid_pair(y_true, y_pred)
+    residuals_all = yp_all - yt_all
+    yt, res = _subsample_pair(yt_all, residuals_all, max_points=max_points)
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.8))
+
+    axes[0].hist(residuals_all, bins=50, alpha=0.8, edgecolor="white")
+    axes[0].axvline(0.0, color="red", linestyle="--", linewidth=1.4)
+    axes[0].set_xlabel("Residuo: predicción − real (min)")
+    axes[0].set_ylabel("Frecuencia")
+    axes[0].set_title("Histograma de residuos")
+    axes[0].grid(True, alpha=0.25)
+
+    axes[1].scatter(yt, res, alpha=0.25, s=10, edgecolors="none")
+    axes[1].axhline(0.0, color="red", linestyle="--", linewidth=1.4)
+    axes[1].set_xlabel("Valor real (min)")
+    axes[1].set_ylabel("Residuo: predicción − real (min)")
+    axes[1].set_title("Residuo frente a valor real")
+    axes[1].grid(True, alpha=0.25)
+
+    fig.suptitle(title)
+    fig.tight_layout()
+
+    if save_path is not None:
+        out_path = Path(save_path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return fig
 
 
 # ============================================================================

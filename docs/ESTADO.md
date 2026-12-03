@@ -151,19 +151,25 @@ Cada ID enlaza con su ficha en el plan.
 
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
-| [R1](PLAN.md#r1--baselines) | Baselines | Dylan | ○ | Sin empezar |
-| [R2](PLAN.md#r2--modelos) | Modelos | Dylan | ○ | Sin empezar |
-| [R3](PLAN.md#r3--métricas-y-cola-larga) | Métricas y cola larga | Dylan | ○ | Funciones de regresión vacías en `src/evaluation.py` |
-| [R4](PLAN.md#r4--residuos-y-capacidad) | Residuos y capacidad | Dylan | ○ | Sin empezar |
+| [R1](PLAN_v2.md#9-detalle-de-tareas--modelado-clasificación-y-regresión-fases-2-y-3) | Baselines | Dylan | ◐ | Cumple el «hecho cuando» en la rama: `baselines.py` + evaluación sobre los `3.514.855` vuelos limpios de `desarrollo_*.parquet` en los 4 cortes, registrada en `results/experiment_log.md`, `results/tables/r1_*` y `notebooks/05_regression.ipynb`. Falta: fusionar a `main` |
+| [R2](PLAN_v2.md#9-detalle-de-tareas--modelado-clasificación-y-regresión-fases-2-y-3) | Modelos candidatos y optimización | Dylan | ◐ | Además de las 11 configuraciones previas, R5 comparó en los mismos 180.000 vuelos, semilla 42 y cuatro cortes `ridge_tuned`, LightGBM L2, L1, Huber, `train_mean` y `zero`; L1 es la única que cumple la regla dual en 4/4 (D33). Métricas y $\Delta_k$ en `results/tables/r5_*`; 4 JSON de R5 tienen procedencia del manifiesto y control calculado sobre ajuste final de la muestra. **Pendiente:** confirmación con desarrollo completo, rerun del cuaderno y reconciliación con `origin/main` (cortes y contrato actualizados); no guardar aún modelo final |
+| [R3](PLAN_v2.md#9-detalle-de-tareas--modelado-clasificación-y-regresión-fases-2-y-3) | Métricas por tramos y cola larga | Dylan | ◐ | Cumple el «hecho cuando» en la rama: `results/tables/r3_delay_bins_comparison.csv`, `results/figures/r3_delay_bins_rmse_medae.png` y análisis en `05_regression.ipynb` (`H27`). Falta: fusionar a `main` |
+| [R4](PLAN_v2.md#9-detalle-de-tareas--modelado-clasificación-y-regresión-fases-2-y-3) | Residuos y diagnóstico de capacidad | Dylan | ◐ | Cumple el «hecho cuando» en la rama: `diagnostics.py`, tablas y figuras por predicción, hora local IANA, mes, `faa_size_dest` y hub `Origin`, top-10 errores y curva de aprendizaje cronológica en `05_regression.ipynb` (`H28`–`H29`). Falta: fusionar a `main` |
+
+**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md) + [PLAN_v2.md](PLAN_v2.md), `D24`–`D33`, `H27`–`H32`): código de Tareas 1–9 e `I1`/`I4` implementado. En esta revisión, 47 de 49 pruebas de `tests/regression/` pasan; los dos fallos restantes son pruebas smoke sobre Parquet montados, bloqueadas por la discrepancia del contrato H32. Las 15 pruebas combinadas de I1 y C7 pasan. La comparación R5 sobre muestra ya está registrada. El intento de re-ejecutar `notebooks/05_regression.ipynb` se detuvo en la primera celda por falta de `results/tables/r0_dev_blocks_full_summary.csv` y del resumen JSON auxiliar; la confirmación del desarrollo completo también está bloqueada por la clave nula de H30 y por terminación del proceso de extracción en el entorno compartido. `test_*.parquet` permaneció intacto.
+
+**I1 · revisión del 3-dic-2026:** `data/processed/oof_probs.parquet` sigue sin existir y los 12 lotes de desarrollo montados carecen de `recent_delay_was_missing`, conservan `faa_size_origin` y uno contiene una clave nula (H32). Se adaptó `hierarchical.py` para aceptar `p_<clase>` del productor C7, con prueba de formato de extremo a extremo. C7/I1 aún no se ejecutan: Preprocesamiento/P14 debe resolver la incompatibilidad y republicar desarrollo; no se midió el efecto de las probabilidades ni se eligió un modelo final.
+
+**Auditoría P14 → R5/I1:** los 12 lotes montados usan el contrato anterior: todos incluyen `faa_size_origin` y carecen de `recent_delay_was_missing`, que sí exige la configuración activa; agosto tiene una clave nula (`Flight_Number_Reporting_Airline`). D17–D20 y las propuestas meteorológicas H21/H23/H26 no se deben dar por aplicadas hasta que Preprocesamiento recongele. D22/D23 sí están representadas en los artefactos (clave con `OriginAirportID`, `quarantine.parquet` fuera de `splits/`, etiquetas no vacías y hashes del manifiesto verificados), con la excepción de completitud de clave hallada en H30/H32. `data/processed/oof_probs.parquet` no existe; I1 ya reconoce el esquema de columnas de C7, pero necesita desarrollo compatible para medir $\Delta_k$ en los cortes que tengan cobertura.
 
 ### Integración
 
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
-| [I1](PLAN.md#i1--regresor-con-y-sin-probabilidades) | Regresor con y sin probabilidades | Dylan | ○ | Sin empezar |
+| [I1](PLAN_v2.md#10-detalle-de-tareas--integración-evaluación-final-y-entrega-fases-4-y-5) | Regresor con y sin probabilidades | Dylan | ◐ | `hierarchical.py` admite el formato C7 `p_<clase>` y cubre `none`, `binary_only`, `all_causes`, unión 1:1 y Δ pareadas (pruebas dirigidas 15/15 junto a C7). Ejecución real bloqueada hasta que P14 alinee los 12 lotes de desarrollo (H32) y C7 genere `oof_probs.parquet`; sin métricas ni selección final |
 | [I2](PLAN.md#i2--selección-final-y-test-único) | Selección final y test único | Emilio | ○ | Sin empezar |
 | [I3](PLAN.md#i3--análisis-de-errores-por-grupos) | Errores por grupos | Emilio | ○ | Sin empezar |
-| [I4](PLAN.md#i4--interpretación) | Interpretación | Alberto · Dylan | ○ | Sin empezar |
+| [I4](PLAN_v2.md#10-detalle-de-tareas--integración-evaluación-final-y-entrega-fases-4-y-5) | Interpretación | Alberto · Dylan | ◐ | Parte de regresión lista en `diagnostics.py`, `results/tables/i4_*`, `results/figures/i4_regression_interpretability.png` y `05_regression.ipynb` (coeficientes `Ridge`/`Lasso` con nota `A11` + impureza y permutación en `LightGBM`). Falta: parte de clasificación (Alberto) y fusionar a `main` |
 | [I5](PLAN.md#i5--propuesta-de-uso) | Propuesta de uso | Emilio | ○ | Sin empezar |
 | [I6](PLAN.md#i6--ciclo-de-vida) | Ciclo de vida | Emilio | ○ | Sin empezar |
 | [I7](PLAN.md#i7--reproducibilidad) | Reproducibilidad | Emilio | ◐ | Semillas sí; versiones fijadas (B5); notebooks sin salidas |
@@ -192,6 +198,7 @@ Lo que encontró la revisión del repositorio y sigue sin resolver, ordenado por
 | P4, P5 | ~~La auditoría de H6 cubre 23 meses.~~ Resuelto el 2-dic: H6, H7 y H8 se rehicieron con los 24 meses. | Las cifras de la memoria salen ya de los 24 meses. |
 | P5 | `Delay_Security` es el 0,2 % de los retrasos: 1.921 vuelos en el año del EDA, unos 160 al mes (H13). | El modelo no aprenderá la clase y un pliegue mensual tendrá muy pocos casos. El EDA recomienda fusionarla con Carrier (§10.3); decide C6 con el equipo. |
 | P6, P7 | `load_bts` carga por defecto solo vuelos que salen de los 20 hubs (D5). | Con esa carga la ventana ve el 31 % de las llegadas (H7) y la congestión media en destino baja de 32 a 19 vuelos por hora (H8). El notebook 03 debe calcular P6 con `arrivals=` y P7 con `schedule=` sobre `hubs=None`; el filtro de hubs va después. |
+
 | P4, P8 | 23 vuelos de hubs tienen más de 19,5 h programadas, por `CRSArrTime` ≤ `CRSDepTime` o `CRSElapsedTime` negativo (H9). | Son errores de BTS. Arreglado en el código (D24): van a la cuarentena en P4 y ya no entran en P5–P7. Se cierra al congelar otra vez. |
 | P13, C, R | La matriz transformada del año de entrenamiento ocupa unos 4,8 GB en denso (337 columnas `float32`) y unos 2,0 GB con `build_preprocessor(sparse=True)` (D25). | En 8 GB de RAM, el año denso no cabe junto a un modelo grande. Usar `sparse=True` con lineales y LightGBM; con el resto, muestrear de forma estratificada por mes (§10.1). D19 bajará unas 30 columnas. |
 | P11, P13, R, I | No existen los notebooks 02, 03, 05, 06 ni 07. | No hay recorrido reproducible de preparación, modelado e integración. |
