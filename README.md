@@ -1,6 +1,6 @@
 # Anticipando el caos aéreo mediante machine learning
 
-> Sistema predictivo de principio a fin que anticipa el tipo de demora y estima el tiempo real en el aire de vuelos domésticos en EE. UU., para pasajeros que deciden horas antes del despegue.
+> Sistema predictivo de principio a fin que anticipa el tipo de demora y estima el retraso de llegada de vuelos domésticos en EE. UU., para pasajeros que deciden horas antes del despegue.
 
 **Universidad de Deusto** · Aprendizaje Automático 2026-27
 
@@ -20,7 +20,7 @@
 |---|---|---|
 | Juan Camilo Bolanos Aldana | Datos y feature engineering | Carga, etiquetas, cruce temporal con el clima, variables y partición |
 | Alberto Estrada Guerrero | Clasificación (primero en la cadena) | Tipo de demora, desbalance de clases, probabilidades para el regresor |
-| Dylan Cantillo Arrieta | Regresión (segundo en la cadena) | Tiempo en el aire, con y sin las probabilidades del clasificador |
+| Dylan Cantillo Arrieta | Regresión (segundo en la cadena) | Retraso de llegada (`ArrDelay`), con y sin las probabilidades del clasificador |
 | Hector Emilio Gonzalez Gonzalez | Integración, memoria y apoyo en preprocesamiento | Contrato de datos, clima, calidad y datos compartidos; flujo jerárquico, memoria y defensa |
 
 El reparto tarea por tarea está en [PLAN.md · Quién hace qué](docs/PLAN.md#4-quién-hace-qué) y en la [tabla de acción](docs/PLAN.md#7-tabla-de-acción). Qué está hecho y qué falta, en [ESTADO.md](docs/ESTADO.md).
@@ -42,7 +42,7 @@ flowchart TD
     JOIN --> FE["Variables<br>rumbo · hora cíclica<br>congestión · festivos"]
 
     FE --> CLS["Clasificador<br>tipo de demora"]
-    FE --> REG["Regresor<br>tiempo en el aire"]
+    FE --> REG["Regresor<br>retraso de llegada (ArrDelay)"]
     CLS -- "probabilidades<br>fuera de pliegue" --> REG
 
     CLS & REG --> OUT["Salida<br>minutos estimados · tipo de demora · confianza"]
@@ -245,7 +245,7 @@ Ninguna necesita datos reales. Un aviso mientras se cierran [B2](docs/PLAN.md#b2
 | — | `01_eda_bts` | Exploración de vuelos guiada por preguntas (feb-2024 a ene-2025) | `data/raw/bts/` | gráficos en el notebook; hallazgos H11–H16 | Camilo | ● ejecutado |
 | — | `02_eda_weather` | Exploración del clima y su cobertura | `data/raw/open_meteo/`, `data/raw/iem/` | `results/figures/` | Emilio | ○ |
 | 4 | `03_preprocessing` | Carga, etiquetas, horas UTC, cruce con el clima, variables y partición | `data/raw/` | `data/processed/splits/`, `models/preprocessor.joblib` | Camilo, con Emilio | ○ |
-| 5 | `04_classification` | Baselines, modelos, calibración y probabilidades fuera de pliegue | `data/processed/splits/` | `models/classification/`, `data/processed/oof_probs.parquet` | Alberto | ◐ en su rama, sin ejecutar |
+| 5 | `04_classification` | Baselines, modelos, calibración y probabilidades fuera de pliegue | `data/processed/splits/` | `models/classification/`, `data/processed/oof_probs.parquet` | Alberto | ◐ v2 escrito; probado solo con muestra, falta la corrida completa |
 | 6 | `05_regression` | Tiempo en el aire, primero sin y luego con las probabilidades | `splits/`, `oof_probs.parquet` | `models/regression/` | Dylan | ○ |
 | 7 | `06_hierarchical_pipeline` | Cadena completa y evaluación única sobre test | `models/`, `splits/` | `results/tables/` | Dylan y Emilio | ○ |
 | 7 | `07_error_analysis` | Errores por grupos: ruta, aeropuerto, hora, clase | todo lo anterior | `results/figures/` | Emilio | ○ |
@@ -299,7 +299,7 @@ ProyectoAprendizajeSupervisado/
 │   └── processed/
 │       └── splits/
 ├── auditorias/               informes sobre los datos reales (H6–H9): python -m auditorias.audit_pX
-├── notebooks/                vacío en main; el 04 está en la rama de Alberto
+├── notebooks/                04_classification (v2, C1–C7) en la rama de Alberto
 ├── src/
 │   ├── data/                 python -m src.data: capturar, montar, comprobar y cargar
 │   │   ├── capture.py        de las fuentes a data/_staging, con manifiesto
@@ -314,7 +314,8 @@ ProyectoAprendizajeSupervisado/
 │   ├── pipeline.py           P13: ColumnTransformer y Pipeline ajustados solo con train
 │   ├── preprocessing.py      UTC, etiquetas, cruce con clima, partición
 │   ├── feature_engineering.py
-│   ├── evaluation.py         plantillas por implementar
+│   ├── evaluation.py         métricas de clasificación v2 (AUC-PR, calibración, causa); regresión y comparación, plantillas
+│   ├── oof.py                C7: ventanas y probabilidades fuera de pliegue (D21)
 │   └── utils.py              semilla, temporizador, sha256
 ├── models/
 │   ├── classification/
@@ -325,6 +326,8 @@ ProyectoAprendizajeSupervisado/
 │   └── tables/
 ├── tests/
 │   ├── data/                 pruebas de src/data, sin red
+│   ├── test_c1_evaluation.py  métricas de clasificación (datos a mano)
+│   ├── test_c7_oof.py         ventanas OOF y aserción de pausa
 │   └── test_data_feature_engineering.py
 └── docs/                     plan y estado; al final, memoria y defensa
     ├── PLAN.md               plan de acción
@@ -355,33 +358,36 @@ El flujo completo de preprocesamiento, paso a paso, está en [PLAN.md · Flujos]
 
 ## Tareas predictivas
 
-### Clasificación: tipo de demora
+### Clasificación: ¿se retrasa y por qué causa?
 
-*¿El vuelo sufrirá algún tipo de demora, y de cuál?*
+*¿El vuelo llegará con 15 minutos o más de retraso, y por qué causa?* (`ArrDelay ≥ 15`; [PLAN_v2 §9](docs/PLAN_v2.md), D18)
+
+El clasificador es multiclase sobre los vuelos operados. De sus probabilidades sale la binaria `P(retraso) = 1 − P(OnTime)`.
 
 | Clase | Descripción |
 |---|---|
 | `OnTime` | Sin retraso significativo (menos de 15 min) |
-| `Delay_Carrier` | Retraso atribuible a la aerolínea |
+| `Delay_Carrier` | Retraso atribuible a la aerolínea (incluye `Delay_Security`, fusionada por ser el 0,2 % de los retrasos; D18) |
 | `Delay_LateAircraft` | Avión tardío por rotación |
 | `Delay_NAS` | Tráfico aéreo o sistema nacional |
 | `Delay_Weather` | Condiciones meteorológicas |
-| `Cancel_Carrier` | Cancelación por la aerolínea |
-| `Cancel_Weather` | Cancelación por clima |
-| `Cancel_NAS` | Cancelación por el sistema aéreo |
 
-`OnTime` domina con holgura y las cancelaciones son muy raras; las proporciones se recalculan con el periodo nuevo. Quedarse con 8 clases o agrupar en 6 está abierto en el plan.
+Los vuelos cancelados y desviados quedan fuera de la población (se cuentan aparte). Hoy los Parquet congelados y `config.CLASSIFICATION_LABELS` aún traen 6 clases; el cuaderno 04 aplica la fusión al cargar hasta que B4 la lleve a `config`.
 
-- **Objetivo en `config.py`:** Macro F1 de al menos 0,55.
-- **Modelos:** regresión logística, random forest, XGBoost, LightGBM.
+- **Métrica principal:** AUC-PR de la binaria, con log-loss como desempate. Se reportan también ROC-AUC, Brier, diagrama de fiabilidad y puntos de operación (precisión 50, 60 y 70 %). Por causa: AUC-PR uno contra el resto y su media macro. F1 y accuracy no son criterio (exigen un umbral fijo).
+- **Validación:** cuatro cortes temporales que crecen desde feb-2024 (D13), media y desviación entre cortes. El test no se abre hasta la evaluación final.
+- **Sin remuestreo:** no se usan SMOTE ni `is_unbalance`; la clase rara se mide con AUC-PR y se calibra.
+- **Probabilidades para el regresor:** estrictamente fuera de pliegue y cronológicas, de abril de 2024 a enero de 2025 (`src/oof.py`, D21), en `data/processed/oof_probs.parquet`, unidas por `FLIGHT_KEY`.
+- **Modelos:** prior y regla `recent_delay_median >= 15` (referencias), regresión logística, árbol, Random Forest y LightGBM, con búsqueda de hiperparámetros sobre los cuatro cortes y comparación de los dos mejores corte a corte. Diagnóstico de capacidad con una curva de aprendizaje.
+- **Estado:** el cuaderno 04 está probado con una muestra; los resultados completos se registran en [`results/experiment_log.md`](results/experiment_log.md) cuando se corra con todos los datos.
 
-### Regresión: tiempo en el aire
+### Regresión: retraso de llegada
 
-*¿Cuántos minutos pasará el avión en el aire?*
+*¿Cuántos minutos antes o después de la hora programada llegará el vuelo?*
 
-El piso es una regresión lineal de distancia a tiempo en el aire, con correlación cercana a 0,97. El valor del modelo está en lo que la distancia no explica: viento en altura, congestión y meteorología. Elegir entre tiempo en el aire y retraso de llegada como variable objetivo está abierto en el plan.
+La variable objetivo es `ArrDelay`: la diferencia, en minutos y con signo, entre la hora real y la hora programada de llegada. Un valor positivo representa retraso y uno negativo, llegada anticipada. Esta predicción informa al pasajero de cuánto podría adelantarse o retrasarse su llegada; no estima el tiempo que el avión pasa en el aire.
 
-- **Objetivo en `config.py`:** error absoluto medio de 15 min como máximo.
+- **Evaluación:** RMSE como métrica principal y MedAE como secundaria; `config.py` también fija un umbral de referencia de MAE de 15 min.
 - **Modelos:** Ridge y Lasso, random forest, XGBoost, LightGBM.
 
 ---

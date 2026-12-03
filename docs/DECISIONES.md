@@ -316,6 +316,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **No cambia los datos:** solo cambian los controles, el informe, el registro y el manifiesto. Los Parquet y `quarantine.parquet` salen con los mismos SHA-256 que la congelación de D22.
 - **Coste si es un error:** los umbrales nuevos (99,9 % en W8, 120 min en W9) son elecciones. Si avisan demasiado, se cambian en `src/quality.py` con una entrada nueva aquí.
 
+
 ### D24 · Duración programada imposible: a la cuarentena en P4
 
 **2026-12-02 · decide Camilo, en [A09](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a09--fronteras-temporales-anomalías-de-bts-auditorías-de-23-meses-y-conservación-de-_raw) y P4; cambia en parte D22 y D23 (W3)**
@@ -621,6 +622,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Fenómenos del último METAR antes del corte (origen):** engelante 59,9 %, tormenta 56,9 % y nieve 51,5 %, frente al 22 % sin ellos; lluvia 32,5 % y niebla o bruma 29,0 %. Con tormenta, la causa Weather pasa del 3,2 % al 12,1 % de los retrasos y LateAircraft del 37,0 % al 49,4 %; NAS baja del 25,7 % al 16,5 %.
 - **Techo y racha:** con techo de cualquier altura, del 24,9 % al 26,7 %; sin techo, 19,2 %. Con racha informada, 28,3 %; sin ella, 21,0 %. Importa que existan más que su valor: respalda D20.
 
+
 ### H27 · Con un día de pausa, una etiqueta del corte 2 llegaba tarde; con dos, todos tienen más de 25 h de margen
 
 **2026-12-02 · Camilo, en [A09](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a09--fronteras-temporales-anomalías-de-bts-auditorías-de-23-meses-y-conservación-de-_raw); `python -m auditorias.audit_p12` sobre los 24 meses de `data/raw`, detalle en [results/p12_audit.md](../results/p12_audit.md) y `results/tables/p12_frontier.csv`. Sustituye las cifras de la tabla de H17**
@@ -653,3 +655,19 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
   - En origen: large 1,54; medium, small y nonhub 0.
   - En destino: large 0,84, medium 1,23, small 1,35 y nonhub 1,57.
   - Ningún tamaño de destino baja de 0,8, así que I3 se puede medir por `faa_size_dest`.
+
+### H31 · I1 queda bloqueado: no se ha publicado el artefacto OOF
+
+**2026-12-02 · Inspección de `dylan_branch`; sin leer ningún `test_*.parquet`**
+
+- **Expectativa:** comparar el mejor candidato de regresión sin probabilidades frente a `P(retraso)` y las probabilidades de causa, usando el mismo subconjunto enlazado 1:1, los mismos cortes activos y la misma semilla. D21 deja abril fuera si no hay entrenamiento OOF antes del corte; los cortes 2–4 se evalúan solo si conservan entrenamiento y validación con cobertura.
+- **Diagnóstico:** `data/processed/oof_probs.parquet` no existe en el checkout. El notebook 04 no contiene ejecución ni salidas guardadas. Los resultados R1 son baselines sobre desarrollo completo; R2/R5 son comparaciones sobre una muestra mensual de 180.000 filas, y su partición/contrato no coincide con la configuración posterior al merge (pausa de dos días y variables actualizadas). Ninguno sustituye el contraste I1 ni permite inferir el efecto de probabilidades.
+- **Decisión:** no ajustar regresores con probabilidades sintéticas ni reportar métricas, calidad o aporte de la clasificación. Se deja el experimento preparado en `notebooks/05_regression.ipynb`, pero bloqueado hasta disponer de OOF real y de datos de desarrollo compatibles con el contrato activo. Al desbloquearlo, se registrarán cobertura, parámetros, métricas por corte, sesgo, Δ pareadas y cumplimiento de la regla dual; no se declarará modelo final.
+
+### H32 · Los Parquet montados de desarrollo no cumplen el contrato activo de `FEATURES_ALLOWED`
+
+**2026-12-03 · Auditoría de esquema y claves de los 12 `desarrollo_*.parquet`; sin abrir `test_*.parquet`**
+
+- **Expectativa:** cada lote de desarrollo debe contener las variables permitidas por `config.FEATURES_ALLOWED` y una clave completa para que C7 pueda entrenar y el regresor pueda unir probabilidades 1:1.
+- **Diagnóstico:** los 12 lotes comparten la misma discrepancia: falta `recent_delay_was_missing` (requerida por la configuración activa) y permanece la variable histórica `faa_size_origin`. En `desarrollo_2024-08.parquet` se encontró además una clave nula de `Flight_Number_Reporting_Airline`. El artefacto `data/processed/oof_probs.parquet` tampoco existe.
+- **Decisión:** no ejecutar C7/I1 con columnas omitidas, no eliminar la variable exigida para hacer pasar la carga y no sustituir la clave nula por un identificador artificial. Preprocesamiento/P14 debe reconciliar y volver a publicar los lotes de desarrollo, conservando el test intacto; después se podrá generar OOF y medir I1. El cargador I1 ya acepta el formato C7 `p_<clase>` y lo normaliza internamente a `prob_<clase>`.

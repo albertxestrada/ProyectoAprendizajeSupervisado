@@ -17,6 +17,7 @@
 # Fuera del ZIP: documentos de coordinación interna del equipo
 docs/PLAN.md                               export-ignore
 docs/PLAN_v2.md                            export-ignore
+docs/PLAN_REGRESION.md                     export-ignore
 docs/ESTADO.md                             export-ignore
 docs/AUDITORIA_BASE_Y_PREPROCESAMIENTO.md  export-ignore
 .gitattributes                             export-ignore
