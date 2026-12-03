@@ -10,7 +10,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-02,desarrollo,NOTIFICAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-02,desarrollo,NOTIFICAR,W4,Completitud,1.0,==,0.0,meses que faltan,WARNING,FAIL,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,anterior
 2024-02,desarrollo,NOTIFICAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-02,desarrollo,NOTIFICAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-02,desarrollo,NOTIFICAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2024-02,desarrollo,NOTIFICAR,W8,Exactitud,0.999981,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-02,desarrollo,NOTIFICAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-02,desarrollo,NOTIFICAR,W7,Completitud,0.0,<=,259.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 259,945"
@@ -27,7 +27,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-03,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-03,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-03,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-03,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-03,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",2 en la cuarentena de duración
 2024-03,desarrollo,ACEPTAR,W8,Exactitud,0.999881,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-03,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-03,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,293.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 293,855"
@@ -44,7 +44,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-04,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-04,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-04,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-04,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-04,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2024-04,desarrollo,ACEPTAR,W8,Exactitud,0.99999,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-04,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-04,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,291.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 291,281"
@@ -61,7 +61,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-05,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-05,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-05,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-05,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-05,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2024-05,desarrollo,ACEPTAR,W8,Exactitud,0.999997,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-05,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-05,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,303.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 303,752"
@@ -78,7 +78,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-06,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-06,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-06,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-06,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-06,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",6 en la cuarentena de duración
 2024-06,desarrollo,ACEPTAR,W8,Exactitud,0.99998,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-06,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-06,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,300.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 300,269"
@@ -95,7 +95,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-07,desarrollo,ACEPTAR,W2,Completitud,1.000003,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-07,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-07,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-07,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-07,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",62 en la cuarentena de duración
 2024-07,desarrollo,ACEPTAR,W8,Exactitud,0.999974,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-07,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-07,desarrollo,ACEPTAR,W7,Completitud,1.0,<=,305.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","1 de 305,748"
@@ -112,10 +112,10 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-08,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-08,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-08,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-08,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-08,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",1 en la cuarentena de duración
 2024-08,desarrollo,ACEPTAR,W8,Exactitud,0.999971,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-08,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
-2024-08,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,305.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 305,314"
+2024-08,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,305.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 305,313"
 2024-08,desarrollo,ACEPTAR,W6,Validez,0.2627,>=,0.1,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Prevalencia de retraso en el rango plausible (H12),
 2024-08,desarrollo,ACEPTAR,W10,Validez,0.2627,<=,0.4,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Prevalencia de retraso por debajo del máximo plausible (H12),
 2024-09,desarrollo,ACEPTAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
@@ -129,7 +129,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-09,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-09,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-09,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-09,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-09,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2024-09,desarrollo,ACEPTAR,W8,Exactitud,0.999993,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-09,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-09,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,293.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 293,560"
@@ -146,7 +146,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-10,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-10,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-10,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-10,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-10,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2024-10,desarrollo,ACEPTAR,W8,Exactitud,0.999984,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-10,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-10,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,308.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 308,634"
@@ -163,7 +163,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-11,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-11,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-11,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-11,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-11,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2024-11,desarrollo,ACEPTAR,W8,Exactitud,0.999952,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-11,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-11,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,289.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 289,405"
@@ -180,7 +180,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2024-12,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2024-12,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2024-12,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2024-12,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2024-12,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2024-12,desarrollo,ACEPTAR,W8,Exactitud,0.999986,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2024-12,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2024-12,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,295.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 295,890"
@@ -197,7 +197,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2025-01,desarrollo,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2025-01,desarrollo,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2025-01,desarrollo,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-01,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2025-01,desarrollo,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2025-01,desarrollo,ACEPTAR,W8,Exactitud,0.999985,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2025-01,desarrollo,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2025-01,desarrollo,ACEPTAR,W7,Completitud,0.0,<=,267.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 267,203"
@@ -214,25 +214,25 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2025-02,test,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2025-02,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2025-02,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-02,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2025-02,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",2 en la cuarentena de duración
 2025-02,test,ACEPTAR,W8,Exactitud,0.999968,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2025-02,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2025-02,test,ACEPTAR,W7,Completitud,0.0,<=,252.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 252,576"
-2025-03,test,NOTIFICAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
-2025-03,test,NOTIFICAR,C2,Consistencia,1.0,==,1.0,booleano,CRITICAL,PASS,CUARENTENA: el lote no se congela,Operados + cancelados + desviados = vuelos de hubs (P5),
-2025-03,test,NOTIFICAR,C3,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,Sin filas duplicadas exactas,
-2025-03,test,NOTIFICAR,C6,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin conflictos de clave: ningún FLIGHT_KEY repetido (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID, D22)",
-2025-03,test,NOTIFICAR,C7,Completitud,0.0,==,0.0,valores,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",
-2025-03,test,NOTIFICAR,C4,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,Pronóstico en origen (P8),
-2025-03,test,NOTIFICAR,C5,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,METAR en origen (P9),
-2025-03,test,NOTIFICAR,W1,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Pronóstico en origen, nivel de aviso",
-2025-03,test,NOTIFICAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
-2025-03,test,NOTIFICAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
-2025-03,test,NOTIFICAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-03,test,NOTIFICAR,W3,Consistencia,1.0,==,0.0,vuelos,WARNING,FAIL,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
-2025-03,test,NOTIFICAR,W8,Exactitud,0.999913,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
-2025-03,test,NOTIFICAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
-2025-03,test,NOTIFICAR,W7,Completitud,0.0,<=,298.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 298,965"
+2025-03,test,ACEPTAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
+2025-03,test,ACEPTAR,C2,Consistencia,1.0,==,1.0,booleano,CRITICAL,PASS,CUARENTENA: el lote no se congela,Operados + cancelados + desviados = vuelos de hubs (P5),
+2025-03,test,ACEPTAR,C3,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,Sin filas duplicadas exactas,
+2025-03,test,ACEPTAR,C6,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin conflictos de clave: ningún FLIGHT_KEY repetido (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID, D22)",
+2025-03,test,ACEPTAR,C7,Completitud,0.0,==,0.0,valores,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",
+2025-03,test,ACEPTAR,C4,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,Pronóstico en origen (P8),
+2025-03,test,ACEPTAR,C5,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,METAR en origen (P9),
+2025-03,test,ACEPTAR,W1,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Pronóstico en origen, nivel de aviso",
+2025-03,test,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
+2025-03,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
+2025-03,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
+2025-03,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",2 en la cuarentena de duración
+2025-03,test,ACEPTAR,W8,Exactitud,0.999916,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
+2025-03,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
+2025-03,test,ACEPTAR,W7,Completitud,0.0,<=,298.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 298,964"
 2025-04,test,ACEPTAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
 2025-04,test,ACEPTAR,C2,Consistencia,1.0,==,1.0,booleano,CRITICAL,PASS,CUARENTENA: el lote no se congela,Operados + cancelados + desviados = vuelos de hubs (P5),
 2025-04,test,ACEPTAR,C3,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,Sin filas duplicadas exactas,
@@ -244,7 +244,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2025-04,test,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2025-04,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2025-04,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-04,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2025-04,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2025-04,test,ACEPTAR,W8,Exactitud,0.999969,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2025-04,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2025-04,test,ACEPTAR,W7,Completitud,0.0,<=,291.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 291,324"
@@ -259,7 +259,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2025-05,test,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2025-05,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2025-05,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-05,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2025-05,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2025-05,test,ACEPTAR,W8,Exactitud,0.999997,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2025-05,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2025-05,test,ACEPTAR,W7,Completitud,0.0,<=,301.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 301,438"
@@ -274,7 +274,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2025-06,test,ACEPTAR,W2,Completitud,0.999823,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2025-06,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2025-06,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-06,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2025-06,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2025-06,test,ACEPTAR,W8,Exactitud,0.999977,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2025-06,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2025-06,test,ACEPTAR,W7,Completitud,0.0,<=,299.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 299,446"
@@ -289,25 +289,25 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2025-07,test,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2025-07,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2025-07,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-07,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2025-07,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2025-07,test,ACEPTAR,W8,Exactitud,0.99999,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2025-07,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2025-07,test,ACEPTAR,W7,Completitud,0.0,<=,306.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 306,508"
-2025-08,test,NOTIFICAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
-2025-08,test,NOTIFICAR,C2,Consistencia,1.0,==,1.0,booleano,CRITICAL,PASS,CUARENTENA: el lote no se congela,Operados + cancelados + desviados = vuelos de hubs (P5),
-2025-08,test,NOTIFICAR,C3,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,Sin filas duplicadas exactas,
-2025-08,test,NOTIFICAR,C6,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin conflictos de clave: ningún FLIGHT_KEY repetido (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID, D22)",
-2025-08,test,NOTIFICAR,C7,Completitud,0.0,==,0.0,valores,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",
-2025-08,test,NOTIFICAR,C4,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,Pronóstico en origen (P8),
-2025-08,test,NOTIFICAR,C5,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,METAR en origen (P9),
-2025-08,test,NOTIFICAR,W1,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Pronóstico en origen, nivel de aviso",
-2025-08,test,NOTIFICAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
-2025-08,test,NOTIFICAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
-2025-08,test,NOTIFICAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-08,test,NOTIFICAR,W3,Consistencia,1.0,==,0.0,vuelos,WARNING,FAIL,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
-2025-08,test,NOTIFICAR,W8,Exactitud,0.999983,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
-2025-08,test,NOTIFICAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
-2025-08,test,NOTIFICAR,W7,Completitud,0.0,<=,298.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 298,570"
+2025-08,test,ACEPTAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
+2025-08,test,ACEPTAR,C2,Consistencia,1.0,==,1.0,booleano,CRITICAL,PASS,CUARENTENA: el lote no se congela,Operados + cancelados + desviados = vuelos de hubs (P5),
+2025-08,test,ACEPTAR,C3,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,Sin filas duplicadas exactas,
+2025-08,test,ACEPTAR,C6,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin conflictos de clave: ningún FLIGHT_KEY repetido (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID, D22)",
+2025-08,test,ACEPTAR,C7,Completitud,0.0,==,0.0,valores,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",
+2025-08,test,ACEPTAR,C4,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,Pronóstico en origen (P8),
+2025-08,test,ACEPTAR,C5,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,METAR en origen (P9),
+2025-08,test,ACEPTAR,W1,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Pronóstico en origen, nivel de aviso",
+2025-08,test,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
+2025-08,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
+2025-08,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
+2025-08,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",1 en la cuarentena de duración
+2025-08,test,ACEPTAR,W8,Exactitud,0.999987,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
+2025-08,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
+2025-08,test,ACEPTAR,W7,Completitud,0.0,<=,298.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 298,569"
 2025-09,test,ACEPTAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
 2025-09,test,ACEPTAR,C2,Consistencia,1.0,==,1.0,booleano,CRITICAL,PASS,CUARENTENA: el lote no se congela,Operados + cancelados + desviados = vuelos de hubs (P5),
 2025-09,test,ACEPTAR,C3,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,Sin filas duplicadas exactas,
@@ -319,7 +319,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2025-09,test,ACEPTAR,W2,Completitud,0.99979,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2025-09,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2025-09,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-09,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2025-09,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2025-09,test,ACEPTAR,W8,Exactitud,0.999989,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2025-09,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2025-09,test,ACEPTAR,W7,Completitud,2.0,<=,281.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","2 de 281,616"
@@ -334,25 +334,25 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2025-10,test,ACEPTAR,W2,Completitud,1.000003,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2025-10,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2025-10,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-10,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2025-10,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",0 en la cuarentena de duración
 2025-10,test,ACEPTAR,W8,Exactitud,1.0,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2025-10,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2025-10,test,ACEPTAR,W7,Completitud,1.0,<=,303.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","1 de 303,351"
-2025-11,test,NOTIFICAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
-2025-11,test,NOTIFICAR,C2,Consistencia,1.0,==,1.0,booleano,CRITICAL,PASS,CUARENTENA: el lote no se congela,Operados + cancelados + desviados = vuelos de hubs (P5),
-2025-11,test,NOTIFICAR,C3,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,Sin filas duplicadas exactas,
-2025-11,test,NOTIFICAR,C6,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin conflictos de clave: ningún FLIGHT_KEY repetido (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID, D22)",
-2025-11,test,NOTIFICAR,C7,Completitud,0.0,==,0.0,valores,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",
-2025-11,test,NOTIFICAR,C4,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,Pronóstico en origen (P8),
-2025-11,test,NOTIFICAR,C5,Completitud,1.000025,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,METAR en origen (P9),
-2025-11,test,NOTIFICAR,W1,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Pronóstico en origen, nivel de aviso",
-2025-11,test,NOTIFICAR,W2,Completitud,1.000025,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
-2025-11,test,NOTIFICAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
-2025-11,test,NOTIFICAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-11,test,NOTIFICAR,W3,Consistencia,1.0,==,0.0,vuelos,WARNING,FAIL,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
-2025-11,test,NOTIFICAR,W8,Exactitud,0.999889,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
-2025-11,test,NOTIFICAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
-2025-11,test,NOTIFICAR,W7,Completitud,7.0,<=,279.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","7 de 279,987"
+2025-11,test,ACEPTAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
+2025-11,test,ACEPTAR,C2,Consistencia,1.0,==,1.0,booleano,CRITICAL,PASS,CUARENTENA: el lote no se congela,Operados + cancelados + desviados = vuelos de hubs (P5),
+2025-11,test,ACEPTAR,C3,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,Sin filas duplicadas exactas,
+2025-11,test,ACEPTAR,C6,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin conflictos de clave: ningún FLIGHT_KEY repetido (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID, D22)",
+2025-11,test,ACEPTAR,C7,Completitud,0.0,==,0.0,valores,CRITICAL,PASS,CUARENTENA: el lote no se congela,"Sin vacíos en ArrDelay, binary_delay ni delay_label: van a la cuarentena (D22)",
+2025-11,test,ACEPTAR,C4,Completitud,1.0,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,Pronóstico en origen (P8),
+2025-11,test,ACEPTAR,C5,Completitud,1.000025,>=,0.95,proporción,CRITICAL,PASS,CUARENTENA: el lote no se congela,METAR en origen (P9),
+2025-11,test,ACEPTAR,W1,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Pronóstico en origen, nivel de aviso",
+2025-11,test,ACEPTAR,W2,Completitud,1.000025,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
+2025-11,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
+2025-11,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
+2025-11,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",4 en la cuarentena de duración
+2025-11,test,ACEPTAR,W8,Exactitud,0.999893,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
+2025-11,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
+2025-11,test,ACEPTAR,W7,Completitud,7.0,<=,279.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","7 de 279,986"
 2025-12,test,ACEPTAR,C1,Validez,0.0,==,0.0,vuelos,CRITICAL,PASS,CUARENTENA: el lote no se congela,Todo vuelo tiene zona horaria para pasar a UTC (P4),
 2025-12,test,ACEPTAR,C2,Consistencia,1.0,==,1.0,booleano,CRITICAL,PASS,CUARENTENA: el lote no se congela,Operados + cancelados + desviados = vuelos de hubs (P5),
 2025-12,test,ACEPTAR,C3,Unicidad,0.0,==,0.0,filas,CRITICAL,PASS,CUARENTENA: el lote no se congela,Sin filas duplicadas exactas,
@@ -364,7 +364,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2025-12,test,ACEPTAR,W2,Completitud,1.0,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2025-12,test,ACEPTAR,W4,Completitud,0.0,==,0.0,meses que faltan,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,
 2025-12,test,ACEPTAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2025-12,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2025-12,test,ACEPTAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",1 en la cuarentena de duración
 2025-12,test,ACEPTAR,W8,Exactitud,0.999993,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2025-12,test,ACEPTAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
 2025-12,test,ACEPTAR,W7,Completitud,0.0,<=,288.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 288,736"
@@ -379,7 +379,7 @@ mes,conjunto,decision,control,dimension,observed,operator,threshold,unit,severit
 2026-01,test,NOTIFICAR,W2,Completitud,0.99997,>=,0.995,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"METAR en origen, nivel de aviso",
 2026-01,test,NOTIFICAR,W4,Completitud,1.0,==,0.0,meses que faltan,WARNING,FAIL,NOTIFICAR: se congela y se avisa en el informe,Meses vecinos para los bordes de P6 y P7,siguiente
 2026-01,test,NOTIFICAR,W5,Completitud,0.0,==,0.0,variables,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,Variables de X (fuera de los vacíos esperados) con más del 1 % vacío,
-2026-01,test,NOTIFICAR,W3,Consistencia,1.0,==,0.0,vuelos,WARNING,FAIL,NOTIFICAR: se congela y se avisa en el informe,Duración programada entre 0 y 19.5 h (H9),
+2026-01,test,NOTIFICAR,W3,Consistencia,0.0,==,0.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09)",5 en la cuarentena de duración
 2026-01,test,NOTIFICAR,W8,Exactitud,0.999992,>=,0.999,proporción,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6)",
 2026-01,test,NOTIFICAR,W9,Puntualidad,59.0,<=,120.0,minutos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,P99 de la antigüedad del METAR de origen en T_corte (SLA),
-2026-01,test,NOTIFICAR,W7,Completitud,0.0,<=,262.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 262,722"
+2026-01,test,NOTIFICAR,W7,Completitud,0.0,<=,262.0,vuelos,WARNING,PASS,NOTIFICAR: se congela y se avisa en el informe,"Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22)","0 de 262,721"

@@ -1,7 +1,7 @@
 {
-  "created_utc": "2026-12-02T17:33:53Z",
-  "finished_utc": "2026-12-02T17:41:34Z",
-  "git_commit": "773dfc0f0a6b88d8b444a40e42dde4a1c0b00bbc",
+  "created_utc": "2026-12-03T10:20:41Z",
+  "finished_utc": "2026-12-03T10:28:57Z",
+  "git_commit": "09f186a202083d22ad3e9d49b68f15d1c14a991b",
   "git_cambios_sin_confirmar": false,
   "contract_version": "2.0",
   "raiz": "data",
@@ -544,8 +544,8 @@
       "2024-10",
       "2025-01"
     ],
-    "SPLIT_GAP_DAYS": 1,
-    "FINAL_TRAIN_END": "2025-01-30",
+    "SPLIT_GAP_DAYS": 2,
+    "FINAL_TRAIN_END": "2025-01-29",
     "TEST_START": "2025-02-01",
     "TEST_END": "2026-01-31",
     "PREDICTION_HORIZON_H": 4,
@@ -569,11 +569,11 @@
     "month_cos",
     "is_holiday_window",
     "flight_bearing",
-    "faa_size_origin",
     "faa_size_dest",
     "recent_delay_median",
     "recent_delay_rate",
     "recent_flight_count",
+    "recent_delay_was_missing",
     "scheduled_departures_hour_origin",
     "scheduled_departures_hour_dest",
     "scheduled_arrivals_hour_origin",
@@ -596,8 +596,8 @@
     "showers_previous_day1_dest",
     "snowfall_previous_day1_origin",
     "snowfall_previous_day1_dest",
-    "weather_code_previous_day1_origin",
-    "weather_code_previous_day1_dest",
+    "weather_group_previous_day1_origin",
+    "weather_group_previous_day1_dest",
     "pressure_msl_previous_day1_origin",
     "pressure_msl_previous_day1_dest",
     "surface_pressure_previous_day1_origin",
@@ -647,21 +647,27 @@
     "p01i_metar_dest",
     "p01i_metar_dest_was_missing",
     "gust_metar_origin",
+    "gust_excess_metar_origin",
     "ceiling_ft_metar_origin",
+    "has_ceiling_metar_origin",
     "sky_cover_metar_origin",
     "wx_thunder_metar_origin",
     "wx_rain_metar_origin",
     "wx_snow_metar_origin",
     "wx_freezing_metar_origin",
     "wx_obscuration_metar_origin",
+    "wx_severe_metar_origin",
     "gust_metar_dest",
+    "gust_excess_metar_dest",
     "ceiling_ft_metar_dest",
+    "has_ceiling_metar_dest",
     "sky_cover_metar_dest",
     "wx_thunder_metar_dest",
     "wx_rain_metar_dest",
     "wx_snow_metar_dest",
     "wx_freezing_metar_dest",
     "wx_obscuration_metar_dest",
+    "wx_severe_metar_dest",
     "metar_age_min_origin",
     "metar_age_min_dest"
   ],
@@ -677,225 +683,225 @@
       "mes": "2024-02",
       "conjunto": "desarrollo",
       "filas": 259945,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "NOTIFICAR",
-      "sha256": "5bfb41e59fb5824881c21e3229ec70e45688c9e035406dc738bc9ecfd012411c"
+      "sha256": "7d74709b0550c015929cca70619220d0d20896fea0922a94ec32bb8a23cbec48"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-03.parquet",
       "mes": "2024-03",
       "conjunto": "desarrollo",
       "filas": 293855,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "053f60a88368f86a28d72696a4aae5184626c21eaef5062d39a564a115376c53"
+      "sha256": "31add9456f31d71a88e936ce477d764e82063d24fd8a6e444fbb69bda480c49e"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-04.parquet",
       "mes": "2024-04",
       "conjunto": "desarrollo",
       "filas": 291281,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "92d39e739aa5bdd076cad5aff2f9a0aa4ff61fdbe99dbe1c2ba3ed7d73f7927b"
+      "sha256": "fc20ba56b5a8630d76f7f0e907bc21776c34d67cb556982d5811f14aa5e38a22"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-05.parquet",
       "mes": "2024-05",
       "conjunto": "desarrollo",
       "filas": 303752,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "bec829a72f5ade4146a283820adefb4f5654302d12ed8e298d4eae3a6e1c3530"
+      "sha256": "3504ce607799fe36886cfc1b6a22b10160dfd29d3dd9b412710e2765d916c168"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-06.parquet",
       "mes": "2024-06",
       "conjunto": "desarrollo",
       "filas": 300269,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "0e97a7527000256c2eff2db74cde4e2be248199c8925b8ee94c8d0e3d1ab1af2"
+      "sha256": "d60b85d49aedfdcfa6cc16695931dc4054f22130a9a0912b4a2d1d63dda34dda"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-07.parquet",
       "mes": "2024-07",
       "conjunto": "desarrollo",
       "filas": 305747,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "e5722129c37941f4e932a4c18646edb52e852a66d12f21c1fe45362bc3fe4328"
+      "sha256": "4a5fcd7620155808fea4bef5d44c93a9f109e44f2ec530d2df7a86d1819ca9c6"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-08.parquet",
       "mes": "2024-08",
       "conjunto": "desarrollo",
-      "filas": 305314,
-      "columnas": 120,
+      "filas": 305313,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "d08634a8611ac38f1e33452588361bbbd0ee0455be9edb83f5e75da306b744ae"
+      "sha256": "399455807117c38dcf855e73cf62f3af7058bf4bef3eba39c5d2f07844fc5c25"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-09.parquet",
       "mes": "2024-09",
       "conjunto": "desarrollo",
       "filas": 293560,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "d9d499968ccc3652c774ace30e8d87cd268eb8cfd0872a4d2f99317f330434bd"
+      "sha256": "f19843782e256b5857c1a43c1d3ba631189eb7e5398a05c9ea38648199d7a7e1"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-10.parquet",
       "mes": "2024-10",
       "conjunto": "desarrollo",
       "filas": 308634,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "e0a6337f8bce0241e91ad17430d115dd5caef89b58a13adf2b725cb7ebbc6a24"
+      "sha256": "8207e96dd8f52a57c22dbc88f1c6754e472e5eeefb2d1b6179b4347d7181a2f1"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-11.parquet",
       "mes": "2024-11",
       "conjunto": "desarrollo",
       "filas": 289405,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "532d5cdb1b0ffdde3d1e174b534698c3f770882e406a98cbea08c1a8a10e98f2"
+      "sha256": "a861bf90ca8f69e43dcd681e7516bb51316f624f69db1b3e60bcab85b2a02b3d"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2024-12.parquet",
       "mes": "2024-12",
       "conjunto": "desarrollo",
       "filas": 295890,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "f94e04a50f3974649893c3175969143057699a8032681230290f36db5e0e0a25"
+      "sha256": "7adca64f809305b640a3aa9aefdfe219b673e4887598a4d187ed70cbb4669ace"
     },
     {
       "archivo": "data/processed/splits/desarrollo_2025-01.parquet",
       "mes": "2025-01",
       "conjunto": "desarrollo",
       "filas": 267203,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "c52658ef05fffbcee32d9db3e233a76dc06607d96862aca298006ecca73f16fa"
+      "sha256": "98ef198b53aff496906d949e4fb204f70f74847615c66e7035bbf4bacbec4da0"
     },
     {
       "archivo": "data/processed/splits/test_2025-02.parquet",
       "mes": "2025-02",
       "conjunto": "test",
       "filas": 252576,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "fb3bd3fd4cf95a77385dafbf281d9965a292b071a7252210445543d52263de43"
+      "sha256": "26d8cb510bb79e07089100c3758829418b78b6ad3c0a8498eec544d60dae125d"
     },
     {
       "archivo": "data/processed/splits/test_2025-03.parquet",
       "mes": "2025-03",
       "conjunto": "test",
-      "filas": 298965,
-      "columnas": 120,
-      "decision": "NOTIFICAR",
-      "sha256": "583dc8fc5b305507aa006595c4f01ca69c8149be90744c7d458be64d21939291"
+      "filas": 298964,
+      "columnas": 129,
+      "decision": "ACEPTAR",
+      "sha256": "8463e22d290abd5e70393b954527f5276b295ddb42bc78794bd5551bfb7f14b8"
     },
     {
       "archivo": "data/processed/splits/test_2025-04.parquet",
       "mes": "2025-04",
       "conjunto": "test",
       "filas": 291324,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "3067730af2acbf372374ab565cacda4b46cd189f2c16817b134031b886f2518c"
+      "sha256": "62a5fa4acb5da38b12190234b12927edd8a1f572122870c6cd8502982f82684f"
     },
     {
       "archivo": "data/processed/splits/test_2025-05.parquet",
       "mes": "2025-05",
       "conjunto": "test",
       "filas": 301438,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "818c74736b4b3d93bd54ab8d272903447b511486de2c9d5552e811d151710ebb"
+      "sha256": "30f6ae6b8643f511f9f07216b839fccab75933fa7425efbe7564dd120cd80e5b"
     },
     {
       "archivo": "data/processed/splits/test_2025-06.parquet",
       "mes": "2025-06",
       "conjunto": "test",
       "filas": 299446,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "96d1d883ab1945195dfbc4749ecc184aa23d40cd182674916766d18f2d7315d5"
+      "sha256": "192d1849909b5621904730416736c9ea6ab47ded88c63294d79505a783555d4d"
     },
     {
       "archivo": "data/processed/splits/test_2025-07.parquet",
       "mes": "2025-07",
       "conjunto": "test",
       "filas": 306508,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "277c371ea63ea08cd5d0ef3813adefdbd6e9cf0d078074431cd5f6516aa4e470"
+      "sha256": "a0cf7ecbd2266027088b08ff65e72fd7cc99f793dd8015d4e78cc17b4c6bde34"
     },
     {
       "archivo": "data/processed/splits/test_2025-08.parquet",
       "mes": "2025-08",
       "conjunto": "test",
-      "filas": 298570,
-      "columnas": 120,
-      "decision": "NOTIFICAR",
-      "sha256": "9151f6b608fff032ed9c2c7762de2d51d06a4f294e54f3804c059a9094cbd305"
+      "filas": 298569,
+      "columnas": 129,
+      "decision": "ACEPTAR",
+      "sha256": "27219bf57efebe501821414b1276a69aba2dc6c7a7da4ccbe71e5f0bc0ad083f"
     },
     {
       "archivo": "data/processed/splits/test_2025-09.parquet",
       "mes": "2025-09",
       "conjunto": "test",
       "filas": 281614,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "fd6c23fc4d6e55112ab8d51e144ed09d31acd5598c872c8fccc1c24fc1e9c114"
+      "sha256": "6c627182b0c715328d55e5b2eb0ec7359b183ab6ff2eaf20730098e6f860ff38"
     },
     {
       "archivo": "data/processed/splits/test_2025-10.parquet",
       "mes": "2025-10",
       "conjunto": "test",
       "filas": 303350,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "fc22cf5d955ee445a646b381d294ac93be9ca3c2c464640fa2675f591309845d"
+      "sha256": "75dc2e57ff110206309ac51ffebda3450965149fc63394e5466f196358d53c82"
     },
     {
       "archivo": "data/processed/splits/test_2025-11.parquet",
       "mes": "2025-11",
       "conjunto": "test",
-      "filas": 279980,
-      "columnas": 120,
-      "decision": "NOTIFICAR",
-      "sha256": "5d9fb3979c3d63593c08e4100a42ff3adc946ab28c25f50e1a2873b878597a55"
+      "filas": 279979,
+      "columnas": 129,
+      "decision": "ACEPTAR",
+      "sha256": "6fd9e3ab813e6b50260e603f94b78e7386fd48feb29230bbbfe5c50e3971b1dd"
     },
     {
       "archivo": "data/processed/splits/test_2025-12.parquet",
       "mes": "2025-12",
       "conjunto": "test",
       "filas": 288736,
-      "columnas": 120,
+      "columnas": 129,
       "decision": "ACEPTAR",
-      "sha256": "ec5430b7546bf6918e4486199cd5402e6c5ad33ca004937615389e15f5d1ee8a"
+      "sha256": "c8be851c9f0158e7c6c88ce76e52ae47bcd64398655a8cadba1c645407649269"
     },
     {
       "archivo": "data/processed/splits/test_2026-01.parquet",
       "mes": "2026-01",
       "conjunto": "test",
-      "filas": 262722,
-      "columnas": 120,
+      "filas": 262721,
+      "columnas": 129,
       "decision": "NOTIFICAR",
-      "sha256": "e5fb6f0490feac5c9280708b30f36fdc485c98f9a2e05cdfcf6690a0c8111ca3"
+      "sha256": "b17625e233bc3cd5ff939019e884fc9d58ae180495a1657a6ee3e1e76f67f7eb"
     },
     {
       "archivo": "data/processed/quarantine.parquet",
       "mes": "todos",
       "conjunto": "cuarentena",
-      "filas": 11,
+      "filas": 98,
       "columnas": 11,
       "decision": "—",
-      "sha256": "ec3a17af72a28716b10c23c9fe03f4fc465cf6577c9fb8c88d2fd3206932ed26"
+      "sha256": "9847bc107ae2090b0f85d2fb895c595f7fd10d1e768c8169d152750af5840ab8"
     }
   ],
   "cuarentena": "data/processed/quarantine.parquet",
