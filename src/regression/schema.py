@@ -178,6 +178,11 @@ KNOWN_METADATA_COLS: frozenset[str] = frozenset(
         "is_delayed",
         "delay_label",
         "cause_label",
+        # Congelación de 3-dic (H32): auditoría, nunca predictoras. La causa con seis
+        # categorías (D18) y el código WMO crudo que en X sustituye weather_group (D19).
+        "cause_label_original",
+        "weather_code_previous_day1_origin",
+        "weather_code_previous_day1_dest",
         "label_quarantine",
         "quarantine_reason",
     "CRSDep_raw",

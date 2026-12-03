@@ -374,6 +374,15 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Comprobación:** cuatro pruebas en `tests/test_p9_metar.py`, que cubren los dos casos, el límite de 60 kt, el viento alto con fenómeno y el indicador `_was_missing` del cruce.
 - **Coste si es un error:** 3 reportes de unos 350.000, y 2 vuelos de desarrollo. Los Parquet lo recogen al congelar otra vez.
 
+### D34 · Clima de destino: se queda en los 20 hubs y se declara como limitación
+
+**2026-12-03 · decide el equipo (Camilo y Emilio), en P13 y la captura, a partir de H5 · opción B de `ESTADO.md`**
+
+- **Qué:** `datos-v2` sigue con el clima de los 20 hubs. El 58 % de los vuelos no tiene clima de destino (H5); el `Pipeline` lo imputa con la mediana de entrenamiento y lo marca con su indicador (D14). No se abre `datos-v3`.
+- **Por qué:** ampliar la captura obliga a congelar otra vez y a repetir todas las corridas de C y R. Con la congelación del 3-dic recién publicada (H32), el equipo prefiere cerrar el contrato de datos y que Alberto y Dylan corran sobre datos estables.
+- **Alternativa descartada:** opción A, `datos-v3` con unos 50 destinos elegidos por frecuencia (el 80 % de los vuelos tendría clima, H5). Es la mejora de datos con más efecto posible; queda como trabajo futuro.
+- **Coste:** las variables `*_dest` del clima aportan menos señal de la que podrían. Se explica en la memoria como limitación, junto con la mejora propuesta.
+
 ---
 
 ## Hallazgos
@@ -671,3 +680,4 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Expectativa:** cada lote de desarrollo debe contener las variables permitidas por `config.FEATURES_ALLOWED` y una clave completa para que C7 pueda entrenar y el regresor pueda unir probabilidades 1:1.
 - **Diagnóstico:** los 12 lotes comparten la misma discrepancia: falta `recent_delay_was_missing` (requerida por la configuración activa) y permanece la variable histórica `faa_size_origin`. En `desarrollo_2024-08.parquet` se encontró además una clave nula de `Flight_Number_Reporting_Airline`. El artefacto `data/processed/oof_probs.parquet` tampoco existe.
 - **Decisión:** no ejecutar C7/I1 con columnas omitidas, no eliminar la variable exigida para hacer pasar la carga y no sustituir la clave nula por un identificador artificial. Preprocesamiento/P14 debe reconciliar y volver a publicar los lotes de desarrollo, conservando el test intacto; después se podrá generar OOF y medir I1. El cargador I1 ya acepta el formato C7 `p_<clase>` y lo normaliza internamente a `prob_<clase>`.
+- **Resolución (3-dic, Camilo, con el visto bueno de Emilio):** el código ya generaba `recent_delay_was_missing` (D20) y mandaba la clave incompleta a la cuarentena (H30); el problema era solo de congelación. Se congelaron otra vez los 24 meses, también los 12 de test: a los `test_*` anteriores les faltaban las 9 variables nuevas (D19, D20) y I2 no habría podido cargarlos. Congelar no evalúa ningún modelo sobre el test. `check_curated_schema()` (`src/data/checks.py`) compara cada Parquet con `FEATURES_ALLOWED`, `python -m src.data mount curated` sale con error si falta alguna, y `src.freeze` se niega a escribir un lote incompleto.

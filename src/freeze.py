@@ -40,6 +40,7 @@ import pandas as pd
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 import config
 from config import IMPOSSIBLE_DURATION_H
+from src.data.checks import missing_features
 from src.data.load import IEM_TRACE_VALUE, load_iem, load_open_meteo
 from src.data.manifest import read_manifest
 from src.dataset import QUARANTINE_COLUMNS, build_month, load_month
@@ -250,6 +251,9 @@ def run(start: str = config.DATA_START, end: str = config.DATA_END, raiz: Path =
         decisions += _decision_rows(month, counts, batch.decision)
         quarantine += [q.assign(mes=month, conjunto=batch.split) for q in (time_quarantine, label_quarantine) if len(q)]
         if batch.decision != "CUARENTENA":
+            missing = missing_features(frame.columns)
+            if missing:   # H32: nunca congelar un lote que no cumple la lista blanca
+                raise ValueError(f"{month}: faltan variables de FEATURES_ALLOWED: {', '.join(missing)}")
             path = dest / f"{batch.split}_{month}.parquet"
             _compact(frame).to_parquet(path, index=False)
             outputs.append({"archivo": _rel(path), "mes": month, "conjunto": batch.split, "filas": len(frame),
