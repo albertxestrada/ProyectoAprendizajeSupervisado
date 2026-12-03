@@ -1,0 +1,1461 @@
+{
+  "creado_utc": "2026-12-03T11:27:25+00:00",
+  "sklearn": "1.7.2",
+  "filas_train": 3496665,
+  "entradas": [
+    {
+      "variable": "Reporting_Airline",
+      "ramas": [
+        "categorica"
+      ],
+      "disponibilidad": "horario publicado; se conoce al programar el vuelo"
+    },
+    {
+      "variable": "Origin",
+      "ramas": [
+        "categorica"
+      ],
+      "disponibilidad": "horario publicado; se conoce al programar el vuelo"
+    },
+    {
+      "variable": "Dest",
+      "ramas": [
+        "categorica"
+      ],
+      "disponibilidad": "horario publicado; se conoce al programar el vuelo"
+    },
+    {
+      "variable": "weather_group_previous_day1_origin",
+      "ramas": [
+        "clima_categorica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "weather_group_previous_day1_dest",
+      "ramas": [
+        "clima_categorica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "flight_bearing",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "coordenadas fijas de origen y destino"
+    },
+    {
+      "variable": "recent_delay_rate",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P6: llegadas de la aerolinea al origen en [T_corte - 2 h, T_corte); nada posterior al corte"
+    },
+    {
+      "variable": "temperature_2m_previous_day1_origin",
+      "ramas": [
+        "num_simetrica",
+        "pronostico_ausente"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "temperature_2m_previous_day1_dest",
+      "ramas": [
+        "num_simetrica",
+        "pronostico_ausente"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "relative_humidity_2m_previous_day1_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "relative_humidity_2m_previous_day1_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "dew_point_2m_previous_day1_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "dew_point_2m_previous_day1_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "apparent_temperature_previous_day1_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "apparent_temperature_previous_day1_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "pressure_msl_previous_day1_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "pressure_msl_previous_day1_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "surface_pressure_previous_day1_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "surface_pressure_previous_day1_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "cloud_cover_previous_day1_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "cloud_cover_previous_day1_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "lifted_index_previous_day1_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "lifted_index_previous_day1_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "tmpf_metar_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "dwpf_metar_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "relh_metar_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "alti_metar_origin",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "tmpf_metar_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "dwpf_metar_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "relh_metar_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "alti_metar_dest",
+      "ramas": [
+        "num_simetrica"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "CRSElapsedTime",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "horario publicado; se conoce al programar el vuelo"
+    },
+    {
+      "variable": "Distance",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "horario publicado; se conoce al programar el vuelo"
+    },
+    {
+      "variable": "recent_delay_median",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P6: llegadas de la aerolinea al origen en [T_corte - 2 h, T_corte); nada posterior al corte"
+    },
+    {
+      "variable": "recent_flight_count",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P6: llegadas de la aerolinea al origen en [T_corte - 2 h, T_corte); nada posterior al corte"
+    },
+    {
+      "variable": "scheduled_departures_hour_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P7: conteo del horario programado completo, cancelados incluidos"
+    },
+    {
+      "variable": "scheduled_departures_hour_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P7: conteo del horario programado completo, cancelados incluidos"
+    },
+    {
+      "variable": "scheduled_arrivals_hour_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P7: conteo del horario programado completo, cancelados incluidos"
+    },
+    {
+      "variable": "scheduled_arrivals_hour_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P7: conteo del horario programado completo, cancelados incluidos"
+    },
+    {
+      "variable": "hour_congestion_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P7: conteo del horario programado completo, cancelados incluidos"
+    },
+    {
+      "variable": "hour_congestion_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P7: conteo del horario programado completo, cancelados incluidos"
+    },
+    {
+      "variable": "precipitation_previous_day1_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "precipitation_previous_day1_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "rain_previous_day1_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "rain_previous_day1_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "showers_previous_day1_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "showers_previous_day1_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "snowfall_previous_day1_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "snowfall_previous_day1_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "wind_speed_10m_previous_day1_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "wind_speed_10m_previous_day1_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "wind_gusts_10m_previous_day1_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "wind_gusts_10m_previous_day1_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "cape_previous_day1_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "cape_previous_day1_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "sknt_metar_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "vsby_metar_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "p01i_metar_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "sknt_metar_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "vsby_metar_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "p01i_metar_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "gust_metar_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "gust_excess_metar_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "ceiling_ft_metar_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "gust_metar_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "gust_excess_metar_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "ceiling_ft_metar_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "metar_age_min_origin",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "metar_age_min_dest",
+      "ramas": [
+        "num_cola_pesada"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "faa_size_dest",
+      "ramas": [
+        "ordinal"
+      ],
+      "disponibilidad": "categoria FAA fija, calculada con el primer año de datos (dentro de train, D12)"
+    },
+    {
+      "variable": "sky_cover_metar_origin",
+      "ramas": [
+        "ordinal"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "sky_cover_metar_dest",
+      "ramas": [
+        "ordinal"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "hour_sin",
+      "ramas": [
+        "ciclica"
+      ],
+      "disponibilidad": "derivada de la fecha y hora programadas; se conoce al programar"
+    },
+    {
+      "variable": "hour_cos",
+      "ramas": [
+        "ciclica"
+      ],
+      "disponibilidad": "derivada de la fecha y hora programadas; se conoce al programar"
+    },
+    {
+      "variable": "dow_sin",
+      "ramas": [
+        "ciclica"
+      ],
+      "disponibilidad": "derivada de la fecha y hora programadas; se conoce al programar"
+    },
+    {
+      "variable": "dow_cos",
+      "ramas": [
+        "ciclica"
+      ],
+      "disponibilidad": "derivada de la fecha y hora programadas; se conoce al programar"
+    },
+    {
+      "variable": "month_sin",
+      "ramas": [
+        "ciclica"
+      ],
+      "disponibilidad": "derivada de la fecha y hora programadas; se conoce al programar"
+    },
+    {
+      "variable": "month_cos",
+      "ramas": [
+        "ciclica"
+      ],
+      "disponibilidad": "derivada de la fecha y hora programadas; se conoce al programar"
+    },
+    {
+      "variable": "is_weekend",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "derivada de la fecha y hora programadas; se conoce al programar"
+    },
+    {
+      "variable": "is_holiday_window",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "derivada de la fecha y hora programadas; se conoce al programar"
+    },
+    {
+      "variable": "recent_delay_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P6: llegadas de la aerolinea al origen en [T_corte - 2 h, T_corte); nada posterior al corte; 1 si la ventana esta vacia (D20)"
+    },
+    {
+      "variable": "tmpf_metar_origin_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "dwpf_metar_origin_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "relh_metar_origin_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "sknt_metar_origin_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "drct_metar_origin_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "alti_metar_origin_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "vsby_metar_origin_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "p01i_metar_origin_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "tmpf_metar_dest_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "dwpf_metar_dest_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "relh_metar_dest_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "sknt_metar_dest_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "drct_metar_dest_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "alti_metar_dest_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "vsby_metar_dest_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "p01i_metar_dest_was_missing",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "has_ceiling_metar_origin",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_thunder_metar_origin",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_rain_metar_origin",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_snow_metar_origin",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_freezing_metar_origin",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_obscuration_metar_origin",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_severe_metar_origin",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "has_ceiling_metar_dest",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_thunder_metar_dest",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_rain_metar_dest",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_snow_metar_dest",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_freezing_metar_dest",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_obscuration_metar_dest",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wx_severe_metar_dest",
+      "ramas": [
+        "binaria"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "wind_direction_10m_previous_day1_origin",
+      "ramas": [
+        "circular"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "wind_direction_10m_previous_day1_dest",
+      "ramas": [
+        "circular"
+      ],
+      "disponibilidad": "P8: pronostico predicho 24 h antes de la hora valida; corrida al menos 19,5 h antes de T_corte"
+    },
+    {
+      "variable": "drct_metar_origin",
+      "ramas": [
+        "circular"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    },
+    {
+      "variable": "drct_metar_dest",
+      "ramas": [
+        "circular"
+      ],
+      "disponibilidad": "P9: ultimo METAR estrictamente anterior a T_corte, como mucho 4 h antes"
+    }
+  ],
+  "ramas": [
+    {
+      "rama": "categorica",
+      "pasos": [
+        "RareLevelOneHot"
+      ],
+      "entradas": 3,
+      "salidas": 181
+    },
+    {
+      "rama": "clima_categorica",
+      "pasos": [
+        "RareLevelOneHot"
+      ],
+      "entradas": 2,
+      "salidas": 17
+    },
+    {
+      "rama": "num_simetrica",
+      "pasos": [
+        "FunctionTransformer",
+        "SimpleImputer",
+        "StandardScaler"
+      ],
+      "entradas": 26,
+      "salidas": 26
+    },
+    {
+      "rama": "num_cola_pesada",
+      "pasos": [
+        "FunctionTransformer",
+        "FunctionTransformer",
+        "SimpleImputer",
+        "RobustScaler"
+      ],
+      "entradas": 38,
+      "salidas": 38
+    },
+    {
+      "rama": "ordinal",
+      "pasos": [
+        "FunctionTransformer",
+        "SimpleImputer"
+      ],
+      "entradas": 3,
+      "salidas": 5
+    },
+    {
+      "rama": "ciclica",
+      "pasos": [
+        "FunctionTransformer"
+      ],
+      "entradas": 6,
+      "salidas": 6
+    },
+    {
+      "rama": "binaria",
+      "pasos": [
+        "FunctionTransformer",
+        "SimpleImputer"
+      ],
+      "entradas": 33,
+      "salidas": 33
+    },
+    {
+      "rama": "circular",
+      "pasos": [
+        "FunctionTransformer",
+        "SimpleImputer"
+      ],
+      "entradas": 4,
+      "salidas": 8
+    },
+    {
+      "rama": "pronostico_ausente",
+      "pasos": [
+        "MissingIndicator"
+      ],
+      "entradas": 2,
+      "salidas": 2
+    }
+  ],
+  "salidas": [
+    "categorica__Reporting_Airline_9E",
+    "categorica__Reporting_Airline_AA",
+    "categorica__Reporting_Airline_AS",
+    "categorica__Reporting_Airline_B6",
+    "categorica__Reporting_Airline_DL",
+    "categorica__Reporting_Airline_F9",
+    "categorica__Reporting_Airline_G4",
+    "categorica__Reporting_Airline_HA",
+    "categorica__Reporting_Airline_MQ",
+    "categorica__Reporting_Airline_NK",
+    "categorica__Reporting_Airline_OH",
+    "categorica__Reporting_Airline_OO",
+    "categorica__Reporting_Airline_UA",
+    "categorica__Reporting_Airline_WN",
+    "categorica__Reporting_Airline_YX",
+    "categorica__Reporting_Airline_otros",
+    "categorica__Origin_ATL",
+    "categorica__Origin_BOS",
+    "categorica__Origin_CLT",
+    "categorica__Origin_DEN",
+    "categorica__Origin_DFW",
+    "categorica__Origin_DTW",
+    "categorica__Origin_EWR",
+    "categorica__Origin_FLL",
+    "categorica__Origin_IAH",
+    "categorica__Origin_JFK",
+    "categorica__Origin_LAS",
+    "categorica__Origin_LAX",
+    "categorica__Origin_MCO",
+    "categorica__Origin_MIA",
+    "categorica__Origin_MSP",
+    "categorica__Origin_ORD",
+    "categorica__Origin_PHL",
+    "categorica__Origin_PHX",
+    "categorica__Origin_SEA",
+    "categorica__Origin_SFO",
+    "categorica__Origin_otros",
+    "categorica__Dest_ABQ",
+    "categorica__Dest_ALB",
+    "categorica__Dest_ANC",
+    "categorica__Dest_ASE",
+    "categorica__Dest_ATL",
+    "categorica__Dest_ATW",
+    "categorica__Dest_AUS",
+    "categorica__Dest_AVL",
+    "categorica__Dest_BDL",
+    "categorica__Dest_BHM",
+    "categorica__Dest_BIS",
+    "categorica__Dest_BNA",
+    "categorica__Dest_BOI",
+    "categorica__Dest_BOS",
+    "categorica__Dest_BTR",
+    "categorica__Dest_BTV",
+    "categorica__Dest_BUF",
+    "categorica__Dest_BUR",
+    "categorica__Dest_BWI",
+    "categorica__Dest_BZN",
+    "categorica__Dest_CAE",
+    "categorica__Dest_CHA",
+    "categorica__Dest_CHS",
+    "categorica__Dest_CID",
+    "categorica__Dest_CLE",
+    "categorica__Dest_CLT",
+    "categorica__Dest_CMH",
+    "categorica__Dest_COS",
+    "categorica__Dest_CVG",
+    "categorica__Dest_DAL",
+    "categorica__Dest_DAY",
+    "categorica__Dest_DCA",
+    "categorica__Dest_DEN",
+    "categorica__Dest_DFW",
+    "categorica__Dest_DRO",
+    "categorica__Dest_DSM",
+    "categorica__Dest_DTW",
+    "categorica__Dest_ECP",
+    "categorica__Dest_EGE",
+    "categorica__Dest_ELP",
+    "categorica__Dest_EUG",
+    "categorica__Dest_EWR",
+    "categorica__Dest_EYW",
+    "categorica__Dest_FAR",
+    "categorica__Dest_FAT",
+    "categorica__Dest_FLL",
+    "categorica__Dest_FSD",
+    "categorica__Dest_FWA",
+    "categorica__Dest_GEG",
+    "categorica__Dest_GJT",
+    "categorica__Dest_GRB",
+    "categorica__Dest_GRR",
+    "categorica__Dest_GSO",
+    "categorica__Dest_GSP",
+    "categorica__Dest_HNL",
+    "categorica__Dest_HOU",
+    "categorica__Dest_HPN",
+    "categorica__Dest_HSV",
+    "categorica__Dest_IAD",
+    "categorica__Dest_IAH",
+    "categorica__Dest_ICT",
+    "categorica__Dest_ILM",
+    "categorica__Dest_IND",
+    "categorica__Dest_JAC",
+    "categorica__Dest_JAN",
+    "categorica__Dest_JAX",
+    "categorica__Dest_JFK",
+    "categorica__Dest_KOA",
+    "categorica__Dest_LAS",
+    "categorica__Dest_LAX",
+    "categorica__Dest_LBB",
+    "categorica__Dest_LEX",
+    "categorica__Dest_LGA",
+    "categorica__Dest_LGB",
+    "categorica__Dest_LIH",
+    "categorica__Dest_LIT",
+    "categorica__Dest_MAF",
+    "categorica__Dest_MCI",
+    "categorica__Dest_MCO",
+    "categorica__Dest_MDT",
+    "categorica__Dest_MDW",
+    "categorica__Dest_MEM",
+    "categorica__Dest_MFE",
+    "categorica__Dest_MIA",
+    "categorica__Dest_MKE",
+    "categorica__Dest_MLI",
+    "categorica__Dest_MRY",
+    "categorica__Dest_MSN",
+    "categorica__Dest_MSP",
+    "categorica__Dest_MSY",
+    "categorica__Dest_MYR",
+    "categorica__Dest_OAK",
+    "categorica__Dest_OGG",
+    "categorica__Dest_OKC",
+    "categorica__Dest_OMA",
+    "categorica__Dest_ONT",
+    "categorica__Dest_ORD",
+    "categorica__Dest_ORF",
+    "categorica__Dest_PBI",
+    "categorica__Dest_PDX",
+    "categorica__Dest_PHL",
+    "categorica__Dest_PHX",
+    "categorica__Dest_PIT",
+    "categorica__Dest_PNS",
+    "categorica__Dest_PSC",
+    "categorica__Dest_PSP",
+    "categorica__Dest_PVD",
+    "categorica__Dest_PWM",
+    "categorica__Dest_RAP",
+    "categorica__Dest_RDM",
+    "categorica__Dest_RDU",
+    "categorica__Dest_RIC",
+    "categorica__Dest_RNO",
+    "categorica__Dest_ROC",
+    "categorica__Dest_RSW",
+    "categorica__Dest_SAN",
+    "categorica__Dest_SAT",
+    "categorica__Dest_SAV",
+    "categorica__Dest_SBA",
+    "categorica__Dest_SBN",
+    "categorica__Dest_SBP",
+    "categorica__Dest_SDF",
+    "categorica__Dest_SEA",
+    "categorica__Dest_SFO",
+    "categorica__Dest_SGF",
+    "categorica__Dest_SHV",
+    "categorica__Dest_SJC",
+    "categorica__Dest_SJU",
+    "categorica__Dest_SLC",
+    "categorica__Dest_SMF",
+    "categorica__Dest_SNA",
+    "categorica__Dest_SRQ",
+    "categorica__Dest_STL",
+    "categorica__Dest_STT",
+    "categorica__Dest_SYR",
+    "categorica__Dest_TLH",
+    "categorica__Dest_TPA",
+    "categorica__Dest_TUL",
+    "categorica__Dest_TUS",
+    "categorica__Dest_TVC",
+    "categorica__Dest_TYS",
+    "categorica__Dest_VPS",
+    "categorica__Dest_XNA",
+    "categorica__Dest_otros",
+    "clima_categorica__weather_group_previous_day1_origin_despejado_nubes",
+    "clima_categorica__weather_group_previous_day1_origin_engelante",
+    "clima_categorica__weather_group_previous_day1_origin_llovizna",
+    "clima_categorica__weather_group_previous_day1_origin_lluvia",
+    "clima_categorica__weather_group_previous_day1_origin_niebla",
+    "clima_categorica__weather_group_previous_day1_origin_nieve",
+    "clima_categorica__weather_group_previous_day1_origin_tormenta",
+    "clima_categorica__weather_group_previous_day1_origin_otros",
+    "clima_categorica__weather_group_previous_day1_dest_despejado_nubes",
+    "clima_categorica__weather_group_previous_day1_dest_engelante",
+    "clima_categorica__weather_group_previous_day1_dest_llovizna",
+    "clima_categorica__weather_group_previous_day1_dest_lluvia",
+    "clima_categorica__weather_group_previous_day1_dest_niebla",
+    "clima_categorica__weather_group_previous_day1_dest_nieve",
+    "clima_categorica__weather_group_previous_day1_dest_sin_dato",
+    "clima_categorica__weather_group_previous_day1_dest_tormenta",
+    "clima_categorica__weather_group_previous_day1_dest_otros",
+    "num_simetrica__flight_bearing",
+    "num_simetrica__recent_delay_rate",
+    "num_simetrica__temperature_2m_previous_day1_origin",
+    "num_simetrica__temperature_2m_previous_day1_dest",
+    "num_simetrica__relative_humidity_2m_previous_day1_origin",
+    "num_simetrica__relative_humidity_2m_previous_day1_dest",
+    "num_simetrica__dew_point_2m_previous_day1_origin",
+    "num_simetrica__dew_point_2m_previous_day1_dest",
+    "num_simetrica__apparent_temperature_previous_day1_origin",
+    "num_simetrica__apparent_temperature_previous_day1_dest",
+    "num_simetrica__pressure_msl_previous_day1_origin",
+    "num_simetrica__pressure_msl_previous_day1_dest",
+    "num_simetrica__surface_pressure_previous_day1_origin",
+    "num_simetrica__surface_pressure_previous_day1_dest",
+    "num_simetrica__cloud_cover_previous_day1_origin",
+    "num_simetrica__cloud_cover_previous_day1_dest",
+    "num_simetrica__lifted_index_previous_day1_origin",
+    "num_simetrica__lifted_index_previous_day1_dest",
+    "num_simetrica__tmpf_metar_origin",
+    "num_simetrica__dwpf_metar_origin",
+    "num_simetrica__relh_metar_origin",
+    "num_simetrica__alti_metar_origin",
+    "num_simetrica__tmpf_metar_dest",
+    "num_simetrica__dwpf_metar_dest",
+    "num_simetrica__relh_metar_dest",
+    "num_simetrica__alti_metar_dest",
+    "num_cola_pesada__CRSElapsedTime",
+    "num_cola_pesada__Distance",
+    "num_cola_pesada__recent_delay_median",
+    "num_cola_pesada__recent_flight_count",
+    "num_cola_pesada__scheduled_departures_hour_origin",
+    "num_cola_pesada__scheduled_departures_hour_dest",
+    "num_cola_pesada__scheduled_arrivals_hour_origin",
+    "num_cola_pesada__scheduled_arrivals_hour_dest",
+    "num_cola_pesada__hour_congestion_origin",
+    "num_cola_pesada__hour_congestion_dest",
+    "num_cola_pesada__precipitation_previous_day1_origin",
+    "num_cola_pesada__precipitation_previous_day1_dest",
+    "num_cola_pesada__rain_previous_day1_origin",
+    "num_cola_pesada__rain_previous_day1_dest",
+    "num_cola_pesada__showers_previous_day1_origin",
+    "num_cola_pesada__showers_previous_day1_dest",
+    "num_cola_pesada__snowfall_previous_day1_origin",
+    "num_cola_pesada__snowfall_previous_day1_dest",
+    "num_cola_pesada__wind_speed_10m_previous_day1_origin",
+    "num_cola_pesada__wind_speed_10m_previous_day1_dest",
+    "num_cola_pesada__wind_gusts_10m_previous_day1_origin",
+    "num_cola_pesada__wind_gusts_10m_previous_day1_dest",
+    "num_cola_pesada__cape_previous_day1_origin",
+    "num_cola_pesada__cape_previous_day1_dest",
+    "num_cola_pesada__sknt_metar_origin",
+    "num_cola_pesada__vsby_metar_origin",
+    "num_cola_pesada__p01i_metar_origin",
+    "num_cola_pesada__sknt_metar_dest",
+    "num_cola_pesada__vsby_metar_dest",
+    "num_cola_pesada__p01i_metar_dest",
+    "num_cola_pesada__gust_metar_origin",
+    "num_cola_pesada__gust_excess_metar_origin",
+    "num_cola_pesada__ceiling_ft_metar_origin",
+    "num_cola_pesada__gust_metar_dest",
+    "num_cola_pesada__gust_excess_metar_dest",
+    "num_cola_pesada__ceiling_ft_metar_dest",
+    "num_cola_pesada__metar_age_min_origin",
+    "num_cola_pesada__metar_age_min_dest",
+    "ordinal__faa_size_dest",
+    "ordinal__sky_cover_metar_origin",
+    "ordinal__sky_cover_metar_dest",
+    "ordinal__missingindicator_sky_cover_metar_origin",
+    "ordinal__missingindicator_sky_cover_metar_dest",
+    "ciclica__hour_sin",
+    "ciclica__hour_cos",
+    "ciclica__dow_sin",
+    "ciclica__dow_cos",
+    "ciclica__month_sin",
+    "ciclica__month_cos",
+    "binaria__is_weekend",
+    "binaria__is_holiday_window",
+    "binaria__recent_delay_was_missing",
+    "binaria__tmpf_metar_origin_was_missing",
+    "binaria__dwpf_metar_origin_was_missing",
+    "binaria__relh_metar_origin_was_missing",
+    "binaria__sknt_metar_origin_was_missing",
+    "binaria__drct_metar_origin_was_missing",
+    "binaria__alti_metar_origin_was_missing",
+    "binaria__vsby_metar_origin_was_missing",
+    "binaria__p01i_metar_origin_was_missing",
+    "binaria__tmpf_metar_dest_was_missing",
+    "binaria__dwpf_metar_dest_was_missing",
+    "binaria__relh_metar_dest_was_missing",
+    "binaria__sknt_metar_dest_was_missing",
+    "binaria__drct_metar_dest_was_missing",
+    "binaria__alti_metar_dest_was_missing",
+    "binaria__vsby_metar_dest_was_missing",
+    "binaria__p01i_metar_dest_was_missing",
+    "binaria__has_ceiling_metar_origin",
+    "binaria__wx_thunder_metar_origin",
+    "binaria__wx_rain_metar_origin",
+    "binaria__wx_snow_metar_origin",
+    "binaria__wx_freezing_metar_origin",
+    "binaria__wx_obscuration_metar_origin",
+    "binaria__wx_severe_metar_origin",
+    "binaria__has_ceiling_metar_dest",
+    "binaria__wx_thunder_metar_dest",
+    "binaria__wx_rain_metar_dest",
+    "binaria__wx_snow_metar_dest",
+    "binaria__wx_freezing_metar_dest",
+    "binaria__wx_obscuration_metar_dest",
+    "binaria__wx_severe_metar_dest",
+    "circular__wind_direction_10m_previous_day1_origin_sin",
+    "circular__wind_direction_10m_previous_day1_dest_sin",
+    "circular__drct_metar_origin_sin",
+    "circular__drct_metar_dest_sin",
+    "circular__wind_direction_10m_previous_day1_origin_cos",
+    "circular__wind_direction_10m_previous_day1_dest_cos",
+    "circular__drct_metar_origin_cos",
+    "circular__drct_metar_dest_cos",
+    "pronostico_ausente__missingindicator_temperature_2m_previous_day1_origin",
+    "pronostico_ausente__missingindicator_temperature_2m_previous_day1_dest"
+  ],
+  "n_salidas": 316,
+  "categorias": {
+    "Reporting_Airline": {
+      "niveles": [
+        "9E",
+        "AA",
+        "AS",
+        "B6",
+        "DL",
+        "F9",
+        "G4",
+        "HA",
+        "MQ",
+        "NK",
+        "OH",
+        "OO",
+        "UA",
+        "WN",
+        "YX",
+        "otros"
+      ],
+      "referencia_quitada": null
+    },
+    "Origin": {
+      "niveles": [
+        "ATL",
+        "BOS",
+        "CLT",
+        "DEN",
+        "DFW",
+        "DTW",
+        "EWR",
+        "FLL",
+        "IAH",
+        "JFK",
+        "LAS",
+        "LAX",
+        "MCO",
+        "MIA",
+        "MSP",
+        "ORD",
+        "PHL",
+        "PHX",
+        "SEA",
+        "SFO",
+        "otros"
+      ],
+      "referencia_quitada": null
+    },
+    "Dest": {
+      "niveles": [
+        "ABQ",
+        "ALB",
+        "ANC",
+        "ASE",
+        "ATL",
+        "ATW",
+        "AUS",
+        "AVL",
+        "BDL",
+        "BHM",
+        "BIS",
+        "BNA",
+        "BOI",
+        "BOS",
+        "BTR",
+        "BTV",
+        "BUF",
+        "BUR",
+        "BWI",
+        "BZN",
+        "CAE",
+        "CHA",
+        "CHS",
+        "CID",
+        "CLE",
+        "CLT",
+        "CMH",
+        "COS",
+        "CVG",
+        "DAL",
+        "DAY",
+        "DCA",
+        "DEN",
+        "DFW",
+        "DRO",
+        "DSM",
+        "DTW",
+        "ECP",
+        "EGE",
+        "ELP",
+        "EUG",
+        "EWR",
+        "EYW",
+        "FAR",
+        "FAT",
+        "FLL",
+        "FSD",
+        "FWA",
+        "GEG",
+        "GJT",
+        "GRB",
+        "GRR",
+        "GSO",
+        "GSP",
+        "HNL",
+        "HOU",
+        "HPN",
+        "HSV",
+        "IAD",
+        "IAH",
+        "ICT",
+        "ILM",
+        "IND",
+        "JAC",
+        "JAN",
+        "JAX",
+        "JFK",
+        "KOA",
+        "LAS",
+        "LAX",
+        "LBB",
+        "LEX",
+        "LGA",
+        "LGB",
+        "LIH",
+        "LIT",
+        "MAF",
+        "MCI",
+        "MCO",
+        "MDT",
+        "MDW",
+        "MEM",
+        "MFE",
+        "MIA",
+        "MKE",
+        "MLI",
+        "MRY",
+        "MSN",
+        "MSP",
+        "MSY",
+        "MYR",
+        "OAK",
+        "OGG",
+        "OKC",
+        "OMA",
+        "ONT",
+        "ORD",
+        "ORF",
+        "PBI",
+        "PDX",
+        "PHL",
+        "PHX",
+        "PIT",
+        "PNS",
+        "PSC",
+        "PSP",
+        "PVD",
+        "PWM",
+        "RAP",
+        "RDM",
+        "RDU",
+        "RIC",
+        "RNO",
+        "ROC",
+        "RSW",
+        "SAN",
+        "SAT",
+        "SAV",
+        "SBA",
+        "SBN",
+        "SBP",
+        "SDF",
+        "SEA",
+        "SFO",
+        "SGF",
+        "SHV",
+        "SJC",
+        "SJU",
+        "SLC",
+        "SMF",
+        "SNA",
+        "SRQ",
+        "STL",
+        "STT",
+        "SYR",
+        "TLH",
+        "TPA",
+        "TUL",
+        "TUS",
+        "TVC",
+        "TYS",
+        "VPS",
+        "XNA",
+        "otros"
+      ],
+      "referencia_quitada": null
+    },
+    "weather_group_previous_day1_origin": {
+      "niveles": [
+        "despejado_nubes",
+        "engelante",
+        "llovizna",
+        "lluvia",
+        "niebla",
+        "nieve",
+        "tormenta",
+        "otros"
+      ],
+      "referencia_quitada": null
+    },
+    "weather_group_previous_day1_dest": {
+      "niveles": [
+        "despejado_nubes",
+        "engelante",
+        "llovizna",
+        "lluvia",
+        "niebla",
+        "nieve",
+        "sin_dato",
+        "tormenta",
+        "otros"
+      ],
+      "referencia_quitada": null
+    }
+  },
+  "final_checks": {
+    "checks": {
+      "point_in_time_correct": true,
+      "fitted_on_train": true,
+      "aligned_schema": true,
+      "finite_matrix": true,
+      "no_forbidden_columns": true,
+      "unknown_categories_supported": true
+    },
+    "detail": {
+      "point_in_time_correct": "METAR no anteriores al corte: 0; sin disponibilidad declarada: ninguna",
+      "fitted_on_train": "una copia reajustada con las 3,496,665 filas de train da la misma salida en 5,000 filas de validacion",
+      "aligned_schema": "115 columnas de entrada, 316 de salida",
+      "finite_matrix": "train y validacion sin NaN ni infinitos",
+      "no_forbidden_columns": "prohibidas: ninguna; fuera de la lista: ninguna",
+      "unknown_categories_supported": "probado en: Reporting_Airline, Origin, Dest, weather_group_previous_day1_origin, weather_group_previous_day1_dest"
+    }
+  },
+  "ajustado_con": "final",
+  "train_start": "2024-02-01",
+  "train_end": "2025-01-29"
+}
