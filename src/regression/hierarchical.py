@@ -489,5 +489,10 @@ def compare_with_and_without_oof(
             by_mode["all_causes"]["val_rmse"].to_dict(),
             lower_is_better=True,
         )
+        deltas["all_causes_vs_binary_medae"] = paired_block_comparison(
+            by_mode["binary_only"]["val_median_ae"].to_dict(),
+            by_mode["all_causes"]["val_median_ae"].to_dict(),
+            lower_is_better=True,
+        )
 
     return summary_df, per_block_df, deltas

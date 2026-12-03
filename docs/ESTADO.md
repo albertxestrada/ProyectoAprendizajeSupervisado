@@ -12,22 +12,22 @@ Los tres puntos del 2-dic están resueltos (3-dic, Camilo y Emilio):
 - **Escalado de colas pesadas (P13, D35).** `sign·log1p` antes del `RobustScaler` por defecto cuando se escala; con `scale=False` (árboles, LightGBM) la matriz no cambia. Ya no hace falta pasar `heavy_log1p=True` a la logística ni a Ridge y Lasso.
 - **Clima de destino (D34).** Se queda en los 20 hubs y se declara como limitación en la memoria.
 
-**Última revisión:** 3-dic-2026, en `dylan_branch` tras integrar `origin/main` (PR #22; `061949f`). C1–C7 y el notebook 03 ya están en `main`; esta rama añade la confirmación full-dev de regresión, I1 preparado y el artefacto provisional.
+**Última revisión:** 3-dic-2026, en `dylan_branch` tras integrar `origin/main` (PR #22; `061949f`). C1–C7 y el notebook 03 ya están en `main`; esta rama añade la confirmación full-dev de regresión, la ejecución muestral de I1, un runner reproducible para I1 full-dev y el artefacto provisional.
 
 **Pruebas:** tras el merge pasan 367 pruebas (`python -m unittest discover -s tests -p 'test_*.py'`) en un entorno temporal sincronizado desde `uv.lock`. El `.venv` del checkout no es válido y no se reutilizó.
 
 > **Dónde estamos.**
 > - **Datos y preprocesamiento (Camilo, Emilio):** el flujo P1–P14 y los 24 meses de `datos-v2` están publicados como capa `curated`, con informe de calidad y manifiesto. La revisión local de los 12 lotes de desarrollo coincide con el manifiesto; test sigue reservado.
-> - **Clasificación (Alberto):** C1–C7 está integrado. La corrida completa de C7 produjo OOF real para 2.961.054 vuelos de diez meses y C7 validó cobertura/procedencia; el AUC-PR medio de C7 es 0,4013 frente a 0,2172 del prior. `data/processed/oof_probs.meta.json` está en el checkout, pero el artefacto `data/processed/oof_probs.parquet` no está montado aquí todavía. Detalles y SHA-256 constan en `results/experiment_log.md`.
-> - **Regresión e integración (Dylan, Emilio):** R2–R4 full-dev confirma LightGBM L1 con regla dual 4/4; el RMSE ponderado es 54,39 frente a 55,26 de `train_mean`. El modelo provisional sobre 3.496.665 filas se guardó y recargó, con predicción de control idéntica. La cola >180 min concentra 60,5–73,0 % del MSE. I1 está preparado, pero todavía no se ha ejecutado con el OOF real.
+> - **Clasificación (Alberto):** C1–C7 está integrado. La corrida completa de C7 produjo OOF real para 2.961.054 vuelos de diez meses y C7 validó cobertura/procedencia; el AUC-PR medio de C7 es 0,4013 frente a 0,2172 del prior. El Parquet de Alberto se recibió fuera de Git, coincide con el SHA-256 registrado y sus claves coinciden exactamente con desarrollo. El productor dejó `uncommitted_changes=true` en metadata; se conserva como limitación de procedencia.
+> - **Regresión e integración (Dylan, Emilio):** R2–R4 full-dev confirma LightGBM L1 con regla dual 4/4; el RMSE ponderado es 54,39 frente a 55,26 de `train_mean`. I1 full-dev ya se ejecutó sobre las filas con OOF en los tres cortes activos: `none`, `binary_only` y `all_causes` cumplen la regla dual 3/3; ninguna mejora consistentemente a `none`, así que no se selecciona una variante final. Corte 1 carece de entrenamiento OOF y test sigue reservado.
 > - **Entrega (Emilio, todos):** memoria, defensa y ZIP, sin empezar.
 >
-> **Qué bloquea.** La clasificación ya generó y validó OOF, pero falta entregar/montar `oof_probs.parquet` en este checkout para ejecutar I1. Test continúa reservado para I2.
+> **Qué bloquea.** I1 está confirmado en los tres cortes con cobertura; la selección final permanece abierta porque corte 1 carece de entrenamiento OOF y las diferencias frente a `none` no son consistentes. Test continúa reservado para I2.
 >
 > **Qué va primero.**
-> 1. Alberto entrega `oof_probs.parquet` fuera de git, junto con el SHA-256 registrado; Dylan lo monta y valida contra `oof_probs.meta.json`.
-> 2. Dylan ejecuta I1 pareado en `notebooks/06_hierarchical_pipeline.ipynb`, comparando `none`, `binary_only` y `all_causes` sobre filas comunes y cortes activos.
-> 3. Documentar la decisión conjunta R2–R4/I1; Emilio prepara I2 sin abrir test antes de la evaluación única.
+> 1. Mantener `none` como referencia provisional sencilla; no declarar un ganador de I1 ni selección final.
+> 2. Conservar los CSV/contexto de I1 full-dev y la limitación de que solo hay tres cortes activos.
+> 3. Emilio prepara I2; `test` sigue cerrado hasta la evaluación única.
 
 ---
 
@@ -106,17 +106,17 @@ Cada ID enlaza con su ficha en el plan.
 | [R3](PLAN_v2.md#9-detalle-de-tareas--modelado-clasificación-y-regresión-fases-2-y-3) | Métricas por tramos y cola larga | Dylan | ◐ | Los bins y la contribución al MSE están revalidados para L1 solo en la muestra de 180.000 vuelos (`results/tables/r3_lightgbm_l1_bins_by_block_2026-12-03.csv`, H34). Falta recalcularlos sobre validaciones de desarrollo completo con el runner full-dev |
 | [R4](PLAN_v2.md#9-detalle-de-tareas--modelado-clasificación-y-regresión-fases-2-y-3) | Residuos y diagnóstico de capacidad | Dylan | ◐ | Los desgloses por hora local, mes, destino/hub, top-10 y curva de capacidad actuales son muestrales (H34). Falta confirmar residuos y segmentos con el candidato y validaciones full-dev; no inferir causalidad |
 
-**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md) + [PLAN_v2.md](PLAN_v2.md), `D24`–`D36`, `H27`–`H34`): código de R1–R4 e I1/I4 implementado. El runner full-dev carga por corte y tiene comparación dual, artefactos con procedencia y límite RSS; su ejecución real todavía no se ha completado. `notebooks/05_regression.ipynb` distingue las métricas actuales de las históricas y remite I1 a `notebooks/06_hierarchical_pipeline.ipynb`. No se leyó test.
+**Paquete `src/regression/`** ([PLAN_REGRESION.md](PLAN_REGRESION.md) + [PLAN_v2.md](PLAN_v2.md), `D24`–`D36`, `H27`–`H35`): código de R1–R4 e I1/I4 implementado. R2–R4 full-dev confirmó L1; I1 full-dev comparó las tres variantes en los tres cortes con cobertura, sin ganador consistente y sin selección final. `notebooks/05_regression.ipynb` distingue las métricas actuales de las históricas y remite I1 a `notebooks/06_hierarchical_pipeline.ipynb`. No se leyó test.
 
-**I1 · revisión del 3-dic-2026:** `data/processed/oof_probs.parquet` sigue sin existir. P14/H32 está resuelto: los 12 Parquet de desarrollo coinciden con el manifiesto y pasan la validación de 115 features. `hierarchical.py` acepta `p_<clase>` de C7 y conserva `oof_month`/`oof_fold`; `notebooks/06_hierarchical_pipeline.ipynb` valida ventanas y ejecuta la comparación cuando llegue el archivo. No se midió el aporte de probabilidades ni se eligió modelo final.
+**I1 · revisión del 3-dic-2026:** el Parquet OOF recibido fuera de Git coincide con el SHA-256 de C7; los validadores C7/I1 pasan y las claves de los diez meses coinciden exactamente con los lotes de desarrollo limpio correspondientes. `notebooks/06_hierarchical_pipeline.ipynb` registra la corrida muestral y `scripts/confirm_i1_full.py` la confirmación full-dev en los cortes 2–4. Las tres variantes superan `train_mean` en RMSE y `zero` en MedAE en 3/3 cortes activos, pero sus diferencias pareadas frente a `none` cambian de signo según el corte. No hay selección final: corte 1 se omite por falta de entrenamiento OOF. El contexto full-dev confirma SHA, estado completo, pico RSS 10,79 GiB y `test_parquets_read=false`; los resultados están en `results/tables/i1_oof_full_*_2026-12-03_231854.*`.
 
-**Auditoría P14 → R1/R2/I1:** los 12 artefactos `desarrollo_*.parquet` coinciden con tamaño y SHA-256 de `data/manifest.csv`, contienen las 115 features activas y suman 3.514.854 filas; cada uno pasa el lector estricto. La clave incompleta de agosto está resuelta por cuarentena en el release (H30/H32). `data/processed/oof_probs.parquet` no existe; esa es la única dependencia de datos pendiente para I1. Test no se abrió.
+**Auditoría P14 → R1/R2/I1:** los 12 artefactos `desarrollo_*.parquet` coinciden con tamaño y SHA-256 de `data/manifest.csv`, contienen las 115 features activas y suman 3.514.854 filas; cada uno pasa el lector estricto. La clave incompleta de agosto está resuelta por cuarentena en el release (H30/H32). El OOF completo coincide exactamente en 2.961.054 claves con desarrollo de abril de 2024 a enero de 2025 y permanece fuera del repositorio. Test no se abrió.
 
 ### Integración
 
 | ID | Tarea | Responsable | Estado | Qué falta |
 |---|---|---|---|---|
-| [I1](PLAN_v2.md#10-detalle-de-tareas--integración-evaluación-final-y-entrega-fases-4-y-5) | Regresor con y sin probabilidades | Dylan | ◐ | `hierarchical.py` valida clave 1:1, clases, rangos, sumas y deltas; `notebooks/06_hierarchical_pipeline.ipynb` queda preparado para las diez ventanas D21. P14/H32 ya está resuelto. Falta recibir `oof_probs.parquet`, ejecutar con OOF real y documentar las métricas; no hay selección final |
+| [I1](PLAN_v2.md#10-detalle-de-tareas--integración-evaluación-final-y-entrega-fases-4-y-5) | Regresor con y sin probabilidades | Dylan | ◐ | Corrida muestral y confirmación full-dev completadas sobre cortes 2–4; resultados en `results/tables/i1_oof_full_*_2026-12-03_231854.*`. Las tres variantes pasan la regla dual 3/3, pero ninguna mejora consistentemente a `none`. Corte 1 no tiene entrenamiento OOF; no hay selección final ni se abrió test |
 | [I2](PLAN.md#i2--selección-final-y-test-único) | Selección final y test único | Emilio | ○ | Sin empezar |
 | [I3](PLAN.md#i3--análisis-de-errores-por-grupos) | Errores por grupos | Emilio | ○ | Sin empezar |
 | [I4](PLAN_v2.md#10-detalle-de-tareas--integración-evaluación-final-y-entrega-fases-4-y-5) | Interpretación | Alberto · Dylan | ◐ | Parte de regresión lista en `diagnostics.py`, `results/tables/i4_*`, `results/figures/i4_regression_interpretability.png` y `05_regression.ipynb` (coeficientes `Ridge`/`Lasso` con nota `A11` + impureza y permutación en `LightGBM`). Falta: parte de clasificación (Alberto) y fusionar a `main` |

@@ -135,6 +135,7 @@ class RegressionHierarchicalTests(unittest.TestCase):
         self.assertIn("binary_vs_none_rmse", deltas)
         self.assertIn("all_causes_vs_none_rmse", deltas)
         self.assertIn("all_causes_vs_none_medae", deltas)
+        self.assertIn("all_causes_vs_binary_medae", deltas)
         self.assertEqual(deltas["all_causes_vs_none_rmse"]["n_blocks"], 3)
 
 

@@ -1,0 +1,4 @@
+mode,cuts_rmse_vs_train_mean,cuts_medae_vs_zero,cuts_dual,n_active_cuts,dual_pass_all_active_cuts
+none,3,3,3,3,True
+binary_only,3,3,3,3,True
+all_causes,3,3,3,3,True

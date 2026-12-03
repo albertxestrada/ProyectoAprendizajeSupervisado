@@ -266,13 +266,99 @@ La evaluación de cuatro cortes se ejecutó primero con `--no-save-model`. Despu
 
 Artefactos: `r2_r4_full_dev_context_2026-12-03.json`, `r2_full_dev_confirmation_summary_2026-12-03.csv`, `r2_full_dev_confirmation_per_block_2026-12-03.csv`, `r3_full_dev_delay_bins_2026-12-03.csv` y `r4_full_dev_*_2026-12-03.csv`.
 
-### I1 · Regresión con probabilidades OOF (bloqueado; sin métricas)
+### I1 · Regresión con probabilidades OOF (2026-12-03)
 
-**Expectativa:** comprobar si `P(retraso)` o las probabilidades por causa aportan señal adicional frente al mejor regresor sin OOF. El contraste previsto usa la misma muestra enlazada 1:1, los mismos cortes activos y semilla; informa cobertura, parámetros, RMSE, MedAE, MAE, sesgo y Δ pareadas por corte, y exige superar `train_mean` en RMSE y `zero` en MedAE en cada corte.
+**Expectativa y ejecución:** comparar el baseline provisional `lightgbm_l1` sin OOF con `none`, `binary_only` y `all_causes`, manteniendo las mismas filas enlazadas, parámetros L1, semilla 42 y cortes temporales activos. Se usaron 15.000 filas deterministas por mes como máximo (180.000 de desarrollo); las 150.000 filas de abril de 2024 a enero de 2025 se enlazaron 1:1 y se evaluaron en las tres variantes. El corte 1 queda explícitamente inactivo porque no hay entrenamiento OOF antes de abril; se evaluaron los cortes 2–4.
 
-**Diagnóstico:** C7 ya ejecutó y validó la corrida completa; sus metadatos están en `data/processed/oof_probs.meta.json`, pero el Parquet generado aún no está disponible en este checkout. El productor C7 escribe `p_<clase>`; el cargador I1 normaliza ese formato a `prob_<clase>`. Los 12 Parquet de desarrollo ya coinciden con el manifiesto y pasan el lector activo de 115 features; pasan las 54 pruebas dirigidas de regresión. R1 (desarrollo completo) y R2 (muestra de 180.000 filas) son universos distintos y no se mezclan. Sin el artefacto OOF no se puede medir su contribución.
+**Validación y procedencia:** el archivo original permaneció fuera del repositorio en `/home/dylan-cantillo/Descargas/dylan/oof_probs.parquet`; SHA-256 `2e33b0aaf1d3392a898e0b9de86f6b589273738a480f657011b7e8c0ba04fbfb`, coincidente con el registrado para C7. El esquema contiene la clave C7 de cuatro columnas, cinco `p_<clase>`, `p_delay`, `oof_fold` y `oof_month`. `validate_oof` y `load_and_validate_oof` pasan: 2.961.054 filas, diez meses y suma máxima desviada `4,44e-16`; `p_delay` coincide exactamente con `1 - p_OnTime`. El cruce completo contra los Parquet limpios de desarrollo encuentra las 2.961.054 claves, sin filas solo en un lado. La metadata C7 registra commit `99a3526402e7a82aed7e1390ef877c7c94ba8caa` y `uncommitted_changes=true`: el hash identifica el artefacto publicado, pero el estado del productor limita la trazabilidad a ese artefacto y no a una corrida reproducible desde un árbol limpio.
 
-**Decisión:** I1 permanece **bloqueado por la entrega/montaje local del Parquet OOF**, no por la ejecución de C7. No se generaron predicciones ni se simularon probabilidades. Cuando Alberto entregue el artefacto con la cobertura y el SHA-256 registrados, se validará contra los metadatos y se reanudará I1 sobre filas comunes y cortes activos. No hay conclusión sobre la utilidad de la clasificación para la regresión ni selección final.
+El muestreo contiene meses sin OOF anteriores a abril, por lo que la cobertura de entrenamiento enlazada es menor que la muestra de entrenamiento total; la validación sí tiene cobertura completa:
+
+| Corte | Train muestreado → OOF enlazado | Cobertura train | Validación OOF / muestreada | Cobertura validación |
+|---|---:|---:|---:|---:|
+| corte_2 | 74.062 → 44.062 | 59,5 % | 15.000 / 15.000 | 100 % |
+| corte_3 | 118.913 → 88.913 | 74,8 % | 15.000 / 15.000 | 100 % |
+| corte_4 | 164.019 → 134.019 | 81,7 % | 15.000 / 15.000 | 100 % |
+
+Se usaron 115 features y los parámetros del artefacto L1 provisional confirmado en desarrollo completo (`models/regression/best_regressor_no_oof_full_dev_2026-12-03.json`), comprobados antes del ajuste. Cada variante se volvió a ajustar por corte sobre el mismo subconjunto enlazado; los baselines `train_mean` y `zero` se evaluaron sobre esas mismas filas.
+
+| Corte | Variante | Train / val | RMSE | MedAE | MAE | Sesgo medio (`pred − real`) |
+|---|---|---:|---:|---:|---:|---:|
+| corte_2 | `none` | 44.062 / 15.000 | 64,628 | 14,028 | 30,725 | −18,119 |
+| corte_2 | `binary_only` | 44.062 / 15.000 | 64,503 | 13,871 | 30,686 | −18,071 |
+| corte_2 | `all_causes` | 44.062 / 15.000 | 64,427 | 13,872 | 30,614 | −17,922 |
+| corte_3 | `none` | 88.913 / 15.000 | 45,783 | 9,336 | 17,092 | −5,932 |
+| corte_3 | `binary_only` | 88.913 / 15.000 | 46,081 | 8,884 | 16,977 | −7,620 |
+| corte_3 | `all_causes` | 88.913 / 15.000 | 46,058 | 8,806 | 16,940 | −7,731 |
+| corte_4 | `none` | 134.019 / 15.000 | 49,407 | 11,908 | 21,761 | −8,005 |
+| corte_4 | `binary_only` | 134.019 / 15.000 | 48,836 | 12,088 | 21,687 | −6,543 |
+| corte_4 | `all_causes` | 134.019 / 15.000 | 48,756 | 12,292 | 21,776 | −6,032 |
+
+**Diferencias pareadas (variante nueva − referencia, min):**
+
+| Contraste | ΔRMSE cortes 2 / 3 / 4 (media) | ΔMedAE cortes 2 / 3 / 4 (media) |
+|---|---:|---:|
+| `binary_only` − `none` | −0,125 / +0,297 / −0,571 (−0,133) | −0,157 / −0,452 / +0,179 (−0,143) |
+| `all_causes` − `none` | −0,200 / +0,275 / −0,651 (−0,192) | −0,156 / −0,531 / +0,383 (−0,101) |
+| `all_causes` − `binary_only` | −0,076 / −0,022 / −0,080 (−0,059) | +0,001 / −0,078 / +0,204 (+0,042) |
+
+Las tres variantes superan `train_mean` en RMSE y `zero` en MedAE en los **3/3 cortes activos**. Esto no equivale al criterio de cuatro cortes del proyecto: corte 1 no es evaluable con el diseño OOF. Frente a `none`, las mejoras medias de `binary_only` y `all_causes` son pequeñas y no consistentes por corte; `all_causes` mejora el RMSE frente a `binary_only` en los tres cortes, pero empeora su MedAE medio. **Conclusión:** no se elige una variante con probabilidades ni se declara un modelo final; se conserva `none` como referencia más simple mientras se completa la selección conforme al protocolo. No se ajustó el objetivo ni los segmentos con estas validaciones y no se abrió ningún `test_*.parquet`.
+
+Artefactos reproducibles: `notebooks/06_hierarchical_pipeline.ipynb` (ruta externa mediante `I1_OOF_PATH`), `results/tables/i1_oof_summary_2026-12-03.csv`, `i1_oof_per_block_2026-12-03.csv`, `i1_oof_coverage_2026-12-03.csv`, `i1_oof_dual_rule_2026-12-03.csv` e `i1_oof_context_2026-12-03.json`.
+
+### I1 · Confirmación full-dev con probabilidades OOF (2026-12-03)
+
+**Protocolo y ejecución.** `scripts/confirm_i1_full.py` comparó el LightGBM L1 provisional con `none`, `binary_only` y `all_causes`, más las anclas `train_mean` y `zero`, sobre el universo común enlazado por clave 1:1. Se usaron los parámetros confirmados del baseline (115 features, semilla 42) y los tres cortes con entrenamiento OOF disponible; corte 1 queda excluido porque no hay OOF de febrero-marzo. Se entrenó solo con filas enlazadas; por ello los `n_train` y las anclas corresponden al subconjunto con cobertura, y no al train completo del baseline provisional.
+
+El artefacto externo conservó el SHA-256 C7 `2e33b0aaf1d3392a898e0b9de86f6b589273738a480f657011b7e8c0ba04fbfb`. `validate_oof` informó 2.961.054 filas y cero fallos; la desviación máxima de suma fue `4,44e-16` y `p_delay` coincidió con `1 - p_OnTime`. Todas las validaciones tuvieron cobertura OOF completa. El productor mantiene `uncommitted_changes=true` en metadata, limitación de procedencia ya señalada.
+
+| Corte | Train elegible → enlazado | Cobertura train | Validación enlazada | Cobertura val |
+|---|---:|---:|---:|---:|
+| corte_2 | 1.430.148 → 876.348 | 61,28 % | 305.747 | 100 % |
+| corte_3 | 2.332.608 → 1.778.808 | 76,26 % | 308.634 | 100 % |
+| corte_4 | 3.229.093 → 2.675.293 | 82,85 % | 267.203 | 100 % |
+
+Métricas por corte (minutos). `ΔRMSE/ΔMedAE` son respecto a `train_mean`/`zero`, respectivamente; negativos son mejores. Las tres variantes y las dos anclas se midieron sobre las mismas filas por corte.
+
+| Corte | Variante | Train / val | RMSE | MedAE | MAE | Sesgo (`pred − real`) | ΔRMSE / ΔMedAE anclas |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 2 | `train_mean` | 876.348 / 305.747 | 71,873 | 22,020 | 35,876 | −8,718 | — |
+| 2 | `zero` | 876.348 / 305.747 | 74,284 | 15,000 | 33,749 | −20,698 | — |
+| 2 | `none` | 876.348 / 305.747 | 71,359 | 13,995 | 31,551 | −18,519 | −0,514 / −1,005 |
+| 2 | `binary_only` | 876.348 / 305.747 | 71,529 | 13,666 | 31,526 | −19,221 | −0,344 / −1,334 |
+| 2 | `all_causes` | 876.348 / 305.747 | 71,471 | 13,736 | 31,531 | −19,029 | −0,402 / −1,264 |
+| 3 | `train_mean` | 1.778.808 / 308.634 | 41,530 | 23,111 | 25,902 | +13,137 | — |
+| 3 | `zero` | 1.778.808 / 308.634 | 39,411 | 13,000 | 18,937 | +1,026 | — |
+| 3 | `none` | 1.778.808 / 308.634 | 39,196 | 9,358 | 16,602 | −5,117 | −2,335 / −3,642 |
+| 3 | `binary_only` | 1.778.808 / 308.634 | 39,629 | 8,670 | 16,428 | −7,685 | −1,901 / −4,330 |
+| 3 | `all_causes` | 1.778.808 / 308.634 | 39,660 | 8,674 | 16,455 | −7,781 | −1,871 / −4,326 |
+| 4 | `train_mean` | 2.675.293 / 267.203 | 51,387 | 21,750 | 27,865 | +5,091 | — |
+| 4 | `zero` | 2.675.293 / 267.203 | 51,265 | 15,000 | 24,170 | −3,659 | — |
+| 4 | `none` | 2.675.293 / 267.203 | 50,172 | 11,557 | 21,690 | −8,480 | −1,215 / −3,443 |
+| 4 | `binary_only` | 2.675.293 / 267.203 | 49,680 | 11,927 | 21,715 | −6,864 | −1,707 / −3,073 |
+| 4 | `all_causes` | 2.675.293 / 267.203 | 49,696 | 11,948 | 21,754 | −6,886 | −1,691 / −3,052 |
+
+Media simple ± desviación poblacional entre cortes (no ponderada por número de vuelos):
+
+| Variante | RMSE | MedAE | MAE | Sesgo medio |
+|---|---:|---:|---:|---:|
+| `none` | 53,575 ± 13,349 | 11,636 ± 1,894 | 23,281 | −10,705 |
+| `binary_only` | 53,613 ± 13,317 | 11,421 ± 2,071 | 23,223 | −11,257 |
+| `all_causes` | 53,609 ± 13,278 | 11,453 ± 2,096 | 23,246 | −11,232 |
+
+Contrastes pareados por corte (variante nueva − referencia, min):
+
+| Contraste | ΔRMSE cortes 2 / 3 / 4 (media simple) | ΔMedAE cortes 2 / 3 / 4 (media simple) | ΔMAE cortes 2 / 3 / 4 |
+|---|---:|---:|---:|
+| `binary_only` − `none` | +0,170 / +0,433 / −0,492 (+0,037) | −0,329 / −0,688 / +0,371 (−0,215) | −0,025 / −0,175 / +0,024 |
+| `all_causes` − `none` | +0,112 / +0,464 / −0,476 (+0,033) | −0,259 / −0,684 / +0,391 (−0,184) | −0,021 / −0,148 / +0,063 |
+| `all_causes` − `binary_only` | −0,058 / +0,031 / +0,016 (−0,004) | +0,070 / +0,005 / +0,021 (+0,032) | +0,004 / +0,027 / +0,039 |
+
+**Conclusión.** `none`, `binary_only` y `all_causes` superan a `train_mean` en RMSE y a `zero` en MedAE en los **3/3 cortes activos**. Sin embargo, contra `none` ambas variantes con probabilidades empeoran RMSE en julio y octubre y lo mejoran en enero; el MedAE mejora en los dos primeros cortes y empeora en el tercero. Sus mejoras macro de MedAE (~0,18–0,22 min) son pequeñas, mientras el RMSE macro es ligeramente peor. `all_causes` tampoco mejora consistentemente a `binary_only` y tiene peor MedAE en los tres cortes. Por tanto, no hay evidencia de una mejora robusta de añadir OOF ni base para seleccionar una variante final; `none` se conserva como referencia más sencilla, no como selección final. Solo hay tres cortes activos, no se puede afirmar cumplimiento del criterio de cuatro cortes; no se ajustó el objetivo ni los segmentos con estas validaciones.
+
+La corrida terminó `completed`, con pico RSS de 10,79 GiB; el contexto registra `test_parquets_read=false`. No se leyó ningún Parquet de test ni se modificó el OOF original. Hubo dos intentos previos abortados (uno por memoria local y otro por el argumento de callbacks de sklearn); el runner se corrigió y las 56 pruebas de regresión pasaron antes de esta ejecución exitosa.
+
+Artefactos: `results/tables/i1_oof_full_summary_2026-12-03_231854.csv`, `i1_oof_full_per_block_2026-12-03_231854.csv`, `i1_oof_full_paired_2026-12-03_231854.csv`, `i1_oof_full_coverage_2026-12-03_231854.csv` e `i1_oof_full_context_2026-12-03_231854.json`. Los contextos de intentos fallidos se conservan con sus propios timestamps.
 
 ## Objetivos (`PLAN_v2.md` §4)
 
