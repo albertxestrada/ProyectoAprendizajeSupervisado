@@ -1,0 +1,222 @@
+{
+  "created_at": "2026-12-03T16:14:21+00:00",
+  "is_sample": false,
+  "sample_per_month": null,
+  "full_coverage_checked": true,
+  "best_params": {
+    "objective": "multiclass",
+    "n_estimators": 200,
+    "learning_rate": 0.05,
+    "num_leaves": 127,
+    "min_child_samples": 50,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.5,
+    "random_state": 42,
+    "n_jobs": -1,
+    "verbose": -1,
+    "reg_lambda": 10.0
+  },
+  "seed": 42,
+  "split_gap_days": 2,
+  "train_start": "2024-02-01",
+  "git": {
+    "commit": "99a3526402e7a82aed7e1390ef877c7c94ba8caa",
+    "branch": "feature/clasificacion-alberto",
+    "uncommitted_changes": true
+  },
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.1",
+    "sklearn": "1.7.2",
+    "lightgbm": "4.7.0",
+    "scipy": "1.18.1"
+  },
+  "n_rows": 2961054,
+  "rows_per_month": {
+    "2024-04": 291281,
+    "2024-05": 303752,
+    "2024-06": 300269,
+    "2024-07": 305747,
+    "2024-08": 305313,
+    "2024-09": 293560,
+    "2024-10": 308634,
+    "2024-11": 289405,
+    "2024-12": 295890,
+    "2025-01": 267203
+  },
+  "windows": [
+    {
+      "mes": "2024-04",
+      "train_start": "2024-02-01",
+      "train_end": "2024-03-29",
+      "eval_start": "2024-04-01",
+      "eval_end": "2024-04-30",
+      "oof_fold": "2024-03",
+      "n_train": 534966,
+      "n_eval": 291281,
+      "seconds": 57.3,
+      "resumed": false
+    },
+    {
+      "mes": "2024-05",
+      "train_start": "2024-02-01",
+      "train_end": "2024-04-28",
+      "eval_start": "2024-05-01",
+      "eval_end": "2024-05-31",
+      "oof_fold": "2024-04",
+      "n_train": 825515,
+      "n_eval": 303752,
+      "seconds": 75.6,
+      "resumed": false
+    },
+    {
+      "mes": "2024-06",
+      "train_start": "2024-02-01",
+      "train_end": "2024-05-29",
+      "eval_start": "2024-06-01",
+      "eval_end": "2024-06-30",
+      "oof_fold": "2024-05",
+      "n_train": 1128948,
+      "n_eval": 300269,
+      "seconds": 92.4,
+      "resumed": false
+    },
+    {
+      "mes": "2024-07",
+      "train_start": "2024-02-01",
+      "train_end": "2024-06-28",
+      "eval_start": "2024-07-01",
+      "eval_end": "2024-07-31",
+      "oof_fold": "2024-06",
+      "n_train": 1430148,
+      "n_eval": 305747,
+      "seconds": 102.0,
+      "resumed": false
+    },
+    {
+      "mes": "2024-08",
+      "train_start": "2024-02-01",
+      "train_end": "2024-07-29",
+      "eval_start": "2024-08-01",
+      "eval_end": "2024-08-31",
+      "oof_fold": "2024-07",
+      "n_train": 1734685,
+      "n_eval": 305313,
+      "seconds": 122.1,
+      "resumed": false
+    },
+    {
+      "mes": "2024-09",
+      "train_start": "2024-02-01",
+      "train_end": "2024-08-29",
+      "eval_start": "2024-09-01",
+      "eval_end": "2024-09-30",
+      "oof_fold": "2024-08",
+      "n_train": 2041506,
+      "n_eval": 293560,
+      "seconds": 130.5,
+      "resumed": false
+    },
+    {
+      "mes": "2024-10",
+      "train_start": "2024-02-01",
+      "train_end": "2024-09-28",
+      "eval_start": "2024-10-01",
+      "eval_end": "2024-10-31",
+      "oof_fold": "2024-09",
+      "n_train": 2332608,
+      "n_eval": 308634,
+      "seconds": 150.3,
+      "resumed": false
+    },
+    {
+      "mes": "2024-11",
+      "train_start": "2024-02-01",
+      "train_end": "2024-10-29",
+      "eval_start": "2024-11-01",
+      "eval_end": "2024-11-30",
+      "oof_fold": "2024-10",
+      "n_train": 2644577,
+      "n_eval": 289405,
+      "seconds": 161.8,
+      "resumed": false
+    },
+    {
+      "mes": "2024-12",
+      "train_start": "2024-02-01",
+      "train_end": "2024-11-28",
+      "eval_start": "2024-12-01",
+      "eval_end": "2024-12-31",
+      "oof_fold": "2024-11",
+      "n_train": 2932291,
+      "n_eval": 295890,
+      "seconds": 181.0,
+      "resumed": false
+    },
+    {
+      "mes": "2025-01",
+      "train_start": "2024-02-01",
+      "train_end": "2024-12-29",
+      "eval_start": "2025-01-01",
+      "eval_end": "2025-01-31",
+      "oof_fold": "2024-12",
+      "n_train": 3229093,
+      "n_eval": 267203,
+      "seconds": 200.7,
+      "resumed": false
+    }
+  ],
+  "validation": {
+    "n_rows": 2961054,
+    "classes": [
+      "Delay_Carrier",
+      "Delay_LateAircraft",
+      "Delay_NAS",
+      "Delay_Weather",
+      "OnTime"
+    ],
+    "max_sum_deviation": 4.440892098500626e-16,
+    "max_p_delay_gap": 0.0,
+    "rows_per_month": {
+      "2024-04": 291281,
+      "2024-05": 303752,
+      "2024-06": 300269,
+      "2024-07": 305747,
+      "2024-08": 305313,
+      "2024-09": 293560,
+      "2024-10": 308634,
+      "2024-11": 289405,
+      "2024-12": 295890,
+      "2025-01": 267203
+    },
+    "expected_counts": {
+      "2024-04": 291281,
+      "2024-05": 303752,
+      "2024-06": 300269,
+      "2024-07": 305747,
+      "2024-08": 305313,
+      "2024-09": 293560,
+      "2024-10": 308634,
+      "2024-11": 289405,
+      "2024-12": 295890,
+      "2025-01": 267203
+    },
+    "failures": [],
+    "ok": true
+  },
+  "hiperparametros_c3": {
+    "subsample": 0.8,
+    "reg_lambda": 10.0,
+    "num_leaves": 127,
+    "n_estimators": 200,
+    "min_child_samples": 50,
+    "learning_rate": 0.05,
+    "colsample_bytree": 0.5
+  },
+  "fast_model": false,
+  "features_md5": "c5a11975e34d600c25b269893aaacae0",
+  "n_features": 115
+}

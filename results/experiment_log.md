@@ -7,25 +7,42 @@
 
 > Cuatro cortes temporales (D13): corte_1 valida abril-2024, corte_2 julio, corte_3 octubre y corte_4 enero-2025.
 > Principal: AUC-PR de la binaria `P(retraso) = 1 − P(OnTime)`; desempata el log-loss. Sin SMOTE ni `is_unbalance`.
-> Cada fila se llena con la corrida completa de `notebooks/04_classification.ipynb` (`SAMPLE_PER_MONTH = None`);
-> la prevalencia de cada corte va en la columna de referencia, porque el AUC-PR de un modelo sin información es la prevalencia.
-> Las filas siguen vacías hasta esa corrida: nada de lo de abajo es un resultado todavía.
+> Corrida completa de `notebooks/04_classification.ipynb` (3-dic-2026, `SAMPLE_PER_MONTH = None`, `FAST_MODEL = False`, semilla 42, `RUN_FINAL = False`: el test sigue cerrado),
+> sobre `feature/clasificacion-alberto` en `99a3526`, con los 24 Parquet de 115 variables. Cada celda lista los cuatro cortes en orden (1 / 2 / 3 / 4);
+> ROC-AUC y Brier son la media de los cuatro cortes. El AUC-PR de un modelo sin información es la prevalencia de cada corte.
 
-| # | Fecha | Modelo | Hiperparametros | Corte | Prevalencia | AUC-PR | ROC-AUC | Log-loss | Brier | Notas |
+| # | Fecha | Modelo | Hiperparametros | Corte | Prevalencia | AUC-PR | ROC-AUC (media) | Log-loss | Brier (media) | Notas |
 |---|---|---|---|---|---|---|---|---|---|---|
-| C01 | | DummyClassifier(prior) | — | 1 / 2 / 3 / 4 | | | | | | Referencia: AUC-PR = prevalencia |
-| C02 | | Regla `recent_delay_median >= 15` | umbral 15, probabilidades de train | 1 / 2 / 3 / 4 | | | | | | Baseline (C1) |
-| C03 | | LogisticRegression | C=1, max_iter=1000, `heavy_log1p=True` | 1 / 2 / 3 / 4 | | | | | | Baseline (C1) |
-| C04 | | DecisionTree | max_depth=8, min_samples_leaf=100 | 1 / 2 / 3 / 4 | | | | | | Candidato (C2) |
-| C05 | | RandomForest | 150 árboles, max_depth=14, max_samples=0,3 | 1 / 2 / 3 / 4 | | | | | | Candidato (C2) |
-| C06 | | LightGBM | por defecto del cuaderno | 1 / 2 / 3 / 4 | | | | | | Candidato (C2) |
-| C07 | | LightGBM afinado | `results/tables/c3_search.csv` | 1 / 2 / 3 / 4 | | | | | | Búsqueda sobre los cuatro cortes (C3) |
+| C01 | 2026-12-03 | DummyClassifier(prior) | — | 1 / 2 / 3 / 4 | 0,2092 / 0,3239 / 0,1399 / 0,1958 | 0,2092 / 0,3239 / 0,1399 / 0,1958 | 0,5000 | 0,5130 / 0,6495 / 0,4380 / 0,4969 | 0,1704 | Referencia: AUC-PR = prevalencia |
+| C02 | 2026-12-03 | Regla `recent_delay_median >= 15` | umbral 15, probabilidades de train | 1 / 2 / 3 / 4 | 0,2092 / 0,3239 / 0,1399 / 0,1958 | 0,2249 / 0,3486 / 0,1426 / 0,2205 | 0,5264 | 0,5089 / 0,6399 / 0,4333 / 0,4900 | 0,1679 | Baseline (C1): casi no mejora al prior |
+| C03 | 2026-12-03 | LogisticRegression | C=1, max_iter=1000, escalado por defecto (D35) | 1 / 2 / 3 / 4 | 0,2092 / 0,3239 / 0,1399 / 0,1958 | 0,3909 / 0,5239 / 0,2218 / 0,3650 | 0,6699 | 0,5032 / 0,5801 / 0,3920 / 0,4674 | 0,1561 | Baseline (C1); 49 a 744 s por corte |
+| C04 | 2026-12-03 | DecisionTree | max_depth=8, min_samples_leaf=100 | 1 / 2 / 3 / 4 | 0,2092 / 0,3239 / 0,1399 / 0,1958 | 0,3325 / 0,5171 / 0,1928 / 0,3431 | 0,6481 | 0,4898 / 0,5806 / 0,4062 / 0,4669 | 0,1560 | Candidato (C2) |
+| C05 | 2026-12-03 | RandomForest | 150 árboles, max_depth=14, max_samples=0,3 | 1 / 2 / 3 / 4 | 0,2092 / 0,3239 / 0,1399 / 0,1958 | 0,3818 / 0,5417 / 0,2077 / 0,3854 | 0,6720 | 0,4800 / 0,5788 / 0,4022 / 0,4602 | 0,1540 | Candidato (C2) |
+| C06 | 2026-12-03 | LightGBM | por defecto del cuaderno (400 árboles, 63 hojas, lr 0,08) | 1 / 2 / 3 / 4 | 0,2092 / 0,3239 / 0,1399 / 0,1958 | 0,4057 / 0,5481 / 0,2351 / 0,4081 | 0,6936 | 0,4713 / 0,5675 / 0,3881 / 0,4469 | 0,1497 | Candidato (C2) |
+| C07 | 2026-12-03 | LightGBM afinado | `subsample=0,8, reg_lambda=10, num_leaves=127, n_estimators=200, min_child_samples=50, learning_rate=0,05, colsample_bytree=0,5` (`results/candidates/c3_best_params.json`; búsqueda en `results/tables/c3_search.csv`) | 1 / 2 / 3 / 4 | 0,2092 / 0,3239 / 0,1399 / 0,1958 | 0,4094 / 0,5542 / 0,2333 / 0,4083 | 0,6939 | 0,4689 / 0,5659 / 0,3889 / 0,4470 | 0,1495 | Búsqueda de 12 configuraciones sobre los cuatro cortes (C3, 48 ajustes) |
 
 Resumen entre cortes (media ± desviación) y causa:
 
 | Modelo | AUC-PR media ± desv | Log-loss media ± desv | AUC-PR macro por causa (corte 4) | Notas |
 |---|---|---|---|---|
-| C01–C07 | | | | `results/tables/c6_cause_metrics.csv`, `c5_operating_points.csv` |
+| C01 prior | 0,2172 ± 0,0772 | 0,5243 ± 0,0894 | — | |
+| C02 regla ≥ 15 | 0,2341 ± 0,0851 | 0,5180 ± 0,0874 | — | |
+| C03 logística | 0,3754 ± 0,1238 | 0,4857 ± 0,0782 | — | |
+| C04 árbol | 0,3464 ± 0,1329 | 0,4859 ± 0,0723 | — | |
+| C05 random forest | 0,3792 ± 0,1365 | 0,4803 ± 0,0735 | — | |
+| C06 LightGBM | 0,3992 ± 0,1281 | 0,4685 ± 0,0747 | — | |
+| C07 LightGBM afinado | 0,4013 ± 0,1313 | 0,4677 ± 0,0737 | 0,1404 (lift medio 3,86) | `results/tables/c6_cause_metrics.csv`, `c5_operating_points.csv` |
+
+**Lectura (3-dic-2026).**
+
+- **Orden de los modelos:** LightGBM > Random Forest ≈ logística > árbol > regla > prior, tanto en AUC-PR como en log-loss. La regla `recent_delay_median >= 15` apenas supera al prior (+0,017 de AUC-PR).
+- **C3 frente al LightGBM por defecto:** +0,0021 de AUC-PR medio (corte 1 +0,0037, corte 2 +0,0061, corte 3 −0,0018, corte 4 +0,0002; gana en 3 de 4) y −0,0008 de log-loss (gana en 2 de 4). La desviación entre cortes es 0,13, así que la diferencia es un empate práctico: la búsqueda no aporta de forma apreciable.
+- **Dependencia del mes:** la prevalencia y el AUC-PR cambian mucho entre cortes (octubre 0,14 y 0,23; julio 0,32 y 0,55). Por eso se informa la desviación y no solo la media.
+- **Curva de aprendizaje (C4, corte 4):** con 0,32, 0,81, 1,61 y 3,23 millones de vuelos de entrenamiento, el AUC-PR de validación pasa de 0,3901 a 0,3998, 0,4039 y 0,4073, y la brecha con entrenamiento queda en 0,2457, 0,1260, 0,1475 y 0,1280. La validación casi se aplana al multiplicar por diez los datos: más vuelos del mismo periodo ayudarían poco; la brecha estable apunta a varianza y a señal limitada en estas variables.
+- **Punto de operación (C5, corte 4, prevalencia 0,1958):** con precisión 0,5 el recall es 0,2748 (umbral 0,3297); con 0,6, 0,1682; con 0,7, 0,0796. Falta elegir el punto con el equipo.
+- **Causa (C6, corte 4):** AUC-PR uno contra el resto de 0,1438 (Carrier), 0,1821 (LateAircraft), 0,1702 (NAS) y 0,0654 (Weather, prevalencia 0,0089, lift 7,3); macro 0,1404. El recall con argmax es muy bajo (0,0025 a 0,0576), esperable con clases raras y sin reponderar.
+
+**C7 · probabilidades fuera de pliegue (D21).** `data/processed/oof_probs.parquet`: 2.961.054 vuelos en los diez meses de abril de 2024 a enero de 2025, con cobertura igual al Parquet congelado en cada mes y `validate_oof` sin fallos (`oof_probs.meta.json`: `is_sample: false`, `full_coverage_checked: true`, semilla 42, LightGBM con los hiperparámetros de C07). SHA-256 del Parquet: `2e33b0aaf1d3392a898e0b9de86f6b589273738a480f657011b7e8c0ba04fbfb`. AUC-PR por mes (el de los cuatro meses oficiales coincide con el del corte): 0,4094 (abr), 0,5250 (may), 0,4777 (jun), 0,5542 (jul), 0,4938 (ago), 0,3273 (sep), 0,2333 (oct), 0,3710 (nov), 0,4009 (dic), 0,4083 (ene). Tiempos de entrenamiento: de 57 s (534.966 vuelos) a 201 s (3.229.093). El test no se abrió.
 
 ## Regresion (`ArrDelay` en minutos · 4 cortes estacionales P12, `test` intacto)
 
@@ -212,7 +229,7 @@ Curva cronológica en corte 4:
 | 0,8 | 131.215 | 52,28 | 49,38 | −2,90 | 11,92 |
 | 1,0 | 164.019 | 51,66 | 49,62 | −2,05 | 11,62 |
 
-**Decisión provisional:** L1 se mantiene como candidato para análisis, no como regresor final. La mejora central coexiste con subestimación de la cola severa/extrema; no se añadieron variables ni se atribuye causalidad. R3/R4 se midieron en la muestra común, y la confirmación de candidatos sobre desarrollo completo sigue pendiente. I1 continúa bloqueado por la ausencia de `data/processed/oof_probs.parquet`: no hay conclusión sobre la contribución ni estabilidad de probabilidades.
+**Decisión provisional de la evaluación muestral:** L1 se mantuvo como candidato, no como regresor final. Esta conclusión se actualizó con la confirmación full-dev documentada más abajo: L1 supera ambas referencias en los cuatro cortes, pero sigue siendo provisional hasta I1. C7 completó la generación de OOF; I1 continúa pendiente de recibir el Parquet fuera de git. No hay conclusión sobre la contribución ni estabilidad de las probabilidades en regresión.
 
 Las tablas reproducibles son `r2_full_candidates_sample_summary_2026-12-03.csv`, `r2_full_candidates_sample_per_block_2026-12-03.csv`, `r3_delay_bins_recheck_2026-12-03.csv`, `r3_lightgbm_l1_bins_by_block_2026-12-03.csv` y los artefactos `r4_recheck_*_2026-12-03.csv` en `results/tables/`. El contexto de corrida está en `r2_r4_recheck_context_2026-12-03.json`.
 
@@ -253,9 +270,9 @@ Artefactos: `r2_r4_full_dev_context_2026-12-03.json`, `r2_full_dev_confirmation_
 
 **Expectativa:** comprobar si `P(retraso)` o las probabilidades por causa aportan señal adicional frente al mejor regresor sin OOF. El contraste previsto usa la misma muestra enlazada 1:1, los mismos cortes activos y semilla; informa cobertura, parámetros, RMSE, MedAE, MAE, sesgo y Δ pareadas por corte, y exige superar `train_mean` en RMSE y `zero` en MedAE en cada corte.
 
-**Diagnóstico:** `data/processed/oof_probs.parquet` sigue sin existir y el notebook 04 no tiene una corrida completa guardada. El productor C7 escribe `p_<clase>`; el cargador I1 normaliza ese formato a `prob_<clase>`. Los 12 Parquet de desarrollo ya coinciden con el manifiesto y pasan el lector activo de 115 features; pasan las 54 pruebas dirigidas de regresión. R1 (desarrollo completo) y R2 (muestra de 180.000 filas) son universos distintos y no se mezclan. Sin probabilidades reales no se puede medir su contribución.
+**Diagnóstico:** C7 ya ejecutó y validó la corrida completa; sus metadatos están en `data/processed/oof_probs.meta.json`, pero el Parquet generado aún no está disponible en este checkout. El productor C7 escribe `p_<clase>`; el cargador I1 normaliza ese formato a `prob_<clase>`. Los 12 Parquet de desarrollo ya coinciden con el manifiesto y pasan el lector activo de 115 features; pasan las 54 pruebas dirigidas de regresión. R1 (desarrollo completo) y R2 (muestra de 180.000 filas) son universos distintos y no se mezclan. Sin el artefacto OOF no se puede medir su contribución.
 
-**Decisión:** I1 permanece **bloqueado solo por C7/OOF**. No se generaron predicciones ni se simularon probabilidades. Cuando Alberto entregue OOF real con la cobertura acordada, se reanudará I1 sobre filas comunes y cortes activos. No hay conclusión sobre la utilidad de la clasificación para la regresión ni selección final.
+**Decisión:** I1 permanece **bloqueado por la entrega/montaje local del Parquet OOF**, no por la ejecución de C7. No se generaron predicciones ni se simularon probabilidades. Cuando Alberto entregue el artefacto con la cobertura y el SHA-256 registrados, se validará contra los metadatos y se reanudará I1 sobre filas comunes y cortes activos. No hay conclusión sobre la utilidad de la clasificación para la regresión ni selección final.
 
 ## Objetivos (`PLAN_v2.md` §4)
 
