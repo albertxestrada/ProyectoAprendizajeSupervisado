@@ -1,0 +1,32 @@
+{
+  "modelo": "lgbm afinado",
+  "hiperparametros": {
+    "subsample": 0.8,
+    "reg_lambda": 10.0,
+    "num_leaves": 127,
+    "n_estimators": 200,
+    "min_child_samples": 50,
+    "learning_rate": 0.05,
+    "colsample_bytree": 0.5
+  },
+  "auc_pr_por_corte": {
+    "corte_1": 0.409413181300159,
+    "corte_2": 0.5541885107083799,
+    "corte_3": 0.23332442251309843,
+    "corte_4": 0.4082717062323688
+  },
+  "log_loss_por_corte": {
+    "corte_1": 0.4689231471296152,
+    "corte_2": 0.565947166468997,
+    "corte_3": 0.388881532776207,
+    "corte_4": 0.4470202367130883
+  },
+  "frente_a": "lightgbm",
+  "delta_auc_pr_por_corte": {
+    "corte_1": 0.003738117944063868,
+    "corte_2": 0.006083580010831313,
+    "corte_3": -0.0017626755438025499,
+    "corte_4": 0.00017820953550501395
+  },
+  "muestra_por_mes": null
+}
