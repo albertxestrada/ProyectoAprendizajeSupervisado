@@ -27,8 +27,8 @@ Los tres puntos del 2-dic están resueltos (3-dic, Camilo y Emilio):
 > **Qué va primero.**
 > 1. Alberto monta/verifica su desarrollo, corre el notebook 04 completo (`SAMPLE_PER_MONTH = None`, `RUN_FINAL=False`), llena el registro y entrega `oof_probs.parquet`.
 > 2. Dylan ejecuta I1 pareado cuando C7 esté disponible; la regresión sin OOF queda fijada en el artefacto provisional. Emilio prepara I2 sin abrir test antes de la evaluación única.
-> 4. Camilo escribe el notebook 03, que recorre la preparación de principio a fin.
-> 5. Alberto cierra B2 (quitar los `sys.path` y añadir `tests/__init__.py`).
+> 3. Camilo escribe el notebook 03, que recorre la preparación de principio a fin.
+> 4. Alberto cierra B2 (quitar los `sys.path` y añadir `tests/__init__.py`).
 
 ---
 
