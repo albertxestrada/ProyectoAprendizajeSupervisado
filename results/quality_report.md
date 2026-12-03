@@ -1,7 +1,7 @@
 # Informe de calidad (P14)
 
-Generado por `python -m src.freeze` el 2026-12-03T10:20:41Z, sobre `data` (datos-v2),
-meses 2024-02 a 2026-01. Commit `09f186a202083d22ad3e9d49b68f15d1c14a991b`.
+Generado por `python -m src.freeze` el 2026-12-03T11:00:46Z, sobre `data` (datos-v2),
+meses 2024-02 a 2026-01. Commit `f00df2591f0e4d9f99b7fa7c5a3263e6285e6e1f`.
 Contrato de datos v2.0. Controles y decisión por lote en `results/tables/p14_scorecard.csv`,
 con el esquema del Playbook §1.5; registro de transformaciones en `results/decision_log.csv`;
 manifiesto de ejecución en `results/run_manifest.json`.
@@ -63,7 +63,7 @@ CRITICAL que falla: CUARENTENA: el lote no se congela. WARNING que falla: NOTIFI
    ArrDelay 0, binary_delay 0, delay_label 0. En cuarentena, fuera de `splits/` y con su clave
    y motivo en `data/processed/quarantine.parquet`: 11
    operados sin etiqueta válida, por retraso sin minutos de causa o sin `ArrDelay` (P5, D22). Fuera del destino, la variable con más vacíos
-   es `recent_delay_rate` (25.91 %); las de destino llegan al 60.5 %
+   es `recent_delay_median` (25.91 %); las de destino llegan al 60.5 %
    porque solo hay clima para los 20 hubs (H5): es «no aplicable», no un fallo de captura. Los vacíos se imputan
    dentro del `Pipeline` con train y se marcan (D14).
 2. **Unicidad** (C3, C6). En dos niveles (Playbook §3.3, D22): 0

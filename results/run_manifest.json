@@ -1,7 +1,7 @@
 {
-  "created_utc": "2026-12-03T10:20:41Z",
-  "finished_utc": "2026-12-03T10:28:57Z",
-  "git_commit": "09f186a202083d22ad3e9d49b68f15d1c14a991b",
+  "created_utc": "2026-12-03T11:00:46Z",
+  "finished_utc": "2026-12-03T11:07:01Z",
+  "git_commit": "f00df2591f0e4d9f99b7fa7c5a3263e6285e6e1f",
   "git_cambios_sin_confirmar": false,
   "contract_version": "2.0",
   "raiz": "data",
@@ -523,8 +523,8 @@
   "referencia": [
     {
       "ruta": "reference/airports.csv",
-      "sha256": "5cc091ed341edfbf410206a79314c00a5e634420255c5e3f9e5937a64c00e870",
-      "bytes": 26791
+      "sha256": "aeb25e644653387374b1352e2d3a37d670eb0cbafb817d51bd8a7ac8ecea0eea",
+      "bytes": 27148
     }
   ],
   "checks": {
@@ -672,7 +672,7 @@
     "metar_age_min_dest"
   ],
   "entorno": {
-    "python": "3.14.7",
+    "python": "3.12.10",
     "pandas": "2.3.3",
     "numpy": "2.4.6",
     "scikit-learn": "1.7.2"

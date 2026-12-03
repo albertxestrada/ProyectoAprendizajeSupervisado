@@ -12,10 +12,14 @@ corte, dentro de un ColumnTransformer con una rama por tipo de variable:
                      frecuencia (los codigos de tormenta son raros y son los
                      que mas retrasan, H26, D19); un vacio es «sin_dato».
     num_simetrica    mediana de train + StandardScaler.
-    num_cola_pesada  mediana de train + RobustScaler (mediana e IQR): conteos,
-                     precipitacion, viento, distancias y retrasos, con colas
-                     largas o muchos ceros (H15, H23). heavy_log1p=True aplica
-                     antes sign(x)·log1p(|x|), para compararlo en validacion.
+    num_cola_pesada  sign(x)·log1p(|x|) + mediana de train + RobustScaler
+                     (mediana e IQR): conteos, precipitacion, viento,
+                     distancias y retrasos, con colas largas o muchos ceros
+                     (H15, H23). El log1p va por defecto cuando se escala
+                     (D35): con IQR 0 (techo, vsby, p01i) el RobustScaler no
+                     divide, y sin log1p el techo salia en pies, hasta 25.000,
+                     y rompia los modelos lineales. Con scale=False (arboles)
+                     no se aplica; heavy_log1p=True/False lo fuerza.
     ordinal          sky_cover (0-5) y faa_size_dest (0-3): mediana de train,
                      sin escalar, con indicador si faltaba. Supone niveles
                      equidistantes; un modelo lineal puede preferir one-hot.
@@ -206,7 +210,7 @@ def _sin_cos_names(transformer, names):
 
 def build_preprocessor(columns=None, scale: bool = True, min_frequency: float = RARE_CATEGORY_MIN_FREQ,
                        sparse: bool = False, drop_reference: bool = False,
-                       heavy_log1p: bool = False) -> ColumnTransformer:
+                       heavy_log1p: bool | None = None) -> ColumnTransformer:
     """
     ColumnTransformer de P13 para las columnas de X (por defecto, toda la lista blanca).
 
@@ -217,7 +221,11 @@ def build_preprocessor(columns=None, scale: bool = True, min_frequency: float = 
         sparse: salida scipy CSR (lineales y LightGBM) en lugar de densa.
         drop_reference: quitar el nivel de referencia de cada categoria (OLS).
         heavy_log1p: sign(x)·log1p(|x|) en la rama de colas pesadas, antes del escalado.
+            None (por defecto) lo aplica si scale=True y no si scale=False (D35):
+            los lineales lo necesitan y los arboles quedan como estaban.
     """
+    if heavy_log1p is None:
+        heavy_log1p = scale
     groups = feature_groups(columns)
     f32 = lambda: FunctionTransformer(_to_float32, feature_names_out="one-to-one")  # noqa: E731
     heavy_steps = [f32()]

@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from config import DATA_DIR
 from src.data.capture import DEFAULT_STAGING, capture
-from src.data.checks import check_complete
+from src.data.checks import check_complete, check_curated_schema
 from src.data.curated import curated_rows
 from src.data.manifest import CAPAS, read_manifest, write_manifest
 from src.data.mount import DEFAULT_DESTINO, DEFAULT_MANIFEST, fetch_jobs, stale_files
@@ -47,6 +47,13 @@ def mount(args) -> int:
             print(f"borrado {path}")
         if stale:
             print(f"borrados {len(stale)} archivos que {version} no trae")
+    if args.capa in ("curated", "todo") and any(r.capa == "curated" for r in rows):
+        problems = check_curated_schema(destino / "processed" / "splits")
+        for p in problems:
+            print(p)
+        if problems:
+            print(f"La capa curated de {version} no cumple FEATURES_ALLOWED: hay que volver a congelar (H32).")
+            return 1
     return summary.exit_code
 
 

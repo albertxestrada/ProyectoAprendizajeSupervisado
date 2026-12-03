@@ -338,7 +338,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
   | `categorica` | 3: aerolínea, origen, destino | one-hot; niveles con < 0,1 % de train y no vistos → «otros» |
   | `clima_categorica` | 2: `weather_code` (y `weather_group` cuando llegue D19) | one-hot sin agrupar por frecuencia; vacío → `sin_dato` |
   | `num_simetrica` | 26: temperaturas, humedad, presión, nubes, `lifted_index`, `recent_delay_rate` | mediana + `StandardScaler` |
-  | `num_cola_pesada` | 36: precipitación, nieve, `cape`, viento y racha, `p01i`, `vsby`, techo, retrasos y conteos de P6, antigüedad del METAR, congestión, `Distance`, `CRSElapsedTime` | mediana + `RobustScaler`; opcional `sign·log1p` (`heavy_log1p=True`) |
+  | `num_cola_pesada` | 36: precipitación, nieve, `cape`, viento y racha, `p01i`, `vsby`, techo, retrasos y conteos de P6, antigüedad del METAR, congestión, `Distance`, `CRSElapsedTime` | `sign·log1p` (por defecto al escalar, D35) + mediana + `RobustScaler` |
   | `ordinal` | 3: `sky_cover_metar_*`, `faa_size_dest` | mediana sin escalar + indicador de vacío |
   | `ciclica` | 6: hora, día y mes en seno y coseno | pasan sin tocar |
   | `binaria` | 29 | vacío → 0 |
@@ -373,6 +373,35 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Alternativas descartadas:** recortar `sknt` a 60 kt (inventa un viento fuerte que no hubo) y corregir el valor desde el texto del METAR (solo arregla uno de los tres y exige parsear el texto).
 - **Comprobación:** cuatro pruebas en `tests/test_p9_metar.py`, que cubren los dos casos, el límite de 60 kt, el viento alto con fenómeno y el indicador `_was_missing` del cruce.
 - **Coste si es un error:** 3 reportes de unos 350.000, y 2 vuelos de desarrollo. Los Parquet lo recogen al congelar otra vez.
+
+### D34 · Clima de destino: se queda en los 20 hubs y se declara como limitación
+
+**2026-12-03 · decide el equipo (Camilo y Emilio), en P13 y la captura, a partir de H5 · opción B de `ESTADO.md`**
+
+- **Qué:** `datos-v2` sigue con el clima de los 20 hubs. El 58 % de los vuelos no tiene clima de destino (H5); el `Pipeline` lo imputa con la mediana de entrenamiento y lo marca con su indicador (D14). No se abre `datos-v3`.
+- **Por qué:** ampliar la captura obliga a congelar otra vez y a repetir todas las corridas de C y R. Con la congelación del 3-dic recién publicada (H32), el equipo prefiere cerrar el contrato de datos y que Alberto y Dylan corran sobre datos estables.
+- **Alternativa descartada:** opción A, `datos-v3` con unos 50 destinos elegidos por frecuencia (el 80 % de los vuelos tendría clima, H5). Es la mejora de datos con más efecto posible; queda como trabajo futuro.
+- **Coste:** las variables `*_dest` del clima aportan menos señal de la que podrían. Se explica en la memoria como limitación, junto con la mejora propuesta.
+
+### D35 · Colas pesadas: `sign·log1p` por defecto antes del `RobustScaler`
+
+**2026-12-03 · decide Camilo, en P13; cambia en parte D25 · a partir del hallazgo «P13, C1» de `ESTADO.md` (Alberto)**
+
+- **Qué:** en `build_preprocessor()`, `heavy_log1p` pasa de `False` a `None`, que significa «igual que `scale`». Con `scale=True` (lineales) la rama `num_cola_pesada` aplica `sign(x)·log1p(|x|)` antes de la mediana y el `RobustScaler`; con `scale=False` (árboles, LightGBM) no cambia nada. `heavy_log1p=True/False` lo sigue forzando.
+- **Por qué:** cuando una columna tiene IQR 0, el `RobustScaler` no la divide. `ceiling_ft_metar_dest` está casi siempre en el tope de 30.000 ft (D11), así que salía en pies, hasta 30.000, y una logística no convergía y quedaba por debajo de lo que da con las variables en escala. Con `log1p` el mayor valor absoluto transformado baja a unos 10.
+- **Medido** (logística, `C=1`, `max_iter=300`, matriz dispersa, 300.000 vuelos de entrenamiento por corte al azar y validación completa, `binary_delay`):
+
+  | Corte | Prevalencia | ROC antes → D35 | AUC-PR antes → D35 | Converge antes / D35 | Máx. abs. antes → D35 |
+  |---|---|---|---|---|---|
+  | 1 | 0,209 | 0,617 → 0,680 | 0,317 → 0,388 | no / sí | 24.900 → 9,3 |
+  | 2 | 0,324 | 0,650 → 0,694 | 0,464 → 0,520 | no / sí | 24.900 → 8,4 |
+  | 3 | 0,140 | 0,572 → 0,634 | 0,176 → 0,220 | no / sí | 30.000 → 10,3 |
+  | 4 | 0,196 | 0,615 → 0,663 | 0,306 → 0,366 | no / sí | 30.000 → 10,3 |
+
+  Con `scale=False`, la matriz del corte 1 es idéntica con y sin el cambio, así que LightGBM, el árbol y Random Forest no cambian.
+- **Alternativas descartadas:** `log1p` seguido de `StandardScaler` (la cola sigue mandando en la desviación) y un escalado que use la desviación cuando el IQR es 0 (arregla el techo pero no el resto de colas largas). Las dos son más código para el mismo efecto medido.
+- **Comprobación:** `test_heavy_column_with_zero_iqr_stays_bounded_by_default` en `tests/test_p13_pipeline.py` (techo con IQR 0 y lluvia casi siempre 0: ninguna numérica pasa de 50 por defecto, y sin `log1p` el techo pasa de 1.000).
+- **Coste si es un error:** cambia la escala de las 36 variables de colas pesadas en los lineales (logística de C1, Ridge y Lasso de R1): los coeficientes se leen en log. Quien ya pasaba `heavy_log1p=True` (notebook 04) obtiene lo mismo que antes.
 
 ---
 
@@ -671,3 +700,4 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Expectativa:** cada lote de desarrollo debe contener las variables permitidas por `config.FEATURES_ALLOWED` y una clave completa para que C7 pueda entrenar y el regresor pueda unir probabilidades 1:1.
 - **Diagnóstico:** los 12 lotes comparten la misma discrepancia: falta `recent_delay_was_missing` (requerida por la configuración activa) y permanece la variable histórica `faa_size_origin`. En `desarrollo_2024-08.parquet` se encontró además una clave nula de `Flight_Number_Reporting_Airline`. El artefacto `data/processed/oof_probs.parquet` tampoco existe.
 - **Decisión:** no ejecutar C7/I1 con columnas omitidas, no eliminar la variable exigida para hacer pasar la carga y no sustituir la clave nula por un identificador artificial. Preprocesamiento/P14 debe reconciliar y volver a publicar los lotes de desarrollo, conservando el test intacto; después se podrá generar OOF y medir I1. El cargador I1 ya acepta el formato C7 `p_<clase>` y lo normaliza internamente a `prob_<clase>`.
+- **Resolución (3-dic, Camilo, con el visto bueno de Emilio):** el código ya generaba `recent_delay_was_missing` (D20) y mandaba la clave incompleta a la cuarentena (H30); el problema era solo de congelación. Se congelaron otra vez los 24 meses, también los 12 de test: a los `test_*` anteriores les faltaban las 9 variables nuevas (D19, D20) y I2 no habría podido cargarlos. Congelar no evalúa ningún modelo sobre el test. `check_curated_schema()` (`src/data/checks.py`) compara cada Parquet con `FEATURES_ALLOWED`, `python -m src.data mount curated` sale con error si falta alguna, y `src.freeze` se niega a escribir un lote incompleto.

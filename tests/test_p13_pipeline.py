@@ -136,8 +136,9 @@ class PreprocessorTests(unittest.TestCase):
         np.testing.assert_allclose(out["ciclica__hour_sin"], self.val["hour_sin"], rtol=1e-6)
         heavy = self.prep.named_transformers_["num_cola_pesada"]
         self.assertEqual(type(heavy[-1]).__name__, "RobustScaler")
-        col = self.train["Distance"]
-        expected = (self.val["Distance"] - col.median()) / (col.quantile(0.75) - col.quantile(0.25))
+        log = lambda s: np.sign(s) * np.log1p(np.abs(s))   # noqa: E731  (D35: log1p por defecto al escalar)
+        col = log(self.train["Distance"])
+        expected = (log(self.val["Distance"]) - col.median()) / (col.quantile(0.75) - col.quantile(0.25))
         np.testing.assert_allclose(out["num_cola_pesada__Distance"], expected, rtol=1e-3, atol=1e-4)
 
     def test_ordinal_keeps_its_scale_and_flags_missing(self):
@@ -190,10 +191,28 @@ class PreprocessorTests(unittest.TestCase):
         self.assertEqual(len(full) - len(dropped), 5)   # aerolinea, origen, destino y 2 weather_group
 
     def test_scale_false_and_log1p_options(self):
+        """D35: sin escalar (árboles) no hay log1p por defecto; heavy_log1p lo fuerza."""
         raw = _out(build_preprocessor(scale=False).fit(self.train), self.val)
         np.testing.assert_allclose(raw["num_cola_pesada__Distance"], self.val["Distance"], rtol=1e-6)
         logged = _out(build_preprocessor(scale=False, heavy_log1p=True).fit(self.train), self.val)
         np.testing.assert_allclose(logged["num_cola_pesada__Distance"], np.log1p(self.val["Distance"]), rtol=1e-5)
+
+    def test_heavy_column_with_zero_iqr_stays_bounded_by_default(self):
+        """D35: techo casi siempre al tope (IQR 0) con valores bajos de miles de pies. El RobustScaler
+        no lo divide; sin log1p salía en pies y la logística no convergía."""
+        rng = np.random.default_rng(3)
+        train, val = self.train.copy(), self.val.copy()
+        for frame in (train, val):
+            ceiling = np.full(len(frame), 30000.0)
+            low = rng.random(len(frame)) < 0.1
+            ceiling[low] = rng.uniform(200, 25000, low.sum())
+            frame["ceiling_ft_metar_dest"] = ceiling
+            frame["p01i_metar_origin"] = np.where(rng.random(len(frame)) < 0.05, 2.5, 0.0)
+        out = _out(build_preprocessor().fit(train), val)
+        numeric = out.filter(regex="^num_")
+        self.assertLess(float(numeric.abs().to_numpy().max()), 50)
+        unlogged = _out(build_preprocessor(heavy_log1p=False).fit(train), val)
+        self.assertGreater(float(unlogged["num_cola_pesada__ceiling_ft_metar_dest"].abs().max()), 1000)
 
     def test_save_and_load_without_refitting(self):
         with tempfile.TemporaryDirectory() as tmp:
