@@ -131,9 +131,12 @@ REMOVED = "excluidas"   # result de los pasos que quitan vuelos: cuadran con le�
 def _decision_rows(month: str, c: dict, decision: str) -> list[dict]:
     """Una fila por paso que quita o cambia vuelos en el mes."""
     duracion = c.get("cuarentena_duracion", 0)
-    fuera_hubs = c["bts_leidos"] - c["cuarentena_hora"] - duracion - c["vuelos_hub"]
+    clave = c.get("cuarentena_clave", 0)
+    fuera_hubs = c["bts_leidos"] - c["cuarentena_hora"] - clave - duracion - c["vuelos_hub"]
     rows = [
         ("cuarentena horaria", "sin zona horaria para pasar a UTC (P4)", c["cuarentena_hora"],
+         f"{REMOVED}: a quarantine.parquet con clave y motivo"),
+        ("cuarentena de clave", "falta algún campo de FLIGHT_KEY en BTS: no se inventa un ID (P4, H30)", clave,
          f"{REMOVED}: a quarantine.parquet con clave y motivo"),
         ("cuarentena de duración", f"duración programada ≤ 0 o > {IMPOSSIBLE_DURATION_H} h: error de horario de BTS "
          "(P4, A09); tampoco entra en P6 ni P7", duracion, f"{REMOVED}: a quarantine.parquet con clave y motivo"),

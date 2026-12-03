@@ -5,8 +5,9 @@ una tabla con claves, etiquetas y las variables de X.
 Orden, el del PLAN §6.1:
   1. BTS del mes con todos los orígenes (hubs=None) y los bordes de los meses
      vecinos: la cola del anterior para P6 y los bordes de los dos para P7.
-  2. Horas UTC y T_corte (P4); los vuelos sin zona, y los de duración programada
-     imposible (≤ 0 o > 19,5 h, A09), van a cuarentena y se cuentan. Así no
+  2. Horas UTC y T_corte (P4); los vuelos sin zona, sin clave completa (H30) y
+     los de duración programada imposible (≤ 0 o > 19,5 h, A09), van a
+     cuarentena y se cuentan. Así no
      entran tampoco en la ventana de P6 ni en el conteo de P7.
   3. Etiquetas (P5), antes de quitar nada.
   4. Retrasos recientes (P6) y congestión programada (P7) sobre el dataset sin
@@ -114,17 +115,20 @@ def load_month(month: str, raiz: Path = DATA_DIR) -> tuple[pd.DataFrame, dict, p
 def _split_p4_quarantine(timed: pd.DataFrame, read: int) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
     """Separa las dos cuarentenas de P4 de los vuelos válidos y las cuenta por separado."""
     bad_time = timed["time_quarantine"].fillna(False).astype(bool)
-    duration_reason = impossible_duration(timed).where(~bad_time)
+    # H30: BTS trae algún vuelo sin parte de la clave; no se inventa un ID, va a la cuarentena.
+    bad_key = timed[FLIGHT_KEY].isna().any(axis=1) & ~bad_time
+    duration_reason = impossible_duration(timed).where(~bad_time & ~bad_key)
     bad_duration = duration_reason.notna()
     counts = {"bts_leidos": read, "cuarentena_hora": int(bad_time.sum()),
-              "cuarentena_duracion": int(bad_duration.sum())}
+              "cuarentena_clave": int(bad_key.sum()), "cuarentena_duracion": int(bad_duration.sum())}
     quarantined = pd.concat([
         _quarantine_rows(timed.loc[bad_time], "P4 hora UTC", timed.loc[bad_time, "time_quarantine_reason"]),
+        _quarantine_rows(timed.loc[bad_key], "P4 clave", "clave_incompleta"),
         _quarantine_rows(timed.loc[bad_duration], "P4 duración", duration_reason[bad_duration]),
     ], ignore_index=True)
     if counts["cuarentena_duracion"]:
         log.info("P4: %d vuelos con duración programada imposible, a la cuarentena", counts["cuarentena_duracion"])
-    return timed.loc[~bad_time & ~bad_duration].reset_index(drop=True), counts, quarantined
+    return timed.loc[~bad_time & ~bad_key & ~bad_duration].reset_index(drop=True), counts, quarantined
 
 
 def _border(frame: pd.DataFrame | None, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame | None:

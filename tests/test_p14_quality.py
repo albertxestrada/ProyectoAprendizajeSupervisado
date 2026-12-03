@@ -230,6 +230,30 @@ class FreezeHelpersTests(unittest.TestCase):
         self.assertEqual(sorted(zip(q["paso"], q["motivo"])),
                          [("P4 duración", "duracion_mayor_19.5h"), ("P4 hora UTC", "missing_airport_timezone")])
 
+    def test_p4_quarantine_takes_incomplete_keys(self):
+        """H30: un vuelo sin Flight_Number va a la cuarentena con su motivo, sin inventar el ID."""
+        dep = pd.Timestamp("2024-08-25T12:00Z")
+        timed = pd.DataFrame({
+            "Reporting_Airline": ["F9", "F9"], "Flight_Number_Reporting_Airline": [1.0, np.nan],
+            "FlightDate": pd.Timestamp("2024-08-25"), "OriginAirportID": 13303,
+            "Origin": "MIA", "Dest": "ATL", "CRSDepTime": 700,
+            "CRSDep_utc": [dep, dep], "CRSArr_utc": [dep + pd.Timedelta(hours=2)] * 2,
+            "CRSElapsedTime": [120, 120],
+            "time_quarantine": [False, False], "time_quarantine_reason": [None, None],
+        })
+        kept, counts, q = _split_p4_quarantine(timed, read=2)
+        self.assertEqual(kept["Flight_Number_Reporting_Airline"].tolist(), [1.0])
+        self.assertEqual(counts["cuarentena_clave"], 1)
+        self.assertEqual(q[["paso", "motivo"]].values.tolist(), [["P4 clave", "clave_incompleta"]])
+
+    def test_decision_log_accounts_for_key_quarantine(self):
+        c = _counts(cuarentena_clave=1, cuarentena_etiqueta=1)
+        rows = _decision_rows("2024-08", c, "ACEPTAR")
+        removed = sum(r["affected_rows"] for r in rows if r["result"].startswith(REMOVED))
+        self.assertEqual(c["bts_leidos"] - removed, c["operados"] - 1)
+        (key,) = [r for r in rows if r["step"] == "cuarentena de clave"]
+        self.assertEqual(key["affected_rows"], 1)
+
     def test_quarantine_rows_keep_key_and_reason(self):
         flights = pd.DataFrame({"Reporting_Airline": ["F9", "F9", "DL"], "Flight_Number_Reporting_Airline": [3237] * 3,
                                 "FlightDate": pd.Timestamp("2026-01-04"), "OriginAirportID": 12478,
