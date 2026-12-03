@@ -51,6 +51,10 @@ results/tables/*
 !results/tables/r[0-9]*_*.csv
 !results/tables/i[0-9]*_*.csv
 # Resúmenes de candidatos y selección final (C3/R2, I2): JSON, ya versionados por defecto
+# Corridas de prueba (muestra o LightGBM pequeño): nunca son resultados ni entrega
+results/smoke/
+results/candidates/*_muestra.json
+data/processed/oof_checkpoint*/
 
 # Configuracion local y secretos
 .env
