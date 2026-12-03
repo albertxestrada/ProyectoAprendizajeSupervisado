@@ -338,7 +338,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
   | `categorica` | 3: aerolínea, origen, destino | one-hot; niveles con < 0,1 % de train y no vistos → «otros» |
   | `clima_categorica` | 2: `weather_code` (y `weather_group` cuando llegue D19) | one-hot sin agrupar por frecuencia; vacío → `sin_dato` |
   | `num_simetrica` | 26: temperaturas, humedad, presión, nubes, `lifted_index`, `recent_delay_rate` | mediana + `StandardScaler` |
-  | `num_cola_pesada` | 36: precipitación, nieve, `cape`, viento y racha, `p01i`, `vsby`, techo, retrasos y conteos de P6, antigüedad del METAR, congestión, `Distance`, `CRSElapsedTime` | mediana + `RobustScaler`; opcional `sign·log1p` (`heavy_log1p=True`) |
+  | `num_cola_pesada` | 36: precipitación, nieve, `cape`, viento y racha, `p01i`, `vsby`, techo, retrasos y conteos de P6, antigüedad del METAR, congestión, `Distance`, `CRSElapsedTime` | `sign·log1p` (por defecto al escalar, D35) + mediana + `RobustScaler` |
   | `ordinal` | 3: `sky_cover_metar_*`, `faa_size_dest` | mediana sin escalar + indicador de vacío |
   | `ciclica` | 6: hora, día y mes en seno y coseno | pasan sin tocar |
   | `binaria` | 29 | vacío → 0 |
@@ -382,6 +382,26 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Por qué:** ampliar la captura obliga a congelar otra vez y a repetir todas las corridas de C y R. Con la congelación del 3-dic recién publicada (H32), el equipo prefiere cerrar el contrato de datos y que Alberto y Dylan corran sobre datos estables.
 - **Alternativa descartada:** opción A, `datos-v3` con unos 50 destinos elegidos por frecuencia (el 80 % de los vuelos tendría clima, H5). Es la mejora de datos con más efecto posible; queda como trabajo futuro.
 - **Coste:** las variables `*_dest` del clima aportan menos señal de la que podrían. Se explica en la memoria como limitación, junto con la mejora propuesta.
+
+### D35 · Colas pesadas: `sign·log1p` por defecto antes del `RobustScaler`
+
+**2026-12-03 · decide Camilo, en P13; cambia en parte D25 · a partir del hallazgo «P13, C1» de `ESTADO.md` (Alberto)**
+
+- **Qué:** en `build_preprocessor()`, `heavy_log1p` pasa de `False` a `None`, que significa «igual que `scale`». Con `scale=True` (lineales) la rama `num_cola_pesada` aplica `sign(x)·log1p(|x|)` antes de la mediana y el `RobustScaler`; con `scale=False` (árboles, LightGBM) no cambia nada. `heavy_log1p=True/False` lo sigue forzando.
+- **Por qué:** cuando una columna tiene IQR 0, el `RobustScaler` no la divide. `ceiling_ft_metar_dest` está casi siempre en el tope de 30.000 ft (D11), así que salía en pies, hasta 30.000, y una logística no convergía y quedaba por debajo de lo que da con las variables en escala. Con `log1p` el mayor valor absoluto transformado baja a unos 10.
+- **Medido** (logística, `C=1`, `max_iter=300`, matriz dispersa, 300.000 vuelos de entrenamiento por corte al azar y validación completa, `binary_delay`):
+
+  | Corte | Prevalencia | ROC antes → D35 | AUC-PR antes → D35 | Converge antes / D35 | Máx. abs. antes → D35 |
+  |---|---|---|---|---|---|
+  | 1 | 0,209 | 0,617 → 0,680 | 0,317 → 0,388 | no / sí | 24.900 → 9,3 |
+  | 2 | 0,324 | 0,650 → 0,694 | 0,464 → 0,520 | no / sí | 24.900 → 8,4 |
+  | 3 | 0,140 | 0,572 → 0,634 | 0,176 → 0,220 | no / sí | 30.000 → 10,3 |
+  | 4 | 0,196 | 0,615 → 0,663 | 0,306 → 0,366 | no / sí | 30.000 → 10,3 |
+
+  Con `scale=False`, la matriz del corte 1 es idéntica con y sin el cambio, así que LightGBM, el árbol y Random Forest no cambian.
+- **Alternativas descartadas:** `log1p` seguido de `StandardScaler` (la cola sigue mandando en la desviación) y un escalado que use la desviación cuando el IQR es 0 (arregla el techo pero no el resto de colas largas). Las dos son más código para el mismo efecto medido.
+- **Comprobación:** `test_heavy_column_with_zero_iqr_stays_bounded_by_default` en `tests/test_p13_pipeline.py` (techo con IQR 0 y lluvia casi siempre 0: ninguna numérica pasa de 50 por defecto, y sin `log1p` el techo pasa de 1.000).
+- **Coste si es un error:** cambia la escala de las 36 variables de colas pesadas en los lineales (logística de C1, Ridge y Lasso de R1): los coeficientes se leen en log. Quien ya pasaba `heavy_log1p=True` (notebook 04) obtiene lo mismo que antes.
 
 ---
 
