@@ -290,11 +290,29 @@ OPEN_METEO_DAY1 = [
     "surface_pressure", "cloud_cover", "wind_speed_10m", "wind_direction_10m",
     "wind_gusts_10m", "cape", "lifted_index",
 ]
+# D19: en X, weather_code se sustituye por su grupo WMO por significado, no por
+# frecuencia (los codigos de tormenta son raros y son los que mas retrasan, H26).
+# Regla fija: no aprende de los datos. El codigo crudo se queda en los Parquet
+# para auditar (dataset.AUDIT_COLUMNS), nunca en X. Un vacio queda NaN, y el
+# pipeline lo codifica como «sin_dato».
+WMO_WEATHER_GROUPS = {
+    "despejado_nubes": (0, 1, 2, 3),
+    "niebla": (45, 48),
+    "llovizna": (51, 53, 55),
+    "engelante": (56, 57, 66, 67),
+    "lluvia": (61, 63, 65, 80, 81, 82),
+    "nieve": (71, 73, 75, 77, 85, 86),
+    "tormenta": (95, 96, 99),
+}
+# Variables del pronostico que entran en X: las de OPEN_METEO_DAY1 con el grupo en
+# lugar del codigo, en el mismo orden.
+FORECAST_FEATURES = ["weather_group" if v == "weather_code" else v for v in OPEN_METEO_DAY1]
 
 # Clima observado (P9, D11). Ultimo METAR estrictamente anterior a T_corte.
 METAR_TOLERANCE_H = 4          # tolerancia del cruce (B4): sin reporte en 4 h, queda vacio
 METAR_CONTINUOUS = ["tmpf", "dwpf", "relh", "sknt", "drct", "alti", "vsby", "p01i"]
 VSBY_MAX_SM = 10               # un METAR no informa mas de 10 millas
+SKNT_MAX_WITHOUT_WX = 60       # D27: viento sostenido mayor sin fenomeno en wxcodes = error de reporte (H23)
 CEILING_UNLIMITED_FT = 30000   # sin capa BKN/OVC/VV: techo ilimitado
 SKY_COVER_ORDINAL = {"CLR": 0, "SKC": 0, "NSC": 0, "FEW": 1, "SCT": 2, "BKN": 3, "OVC": 4, "VV": 5}
 CEILING_COVERS = ("BKN", "OVC", "VV")
@@ -304,8 +322,13 @@ METAR_WX_GROUPS = {            # codigos de wxcodes que activan cada indicador
     "snow": ("SN", "PL", "GS", "GR", "SG"),
     "freezing": ("FZ",),
     "obscuration": ("BR", "FG", "HZ", "FU", "DU", "SA"),
+    "severe": ("SQ", "FC"),    # turbonada y tromba o nube embudo (D20)
 }
-METAR_DERIVED = ["gust", "ceiling_ft", "sky_cover", *[f"wx_{g}" for g in METAR_WX_GROUPS]]
+# D20: gust_excess = gust - sknt aisla la racha de verdad (gust se rellena con
+# sknt cuando no hay racha); has_ceiling = 1 si hay capa BKN, OVC o VV, para que
+# el tope de 30.000 ft de ceiling_ft no se lea como una altura real.
+METAR_DERIVED = ["gust", "gust_excess", "ceiling_ft", "has_ceiling", "sky_cover",
+                 *[f"wx_{g}" for g in METAR_WX_GROUPS]]
 
 _SCHEDULE = "horario publicado; se conoce al programar el vuelo"
 _CALENDAR = "derivada de la fecha y hora programadas; se conoce al programar"
@@ -343,7 +366,8 @@ FEATURE_AVAILABILITY = {
        for name in ("scheduled_departures_hour", "scheduled_arrivals_hour", "hour_congestion")
        for side in FEATURE_SIDES},
     # Pronostico archivado (P8). Sin viento a 250 hPa: es del mismo dia (D16).
-    **{f"{name}_previous_day1_{side}": _P8 for name in OPEN_METEO_DAY1 for side in FEATURE_SIDES},
+    # weather_group en lugar de weather_code (D19).
+    **{f"{name}_previous_day1_{side}": _P8 for name in FORECAST_FEATURES for side in FEATURE_SIDES},
     # Clima observado (P9): continuas con su indicador de ausencia, derivadas y antiguedad
     **{f"{name}_metar_{side}{flag}": _P9
        for side in FEATURE_SIDES for name in METAR_CONTINUOUS for flag in ("", "_was_missing")},

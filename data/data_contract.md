@@ -123,7 +123,9 @@ lo comprueba vuelo a vuelo (`results/p8_audit.md`).
   posterior a `T_corte`: D16 lo retira. *Single Runs* no cubre febrero de 2024.
 - Destino fuera de los 20 hubs: sin pronóstico (NaN, vacío esperado); la fila se
   conserva (H5).
-- `weather_code` se agrupa por familias WMO, nunca por frecuencia (D19).
+- En `X`, `weather_code` se sustituye por `weather_group` (`WMO_WEATHER_GROUPS`): siete
+  grupos por significado, nunca por frecuencia (D19). El código crudo queda en los
+  Parquet solo para auditar.
 
 ### IEM ASOS/METAR
 
@@ -148,8 +150,11 @@ reporte **estrictamente anterior** a `T_corte` (no el de la hora de llegada), co
 millas) y `p01i`, cada una con su indicador `_was_missing`; además `gust` (sin racha
 informada, el viento sostenido), `ceiling_ft` (capa más baja BKN/OVC/VV; sin ella,
 30.000 ft), `sky_cover` (ordinal CLR…VV), cinco indicadores de fenómenos sacados de
-`wxcodes` y `metar_age_min`. D20 añade `has_ceiling_metar_*`, `gust_excess_metar_*`
-y SQ/FC en `wx_severe`; se aplicarán con A05.
+`wxcodes` y `metar_age_min`. D20 añade `has_ceiling_metar_*` (1 con capa BKN/OVC/VV),
+`gust_excess_metar_*` (`gust − sknt`) y un sexto indicador, `wx_severe` (SQ o FC).
+Con viento imposible (racha menor que el sostenido, o `sknt` de más de 60 kt sin
+fenómeno en `wxcodes`), `sknt` queda vacío y su `_was_missing` vale 1 (D27; 3 reportes en
+24 meses, H23).
 
 ### Referencia de aeropuertos
 
@@ -267,7 +272,8 @@ parámetros de la consulta y fecha UTC de extracción.
 - Ampliar el periodo o la población (`datos-v3`) solo si la disponibilidad de cada
   fuente respeta `T_corte`.
 - Cambios previstos que no suben la versión, porque ya están decididos: cinco clases
-  (D18), familias WMO (D19), variables de D20 y tabla FAA CY 2023 (B3).
+  (D18), grupos WMO (D19), variables de D20 y tabla FAA CY 2023 (B3). D18, D19 y D20
+  ya están en el código; los Parquet de `datos-v2` las recogen al congelar otra vez.
 
 ## 7. Licencias y términos de uso
 

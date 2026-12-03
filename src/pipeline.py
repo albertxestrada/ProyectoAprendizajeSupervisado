@@ -20,7 +20,7 @@ corte, dentro de un ColumnTransformer con una rama por tipo de variable:
                      sin escalar, con indicador si faltaba. Supone niveles
                      equidistantes; un modelo lineal puede preferir one-hot.
     ciclica          hora, dia y mes ya en seno y coseno: pasan sin tocar.
-    binaria          indicadores 0/1: un vacio vale 0.
+    binaria          indicadores 0/1 (wx_*, has_ceiling, *_was_missing): un vacio vale 0.
     circular         direcciones de viento en grados -> seno y coseno; vacio -> 0.
     pronostico_ausente 1 si falta el pronostico de origen o de destino (H5).
 
@@ -61,6 +61,7 @@ CATEGORICAL = ["Reporting_Airline", "Origin", "Dest"]
 WEATHER_CATEGORY_PREFIXES = ("weather_code", "weather_group")
 CYCLIC = ("hour_sin", "hour_cos", "dow_sin", "dow_cos", "month_sin", "month_cos")
 BINARY = ("is_weekend", "is_holiday_window")
+BINARY_PREFIXES = ("wx_", "has_")   # fenomenos del METAR y has_ceiling (D20)
 ORDINAL_PREFIXES = ("sky_cover_metar_", "faa_size_")
 # Colas largas o muchos ceros. Precipitacion y nieve: casi siempre 0 (H21, H22);
 # vsby y p01i tienen IQR 0 (H23); techo tope de 30.000 ft (D11); racha y viento
@@ -86,7 +87,7 @@ def _branch_of(name: str) -> str:
         return "categorica"
     if name.startswith(WEATHER_CATEGORY_PREFIXES):
         return "clima_categorica"
-    if name.endswith("_was_missing") or name.startswith("wx_") or name in BINARY:
+    if name.endswith("_was_missing") or name.startswith(BINARY_PREFIXES) or name in BINARY:
         return "binaria"
     if name in CYCLIC:
         return "ciclica"

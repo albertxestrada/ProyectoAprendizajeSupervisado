@@ -25,6 +25,7 @@ from config import (
     METAR_TOLERANCE_H,
     METAR_WX_GROUPS,
     SKY_COVER_ORDINAL,
+    SKNT_MAX_WITHOUT_WX,
     VSBY_MAX_SM,
     FORECAST_LEAD_H,
     FORECAST_SUFFIX,
@@ -35,6 +36,7 @@ from config import (
     TEST_START,
     TRAIN_START,
     VALIDATION_MONTHS,
+    WMO_WEATHER_GROUPS,
 )
 
 log = logging.getLogger(__name__)
@@ -498,12 +500,20 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
       «M» ya es NA; la traza de p01i vale 0,0001 (D3).
     - gust: si no se informa, el viento sostenido sknt. En el METAR la racha
       solo aparece cuando la hay (H2); imputarla con la media inventaria rachas.
+    - gust_excess = gust - sknt (D20): 0 sin racha informada; aisla la racha.
     - ceiling_ft: altura de la capa mas baja BKN, OVC o VV. Sin ninguna,
       CEILING_UNLIMITED_FT (techo ilimitado), y nunca mas que eso.
+    - has_ceiling (D20): 1 si hay alguna capa BKN, OVC o VV, 0 si no. Separa
+      «no hay techo» de una altura real, que el tope de ceiling_ft confunde.
     - sky_cover: ordinal CLR/FEW/SCT/BKN/OVC/VV = 0..5, el maximo de las 4 capas.
     - wx_*: 1 si wxcodes contiene algun codigo del grupo (METAR_WX_GROUPS). Un
       wxcodes vacio significa que no hubo fenomeno (H2): 0, no NA.
-    Sin informe de cielo (skyc1 vacio), ceiling_ft y sky_cover quedan en NA.
+    Sin informe de cielo (skyc1 vacio), ceiling_ft, has_ceiling y sky_cover quedan en NA.
+    - Viento imposible (D27, H23): sknt pasa a NA si la racha informada es menor
+      que el viento sostenido, o si sknt supera SKNT_MAX_WITHOUT_WX sin ningun
+      fenomeno en wxcodes. Se hace antes de rellenar gust, asi que la racha no
+      hereda el valor erroneo: si se informo, se conserva; si no, queda en NA, y
+      gust_excess tambien. join_metar() marca sknt_metar_*_was_missing = 1.
     - Duplicados (A06, H19): si una estacion tiene dos reportes en el mismo
       minuto, se conserva el que tiene mas campos informados; con empate, el
       primero del CSV. join_metar() usa merge_asof, que con dos filas a la misma
@@ -532,8 +542,15 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     out["vsby"] = out["vsby"].clip(upper=VSBY_MAX_SM)
 
     gust = pd.to_numeric(iem["gust"], errors="coerce").to_numpy(dtype="float64")
+    sknt = out["sknt"].to_numpy()
+    no_wx = iem["wxcodes"].astype("string").str.strip().fillna("").eq("").to_numpy()
+    with np.errstate(invalid="ignore"):
+        impossible_wind = (gust < sknt) | ((sknt > SKNT_MAX_WITHOUT_WX) & no_wx)
+    sknt_implausible = int(impossible_wind.sum())
+    out.loc[impossible_wind, "sknt"] = np.nan
     gust_from_sknt = int((np.isnan(gust) & out["sknt"].notna().to_numpy()).sum())
     out["gust"] = np.where(np.isnan(gust), out["sknt"], gust)
+    out["gust_excess"] = out["gust"] - out["sknt"]
 
     covers = [iem[f"skyc{i}"].astype("string").str.strip() for i in layers]
     heights = [pd.to_numeric(iem[f"skyl{i}"], errors="coerce").to_numpy(dtype="float64") for i in layers]
@@ -548,6 +565,7 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     ceiling = np.where(has_ceiling, np.minimum(lowest, CEILING_UNLIMITED_FT), CEILING_UNLIMITED_FT)
     ceiling_capped = int((reported & has_ceiling & (lowest > CEILING_UNLIMITED_FT)).sum())
     out["ceiling_ft"] = np.where(reported, ceiling, np.nan)
+    out["has_ceiling"] = np.where(reported, has_ceiling.astype("float64"), np.nan)
 
     wx = iem["wxcodes"].astype("string").fillna("")
     for group, codes in METAR_WX_GROUPS.items():
@@ -561,7 +579,8 @@ def prepare_metar(iem: pd.DataFrame) -> pd.DataFrame:
     out.attrs["metar_duplicates_dropped"] = int(duplicated.sum())
     # Para el registro de transformaciones (P14, A07); cuentan reportes de IEM, antes de deduplicar.
     out.attrs["metar_transformations"] = {"vsby_clipped": vsby_clipped, "ceiling_capped": ceiling_capped,
-                                          "gust_from_sknt": gust_from_sknt}
+                                          "gust_from_sknt": gust_from_sknt,
+                                          "sknt_implausible": sknt_implausible}
     return out
 
 
@@ -579,7 +598,8 @@ def join_metar(
     como mucho tolerance_hours antes. Columnas {variable}_metar_{lado} (D10):
     - continuas, cada una con {variable}_metar_{lado}_was_missing (1 si no hay
       valor, tambien cuando no hay reporte en la tolerancia);
-    - gust, ceiling_ft, sky_cover y wx_* (NA si no hay reporte);
+    - las derivadas de METAR_DERIVED: gust, gust_excess, ceiling_ft,
+      has_ceiling, sky_cover y wx_* (NA si no hay reporte);
     - metar_age_min_{lado}: minutos entre el reporte y T_corte.
 
     Hecho cuando de P9: falla si algun reporte usado no es anterior a T_corte.
@@ -668,6 +688,30 @@ def reconstruct_rain(forecast: pd.DataFrame, suffix: str = FORECAST_SUFFIX) -> p
     return out
 
 
+_WMO_GROUP_OF_CODE = {code: group for group, codes in WMO_WEATHER_GROUPS.items() for code in codes}
+
+
+def weather_group(codes: pd.Series) -> pd.Series:
+    """
+    Grupo WMO de cada weather_code de Open-Meteo (D19): despejado_nubes, niebla,
+    llovizna, engelante, lluvia, nieve o tormenta (WMO_WEATHER_GROUPS).
+
+    Agrupa por significado, no por frecuencia: es una regla fija que no aprende
+    de los datos, asi que puede ir antes de la particion. Un vacio queda NaN (el
+    pipeline lo codifica como «sin_dato»). Un codigo que no esta en la tabla
+    hace fallar la funcion: o la fuente cambio o el dato esta mal.
+    """
+    numeric = pd.to_numeric(codes, errors="coerce")
+    present = numeric.notna()
+    whole = numeric[present].round()
+    unknown = sorted(set(numeric[present][(whole != numeric[present]) | ~whole.isin(list(_WMO_GROUP_OF_CODE))]))
+    if unknown:
+        raise ValueError(f"weather_code fuera de la tabla WMO de D19: {unknown}")
+    out = pd.Series(np.nan, index=codes.index, dtype="object")
+    out[present] = whole.astype(int).map(_WMO_GROUP_OF_CODE)
+    return out
+
+
 def _nearest_hour(times: pd.Series) -> pd.Series:
     """Hora en punto mas cercana; las y media van a la hora siguiente."""
     return (pd.to_datetime(times, utc=True, errors="coerce") + pd.Timedelta(minutes=30)).dt.floor("h")
@@ -704,6 +748,8 @@ def join_forecast(
         columns: variables a cruzar. Por defecto, las que terminan en
             _previous_day1. El viento a 250 hPa del mismo dia queda fuera:
             es posterior a T_corte (D16).
+
+    Si se cruza weather_code, añade ademas weather_group{suffix}_{lado} (D19).
 
     Returns:
         flights con las columnas cruzadas. Un aeropuerto sin pronostico (fuera
@@ -746,6 +792,9 @@ def join_forecast(
         late = (valid - pd.Timedelta(hours=lead_hours)).to_numpy() >= cutoff
         late &= values.notna().any(axis=1).to_numpy()
         values.loc[late] = np.nan
+        code_col = f"weather_code{FORECAST_SUFFIX}_{side}"
+        if code_col in values.columns:   # D19: el grupo va a X; el codigo, solo a auditoria
+            values[f"weather_group{FORECAST_SUFFIX}_{side}"] = weather_group(values[code_col])
         after_cutoff[side] = int(late.sum())
         out = pd.concat([out, values], axis=1)
         log.info("P8: pronostico en %s para %d de %d vuelos (%d anulados por corrida tras el corte)",

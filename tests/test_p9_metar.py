@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from config import CEILING_UNLIMITED_FT, FEATURES_ALLOWED, METAR_CONTINUOUS
+from config import CEILING_UNLIMITED_FT, FEATURES_ALLOWED, METAR_CONTINUOUS, METAR_DERIVED
 from src.preprocessing import join_metar, prepare_metar
 
 LAYERS = [f"skyc{i}" for i in range(1, 5)] + [f"skyl{i}" for i in range(1, 5)]
@@ -93,6 +93,53 @@ class PrepareMetarTests(unittest.TestCase):
         self.assertEqual(quiet[["wx_thunder", "wx_rain", "wx_snow"]].tolist(), [0, 0, 0])
         self.assertEqual(self._one(wxcodes="-FZRA")["wx_freezing"], 1)
 
+    def test_squall_and_funnel_cloud_are_severe(self):
+        """D20: SQ (turbonada) y FC (tromba o nube embudo) activan wx_severe."""
+        self.assertEqual(self._one(wxcodes="+TSRA SQ")["wx_severe"], 1)
+        self.assertEqual(self._one(wxcodes="+FC")["wx_severe"], 1)
+        self.assertEqual(self._one(wxcodes="-TSRA BR")["wx_severe"], 0)
+        self.assertEqual(self._one()["wx_severe"], 0)
+
+    def test_has_ceiling_separates_no_ceiling_from_a_height(self):
+        """D20: 1 con capa BKN/OVC/VV; 0 con cielo despejado o solo FEW/SCT; NA sin informe de cielo."""
+        self.assertEqual(self._one(skyc1="FEW", skyl1=2000, skyc2="OVC", skyl2=5000)["has_ceiling"], 1)
+        self.assertEqual(self._one(skyc1="VV ", skyl1=300)["has_ceiling"], 1)
+        clear = self._one()
+        self.assertEqual((clear["has_ceiling"], clear["ceiling_ft"]), (0, CEILING_UNLIMITED_FT))
+        self.assertEqual(self._one(skyc1="SCT", skyl1=4000)["has_ceiling"], 0)
+        self.assertTrue(np.isnan(self._one(skyc1=np.nan)["has_ceiling"]))
+
+    def test_gust_excess_is_the_gust_above_the_sustained_wind(self):
+        """D20: sin racha informada vale 0 (gust se rellena con sknt); con racha, la diferencia."""
+        self.assertEqual(self._one(sknt=12.0)["gust_excess"], 0.0)
+        self.assertEqual(self._one(sknt=12.0, gust=25.0)["gust_excess"], 13.0)
+        self.assertTrue(np.isnan(self._one(sknt=np.nan)["gust_excess"]))
+
+
+    def test_gust_below_sustained_wind_voids_sknt(self):
+        """D27/H23: LAS 23-ago-2024, COR 180116G25KT. La racha informada se conserva."""
+        row = self._one(sknt=116.0, gust=25.0)
+        self.assertTrue(np.isnan(row["sknt"]))
+        self.assertEqual(row["gust"], 25.0)
+        self.assertTrue(np.isnan(row["gust_excess"]))
+
+    def test_extreme_wind_without_phenomenon_voids_sknt_and_gust(self):
+        """D27/H23: MCO 21-oct-2024, 30669KT sin racha ni fenómeno."""
+        row = self._one(sknt=69.0)
+        self.assertTrue(all(np.isnan(row[c]) for c in ("sknt", "gust", "gust_excess")))
+
+    def test_extreme_wind_with_phenomenon_or_at_the_limit_is_kept(self):
+        self.assertEqual(self._one(sknt=69.0, wxcodes="+TSRA SQ")["sknt"], 69.0)
+        self.assertEqual(self._one(sknt=60.0)["sknt"], 60.0)
+        self.assertEqual(self._one(sknt=20.0, gust=20.0)["sknt"], 20.0)
+
+    def test_impossible_wind_is_counted_and_marked_missing_in_the_join(self):
+        metar = prepare_metar(_iem([_obs("ATL", "2024-07-01T10:52Z", sknt=116.0, gust=25.0),
+                                    _obs("BOS", "2024-07-01T10:52Z")]))
+        self.assertEqual(metar.attrs["metar_transformations"]["sknt_implausible"], 1)
+        out = join_metar(_flights([("ATL", "BOS", "2024-07-01T12:00Z")]), metar)
+        self.assertEqual(out["sknt_metar_origin_was_missing"].iloc[0], 1)
+        self.assertEqual(out["sknt_metar_dest_was_missing"].iloc[0], 0)
 
 class JoinMetarTests(unittest.TestCase):
     def setUp(self):
@@ -158,7 +205,9 @@ class JoinMetarTests(unittest.TestCase):
         flights = _flights([("ATL", "DFW", "2024-07-01T08:00Z")])
         new = set(join_metar(flights, self.metar).columns) - set(flights.columns)
         self.assertEqual(new - FEATURES_ALLOWED, set())
-        self.assertEqual(len(new), 2 * (2 * len(METAR_CONTINUOUS) + 8 + 1))
+        self.assertEqual(len(new), 2 * (2 * len(METAR_CONTINUOUS) + len(METAR_DERIVED) + 1))
+        for name in ("has_ceiling", "gust_excess", "wx_severe"):          # D20
+            self.assertIn(f"{name}_metar_origin", new)
 
 
 if __name__ == "__main__":

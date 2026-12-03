@@ -131,9 +131,12 @@ REMOVED = "excluidas"   # result de los pasos que quitan vuelos: cuadran con le�
 def _decision_rows(month: str, c: dict, decision: str) -> list[dict]:
     """Una fila por paso que quita o cambia vuelos en el mes."""
     duracion = c.get("cuarentena_duracion", 0)
-    fuera_hubs = c["bts_leidos"] - c["cuarentena_hora"] - duracion - c["vuelos_hub"]
+    clave = c.get("cuarentena_clave", 0)
+    fuera_hubs = c["bts_leidos"] - c["cuarentena_hora"] - clave - duracion - c["vuelos_hub"]
     rows = [
         ("cuarentena horaria", "sin zona horaria para pasar a UTC (P4)", c["cuarentena_hora"],
+         f"{REMOVED}: a quarantine.parquet con clave y motivo"),
+        ("cuarentena de clave", "falta algún campo de FLIGHT_KEY en BTS: no se inventa un ID (P4, H30)", clave,
          f"{REMOVED}: a quarantine.parquet con clave y motivo"),
         ("cuarentena de duración", f"duración programada ≤ 0 o > {IMPOSSIBLE_DURATION_H} h: error de horario de BTS "
          "(P4, A09); tampoco entra en P6 ni P7", duracion, f"{REMOVED}: a quarantine.parquet con clave y motivo"),
@@ -169,6 +172,8 @@ def _global_rows(forecast: pd.DataFrame, iem: pd.DataFrame, metar: pd.DataFrame)
          t.get("vsby_clipped", 0), "reportes METAR recortados"),
         ("techo al tope", f"capa más baja por encima de {config.CEILING_UNLIMITED_FT} ft pasa al tope (D11)",
          t.get("ceiling_capped", 0), "reportes METAR recortados"),
+        ("viento imposible", f"sknt a NaN si la racha es menor o pasa de {config.SKNT_MAX_WITHOUT_WX} kt sin fenómeno (D27, H23)",
+         t.get("sknt_implausible", 0), "reportes METAR con sknt vacío"),
         ("racha sin informar", "gust vacío pasa al viento sostenido sknt (D11, H2)", t.get("gust_from_sknt", 0),
          "reportes METAR rellenados"),
     ]

@@ -3,9 +3,9 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from config import FORECAST_LEAD_H, PREDICTION_HORIZON_H
+from config import FORECAST_LEAD_H, PREDICTION_HORIZON_H, WMO_WEATHER_GROUPS
 from src.feature_engineering import add_headwind_component
-from src.preprocessing import join_forecast, reconstruct_rain
+from src.preprocessing import join_forecast, reconstruct_rain, weather_group
 
 
 def _forecast(airports, start="2024-07-01T10:00Z", hours=10):
@@ -132,6 +132,18 @@ class JoinForecastTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fuga"):
             join_forecast(flights, self.forecast, lead_hours=4, horizon_hours=4)
 
+    def test_weather_code_adds_its_wmo_group(self):
+        """D19: con weather_code se añade weather_group en cada lado, tambien NaN si el lado no tiene pronostico."""
+        forecast = self.forecast.assign(weather_code_previous_day1=95.0)
+        forecast.loc[forecast["airport"] == "DFW", "weather_code_previous_day1"] = 3.0
+        flights = _flights([("ATL", "DFW", "2024-07-01T12:10Z", "2024-07-01T14:10Z"),
+                            ("ATL", "BNA", "2024-07-01T12:10Z", "2024-07-01T13:10Z")])
+        result = join_forecast(flights, forecast)
+        self.assertEqual(result.loc[0, "weather_group_previous_day1_origin"], "tormenta")
+        self.assertEqual(result.loc[0, "weather_group_previous_day1_dest"], "despejado_nubes")
+        self.assertEqual(result.loc[0, "weather_code_previous_day1_origin"], 95.0)   # el crudo se conserva
+        self.assertTrue(pd.isna(result.loc[1, "weather_group_previous_day1_dest"]))
+
     def test_duplicated_forecast_hours_fail(self):
         flights = _flights([("ATL", "DFW", "2024-07-01T12:10Z", "2024-07-01T14:10Z")])
         doubled = pd.concat([self.forecast, self.forecast.head(1)])
@@ -168,6 +180,33 @@ class ReconstructRainTests(unittest.TestCase):
     def test_missing_columns_fail(self):
         with self.assertRaises(ValueError):
             reconstruct_rain(pd.DataFrame({"rain_previous_day1": [np.nan]}))
+
+
+class WeatherGroupTests(unittest.TestCase):
+    """D19: weather_code se agrupa por significado WMO, no por frecuencia."""
+
+    def test_every_open_meteo_code_has_one_group(self):
+        codes = [c for group in WMO_WEATHER_GROUPS.values() for c in group]
+        self.assertEqual(len(codes), len(set(codes)))
+        self.assertEqual(sorted(codes), [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67,
+                                         71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99])
+
+    def test_groups_by_meaning(self):
+        codes = pd.Series([0.0, 3.0, 45.0, 53.0, 56.0, 66.0, 61.0, 81.0, 73.0, 85.0, 95.0, 99.0])
+        self.assertEqual(weather_group(codes).tolist(), [
+            "despejado_nubes", "despejado_nubes", "niebla", "llovizna", "engelante", "engelante",
+            "lluvia", "lluvia", "nieve", "nieve", "tormenta", "tormenta"])
+
+    def test_missing_stays_missing(self):
+        out = weather_group(pd.Series([np.nan, 2.0]))
+        self.assertTrue(pd.isna(out.iloc[0]))
+        self.assertEqual(out.iloc[1], "despejado_nubes")
+
+    def test_unknown_code_fails(self):
+        for bad in (4.0, 95.5, 100.0):
+            with self.subTest(code=bad):
+                with self.assertRaisesRegex(ValueError, "D19"):
+                    weather_group(pd.Series([0.0, bad]))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # Informe de calidad (P14)
 
-Generado por `python -m src.freeze` el 2026-12-02T17:33:53Z, sobre `data` (datos-v2),
-meses 2024-02 a 2026-01. Commit `773dfc0f0a6b88d8b444a40e42dde4a1c0b00bbc`.
+Generado por `python -m src.freeze` el 2026-12-03T10:20:41Z, sobre `data` (datos-v2),
+meses 2024-02 a 2026-01. Commit `09f186a202083d22ad3e9d49b68f15d1c14a991b`.
 Contrato de datos v2.0. Controles y decisión por lote en `results/tables/p14_scorecard.csv`,
 con el esquema del Playbook §1.5; registro de transformaciones en `results/decision_log.csv`;
 manifiesto de ejecución en `results/run_manifest.json`.
@@ -16,24 +16,24 @@ manifiesto de ejecución en `results/run_manifest.json`.
 | 2024-05 | desarrollo | 303,752 | **ACEPTAR** | — |
 | 2024-06 | desarrollo | 300,269 | **ACEPTAR** | — |
 | 2024-07 | desarrollo | 305,747 | **ACEPTAR** | — |
-| 2024-08 | desarrollo | 305,314 | **ACEPTAR** | — |
+| 2024-08 | desarrollo | 305,313 | **ACEPTAR** | — |
 | 2024-09 | desarrollo | 293,560 | **ACEPTAR** | — |
 | 2024-10 | desarrollo | 308,634 | **ACEPTAR** | — |
 | 2024-11 | desarrollo | 289,405 | **ACEPTAR** | — |
 | 2024-12 | desarrollo | 295,890 | **ACEPTAR** | — |
 | 2025-01 | desarrollo | 267,203 | **ACEPTAR** | — |
 | 2025-02 | test | 252,576 | **ACEPTAR** | — |
-| 2025-03 | test | 298,965 | **NOTIFICAR** | W3 (1) |
+| 2025-03 | test | 298,964 | **ACEPTAR** | — |
 | 2025-04 | test | 291,324 | **ACEPTAR** | — |
 | 2025-05 | test | 301,438 | **ACEPTAR** | — |
 | 2025-06 | test | 299,446 | **ACEPTAR** | — |
 | 2025-07 | test | 306,508 | **ACEPTAR** | — |
-| 2025-08 | test | 298,570 | **NOTIFICAR** | W3 (1) |
+| 2025-08 | test | 298,569 | **ACEPTAR** | — |
 | 2025-09 | test | 281,614 | **ACEPTAR** | — |
 | 2025-10 | test | 303,350 | **ACEPTAR** | — |
-| 2025-11 | test | 279,980 | **NOTIFICAR** | W3 (1) |
+| 2025-11 | test | 279,979 | **ACEPTAR** | — |
 | 2025-12 | test | 288,736 | **ACEPTAR** | — |
-| 2026-01 | test | 262,722 | **NOTIFICAR** | W1 (0.992536), W4 (1), W3 (1) |
+| 2026-01 | test | 262,721 | **NOTIFICAR** | W1 (0.992536), W4 (1) |
 
 | Control | Dimensión | Qué comprueba | Umbral | Severidad |
 |---|---|---|---|---|
@@ -48,7 +48,7 @@ manifiesto de ejecución en `results/run_manifest.json`.
 | W2 | Completitud | METAR en origen, nivel de aviso | `>= 0.995` proporción | WARNING |
 | W4 | Completitud | Meses vecinos para los bordes de P6 y P7 | `== 0.0` meses que faltan | WARNING |
 | W5 | Completitud | Variables de X (fuera de los vacíos esperados) con más del 1 % vacío | `== 0.0` variables | WARNING |
-| W3 | Consistencia | Duración programada entre 0 y 19.5 h (H9) | `== 0.0` vuelos | WARNING |
+| W3 | Consistencia | Ningún vuelo congelado con duración programada ≤ 0 o > 19.5 h: van a la cuarentena en P4 (H9, A09) | `== 0.0` vuelos | WARNING |
 | W8 | Exactitud | Duración UTC = CRSElapsedTime publicado por BTS (referencia independiente, H6) | `>= 0.999` proporción | WARNING |
 | W9 | Puntualidad | P99 de la antigüedad del METAR de origen en T_corte (SLA) | `<= 120.0` minutos | WARNING |
 | W7 | Completitud | Vuelos en cuarentena de etiqueta: como mucho el 0,1 % de los operados (P5, D22) | `<= 259.0` vuelos | WARNING |
@@ -71,9 +71,10 @@ CRITICAL que falla: CUARENTENA: el lote no se congela. WARNING que falla: NOTIFI
    congelado, con la clave de negocio (Reporting_Airline, Flight_Number_Reporting_Airline, FlightDate, OriginAirportID). Entre todos los vuelos de hubs, cancelados
    incluidos, hay 2 filas con la clave repetida (H20).
 3. **Consistencia** (C2, W3). En cada lote, operados + cancelados + desviados = vuelos de hubs. Fuera del problema:
-   99,735 cancelados y 19,138 desviados.
-   4 vuelos con duración programada ≤ 0 o mayor de
-   19.5 h: errores de horario de BTS (H9).
+   99,732 cancelados y 19,119 desviados.
+   86 vuelos (todos los orígenes) con duración programada ≤ 0 o mayor de
+   19.5 h, errores de horario de BTS (H9), van a la cuarentena en P4 y no entran en P6 ni P7 (A09);
+   en lo congelado quedan 0.
 4. **Validez** (C1, W6, W10). 0 vuelos sin zona horaria, en la cuarentena
    (P4). Visibilidad y
    techo se recortan a sus topes (D11): los recortes se cuentan en el registro de transformaciones.
@@ -91,15 +92,15 @@ CRITICAL que falla: CUARENTENA: el lote no se congela. WARNING que falla: NOTIFI
    41.0 %. Aerolíneas: 15 de 15 que reportan a BTS.
    Por grupo de población, en la tabla de abajo.
 8. **Representatividad**. Representación relativa = % en lo congelado / % en BTS, por tamaño FAA del origen (S01).
-   La población congelada son las salidas desde los 20 hubs (D5, D17): 7,098,968 de
+   La población congelada son las salidas desde los 20 hubs (D5, D17): 7,098,941 de
    14,077,412 vuelos leídos. Proporción congelada por mes: 2024-02 50%, 2024-03 50%, 2024-04 50%, 2024-05 50%, 2024-06 49%, 2024-07 48%, 2024-08 49%, 2024-09 50%, 2024-10 50%, 2024-11 50%, 2024-12 50%, 2025-01 50%, 2025-02 50%, 2025-03 50%, 2025-04 50%, 2025-05 50%, 2025-06 49%, 2025-07 49%, 2025-08 50%, 2025-09 50%, 2025-10 50%, 2025-11 49%, 2025-12 50%, 2026-01 48%.
 
 | Tamaño FAA del origen | Vuelos en BTS | Congelados | Aeropuertos en BTS | Con vuelos congelados | Cobertura | Representación |
 |---|---|---|---|---|---|---|
-| large | 9,125,468 | 6,980,084 | 30 | 20 | 76.5% | 1.54 |
-| medium | 2,963,785 | 0 | 42 | 0 | 0.0% | 0.00 |
-| small | 1,561,247 | 0 | 91 | 0 | 0.0% | 0.00 |
-| nonhub | 426,912 | 0 | 193 | 0 | 0.0% | 0.00 |
+| large | 9,125,416 | 6,980,079 | 30 | 20 | 76.5% | 1.54 |
+| medium | 2,963,759 | 0 | 42 | 0 | 0.0% | 0.00 |
+| small | 1,561,239 | 0 | 91 | 0 | 0.0% | 0.00 |
+| nonhub | 426,911 | 0 | 193 | 0 | 0.0% | 0.00 |
 
 Un 0 en representación quiere decir que el grupo no está: el modelo no dice nada de esos orígenes, y la equidad
 se mide por el tamaño del destino (I3).

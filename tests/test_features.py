@@ -4,7 +4,8 @@ import unittest
 import pandas as pd
 
 from config import (BTS_PRE_CUTOFF_COLUMNS, FEATURE_AVAILABILITY, FEATURE_SIDES,
-                    FEATURES_ALLOWED, FORBIDDEN_COLUMNS, FORECAST_SUFFIX, LEAKAGE_COLUMNS, OPEN_METEO_DAY1)
+                    FEATURES_ALLOWED, FORBIDDEN_COLUMNS, FORECAST_FEATURES, FORECAST_SUFFIX, LEAKAGE_COLUMNS,
+                    METAR_DERIVED)
 from src.data.load import select_features, validate_features
 from src.feature_engineering import CONGESTION_FEATURES, RECENT_DELAY_FEATURES
 
@@ -40,7 +41,8 @@ class FeatureAllowlistTests(unittest.TestCase):
     def test_allowlist_covers_what_the_code_produces(self):
         """Si una funcion cambia un nombre y la lista no, esta prueba falla."""
         produced = set(CONGESTION_FEATURES) | set(RECENT_DELAY_FEATURES)
-        produced |= {f"{v}{FORECAST_SUFFIX}_{s}" for v in OPEN_METEO_DAY1 for s in FEATURE_SIDES}
+        produced |= {f"{v}{FORECAST_SUFFIX}_{s}" for v in FORECAST_FEATURES for s in FEATURE_SIDES}
+        produced |= {f"{v}_metar_{s}" for v in METAR_DERIVED for s in FEATURE_SIDES}
         produced |= {"flight_bearing", "faa_size_dest", "hour_sin", "hour_cos", "dow_sin", "dow_cos",
                      "is_weekend", "month_sin", "month_cos", "is_holiday_window"}
         self.assertEqual(produced - FEATURES_ALLOWED, set())
@@ -49,6 +51,19 @@ class FeatureAllowlistTests(unittest.TestCase):
         """D17: con los 20 hubs, el tamaño FAA del origen es constante."""
         self.assertNotIn("faa_size_origin", FEATURES_ALLOWED)
         self.assertIn("faa_size_dest", FEATURES_ALLOWED)
+
+    def test_weather_group_replaces_the_raw_code(self):
+        """D19: en X entra el grupo WMO, no el codigo crudo (que se queda en los Parquet para auditar)."""
+        for side in FEATURE_SIDES:
+            self.assertIn(f"weather_group{FORECAST_SUFFIX}_{side}", FEATURES_ALLOWED)
+            self.assertNotIn(f"weather_code{FORECAST_SUFFIX}_{side}", FEATURES_ALLOWED)
+
+    def test_new_metar_variables_are_in(self):
+        """D20: techo presente, exceso de racha y fenomenos severos, en los dos lados."""
+        for name in ("has_ceiling", "gust_excess", "wx_severe"):
+            for side in FEATURE_SIDES:
+                self.assertIn(f"{name}_metar_{side}", FEATURES_ALLOWED)
+        self.assertIn("recent_delay_was_missing", FEATURES_ALLOWED)
 
     def test_naming_convention(self):
         """snake_case sin unidades; si lleva lado, va al final."""
