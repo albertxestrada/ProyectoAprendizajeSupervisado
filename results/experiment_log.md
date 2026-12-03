@@ -113,6 +113,14 @@ Las tablas completas y reproducibles están en `results/tables/r5_controlled_sum
 
 **Confirmación de desarrollo completo pendiente.** El lector estricto rechaza un vuelo de `desarrollo_2024-08.parquet` con `Flight_Number_Reporting_Airline` nulo (25-ago-2024, F9, MIA→ATL; `ArrDelay=-5`, `OnTime`), aunque las etiquetas no sean nulas. Una extracción experimental que sustituyó solo la clave técnica de validación por un ID de fila llegó a 4,839 GiB de RSS observado y terminó por `SIGKILL` en el entorno compartido antes de completar la carga; no se obtuvieron métricas completas ni se guardó un modelo final. La anomalía no se descartó silenciosamente. Véase H30 y el bloqueo registrado en `docs/ESTADO.md`.
 
+### I1 · Regresión con probabilidades OOF (bloqueado; sin métricas)
+
+**Expectativa:** comprobar si `P(retraso)` o las probabilidades por causa aportan señal adicional frente al mejor regresor sin OOF. El contraste previsto usa la misma muestra enlazada 1:1, los mismos cortes activos y semilla; informa cobertura, parámetros, RMSE, MedAE, MAE, sesgo y Δ pareadas por corte, y exige superar `train_mean` en RMSE y `zero` en MedAE en cada corte.
+
+**Diagnóstico:** en esta revisión de `dylan_branch`, `data/processed/oof_probs.parquet` no existe y el notebook 04 no tiene una corrida completa guardada. El productor C7 escribe `p_<clase>`; se adaptó y probó el cargador I1 para normalizar ese formato a `prob_<clase>`. Los 12 lotes de desarrollo montados no cumplen el contrato activo: falta `recent_delay_was_missing`, sobra la histórica `faa_size_origin` y agosto contiene una clave nula. R1 (desarrollo completo) y R2/R5 (muestra de 180.000 filas) son universos distintos; además, los resultados muestreados preceden a la pausa de dos días y al contrato actual. No se pueden reutilizar como contraste I1. Las pruebas dirigidas de I1/C7 pasan (15/15); la suite de regresión pasa 47/49 y sus dos errores son las comprobaciones smoke contra esos Parquet incompatibles.
+
+**Decisión:** experimento **no ejecutado**. No se generaron predicciones ni se simularon probabilidades. P14 debe reconciliar y volver a publicar desarrollo sin falsificar claves; después Alberto podrá generar OOF real con C7 y se reanudará I1 desde `notebooks/05_regression.ipynb`. No hay conclusión sobre la utilidad de la clasificación para la regresión ni selección final.
+
 ## Objetivos (`PLAN_v2.md` §4)
 
 | Tarea | Metrica principal | Criterio relativo de exito |

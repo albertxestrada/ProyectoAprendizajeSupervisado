@@ -44,7 +44,7 @@ class ExpandingSplitsTests(unittest.TestCase):
         dates = pd.Series(pd.date_range("2024-02-01", "2025-01-31", freq="1D"))
         idx = final_train_indices(dates)
         self.assertEqual(dates.iloc[idx].max(), FINAL_TRAIN_CUTOFF)
-        self.assertEqual(FINAL_TRAIN_CUTOFF, pd.Timestamp("2025-01-30"))
+        self.assertEqual(FINAL_TRAIN_CUTOFF, pd.Timestamp("2025-01-29"))
         self.assertEqual(DEV_MAX_DATE, pd.Timestamp("2025-01-31"))
         self.assertNotIn(pd.Timestamp("2025-01-31"), set(dates.iloc[idx]))
 

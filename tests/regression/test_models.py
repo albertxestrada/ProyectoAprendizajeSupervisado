@@ -56,13 +56,13 @@ class RegressionModelsAndTuningTests(unittest.TestCase):
         for name in ("linear", "ridge", "lasso", "elastic_net"):
             pipe = unwrap_pipeline(candidates[name])
             branches = {n: t for n, t, _ in pipe.named_steps["prep"].transformers}
-            step_types = [type(s) for _, s in branches["numerica"].steps]
+            step_types = [type(s) for _, s in branches["num_simetrica"].steps]
             self.assertIn(StandardScaler, step_types, msg=f"{name} debe llevar StandardScaler")
 
         for name in ("decision_tree", "random_forest", "lightgbm", "lightgbm_l1"):
             pipe = unwrap_pipeline(candidates[name])
             branches = {n: t for n, t, _ in pipe.named_steps["prep"].transformers}
-            step_types = [type(s) for _, s in branches["numerica"].steps]
+            step_types = [type(s) for _, s in branches["num_simetrica"].steps]
             self.assertNotIn(StandardScaler, step_types, msg=f"{name} no debe llevar StandardScaler")
 
     def test_all_candidate_families_fit_and_predict_finite_minutes(self):

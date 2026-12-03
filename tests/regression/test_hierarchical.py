@@ -48,6 +48,30 @@ class RegressionHierarchicalTests(unittest.TestCase):
                     atol=1e-5,
                 )
 
+    def test_load_and_validate_oof_accepts_classification_c7_column_names(self):
+        oof_c7 = make_synthetic_oof_df(self.df, n_classes=5, shuffle=True, seed=27)
+        oof_c7 = oof_c7.rename(
+            columns={
+                col: f"p_{col.removeprefix('prob_')}"
+                for col in oof_c7.columns
+                if col.startswith("prob_")
+            }
+        )
+        oof_c7["oof_month"] = pd.to_datetime(oof_c7["FlightDate"]).dt.strftime("%Y-%m")
+        path = write_parquet(oof_c7, self.tmp_dir, "oof_c7_format.parquet")
+
+        clean = load_and_validate_oof(path)
+
+        self.assertIn("prob_OnTime", clean.columns)
+        self.assertIn("prob_Delay_Carrier", clean.columns)
+        self.assertIn("prob_delay_binary", clean.columns)
+        self.assertIn("oof_fold", clean.columns)
+        np.testing.assert_allclose(
+            clean["prob_delay_binary"],
+            1.0 - clean["prob_OnTime"],
+            atol=2e-3,
+        )
+
     def test_load_and_validate_oof_rejects_duplicates_out_of_bounds_and_bad_sums(self):
         oof_dup = make_synthetic_oof_df(self.df, n_classes=5, shuffle=False)
         oof_dup.iloc[3] = oof_dup.iloc[0]

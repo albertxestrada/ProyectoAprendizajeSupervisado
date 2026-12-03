@@ -110,7 +110,7 @@ def _normalize_key_frame(df: pd.DataFrame, key_cols: Sequence[str]) -> pd.DataFr
 
 
 def _detect_multiclass_prob_columns(df: pd.DataFrame, prob_prefix: str = "prob_") -> list[str]:
-    """Localiza las columnas de probabilidad multiclase (`prob_<Clase>` o nombres de clase directos)."""
+    """Localiza columnas multiclase `prob_<Clase>`, el formato C7 `p_<Clase>` o nombres directos."""
     prefixed = [
         c
         for c in df.columns
@@ -119,11 +119,17 @@ def _detect_multiclass_prob_columns(df: pd.DataFrame, prob_prefix: str = "prob_"
     if prefixed:
         return prefixed
 
+    c7_prefixed = [
+        c for c in df.columns if c.startswith("p_") and c != "p_delay"
+    ]
+    if c7_prefixed:
+        return c7_prefixed
+
     direct = [c for c in KNOWN_CLASS_SUFFIXES if c in df.columns]
     if len(direct) >= 2:
         return direct
     raise ValueError(
-        "No se encontraron columnas de probabilidad multiclase (`prob_*`) en `oof_probs`."
+        "No se encontraron columnas multiclase (`prob_*`, `p_*` o nombres de clase) en `oof_probs`."
     )
 
 
@@ -137,7 +143,8 @@ def load_and_validate_oof(
     """
     Lee y valida el artefacto `oof_probs.parquet` entregado por `C7`:
       - Verifica existencia de clave única sin duplicados ni nulos.
-      - Renombra a `prob_<Clase>` si vinieran sin prefijo, exige valores finitos en `[0, 1]`
+      - Normaliza `p_<Clase>` (formato C7), nombres de clase directos o `prob_<Clase>`
+        al esquema interno `prob_<Clase>`, exige valores finitos en `[0, 1]`
         y comprueba que las probabilidades multiclase sumen `1 ± sum_tol` (5 o 6 clases).
       - Calcula `prob_delay_binary = 1.0 - prob_OnTime` en `float32` (y si `p_delay` viene
         presente, comprueba consistencia frente a `1 - prob_OnTime`).
@@ -165,7 +172,12 @@ def load_and_validate_oof(
     rename_map: dict[str, str] = {}
     mc_cols: list[str] = []
     for col in raw_mc_cols:
-        target_name = col if col.startswith("prob_") else f"prob_{col}"
+        if col.startswith("prob_"):
+            target_name = col
+        elif col.startswith("p_"):
+            target_name = f"prob_{col.removeprefix('p_')}"
+        else:
+            target_name = f"prob_{col}"
         rename_map[col] = target_name
         mc_cols.append(target_name)
 

@@ -48,7 +48,7 @@ class SchemaAndIOTests(unittest.TestCase):
         for non_feat in ("ArrDelay", "delay_label", "binary_delay", "FlightDate", "CRSDep_utc", "T_corte_utc"):
             self.assertNotIn(non_feat, split.X.columns)
         # Metadatos y proyecciones crudas para R1/R4 disponibles en split.meta
-        for meta_col in ("delay_label", "CRSDep_utc", "Origin", "faa_size_origin", "recent_delay_median"):
+        for meta_col in ("delay_label", "CRSDep_utc", "Origin", "faa_size_dest", "recent_delay_median"):
             self.assertIn(meta_col, split.meta.columns)
         # Los dtypes float32 se preservan sin inflarse a float64
         self.assertEqual(split.X["Distance"].dtype, np.float32)
