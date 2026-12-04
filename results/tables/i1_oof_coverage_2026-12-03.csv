@@ -1,0 +1,4 @@
+block,sampled_train_rows,oof_train_rows,train_coverage,sampled_val_rows,oof_val_rows,val_coverage
+corte_2,74062,44062,0.5949339742378008,15000,15000,1.0
+corte_3,118913,88913,0.7477147158006273,15000,15000,1.0
+corte_4,164019,134019,0.8170943610191502,15000,15000,1.0

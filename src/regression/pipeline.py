@@ -71,6 +71,7 @@ def build_regressor(
     feature_columns: Sequence[str] | None = None,
     prob_columns: Sequence[str] = (),
     scale: bool = True,
+    sparse: bool = False,
     drop_first: bool = False,
     use_preprocessor: bool = True,
     signed_log_target: bool = False,
@@ -81,6 +82,8 @@ def build_regressor(
 
     - Si `prob_columns` contiene probabilidades fuera de pliegue (`I1`), se concatenan en
       `float32` junto a la salida de `build_preprocessor` sin alterar sus valores.
+    - Si `sparse=True`, el preprocesador P13 conserva salida dispersa cuando sea posible
+      para reducir la memoria durante ajustes de gran escala.
     - Si `use_preprocessor=False`, clona directamente el estimador sin `ColumnTransformer`
       (útil para baselines constantes/de regla en `R1` o pruebas sobre matrices numéricas).
     - Si `signed_log_target=True`, envuelve el objetivo `y` con `signed_log1p`/`signed_expm1`.
@@ -92,7 +95,11 @@ def build_regressor(
             if feature_columns is None
             else list(feature_columns)
         )
-        base_prep = build_preprocessor(columns=base_cols, scale=scale)
+        base_prep = build_preprocessor(
+            columns=base_cols,
+            scale=scale,
+            sparse=sparse,
+        )
         if drop_first:
             base_prep = _enable_ohe_drop_first(base_prep)
         probs = list(prob_columns)

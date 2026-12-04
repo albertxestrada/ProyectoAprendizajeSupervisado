@@ -403,6 +403,63 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Comprobación:** `test_heavy_column_with_zero_iqr_stays_bounded_by_default` en `tests/test_p13_pipeline.py` (techo con IQR 0 y lluvia casi siempre 0: ninguna numérica pasa de 50 por defecto, y sin `log1p` el techo pasa de 1.000).
 - **Coste si es un error:** cambia la escala de las 36 variables de colas pesadas en los lineales (logística de C1, Ridge y Lasso de R1): los coeficientes se leen en log. Quien ya pasaba `heavy_log1p=True` (notebook 04) obtiene lo mismo que antes.
 
+### D36 · L1 supera la confirmación de regresión sobre desarrollo completo
+
+**2026-12-03 · confirmación de candidato; la selección se decidió en D37**
+
+- **Qué:** se confirmó LightGBM L1 en los cuatro cortes temporales oficiales sobre desarrollo completo, con 115 features y preprocesamiento disperso. Debe superar `train_mean` en RMSE y `zero` en MedAE en cada corte.
+- **Medido** (`datos-v2`, 3.514.854 filas limpias; pausa de dos días; `n_estimators=300`, `num_leaves=63`, `learning_rate=0,05`; salida dispersa; semilla 42):
+
+  | Corte | Train / validación | RMSE L1 / `train_mean` | MedAE L1 / `zero` | Regla dual |
+  |---|---:|---:|---:|---|
+  | 1 | 534.966 / 291.281 | 50,734 / 51,130 | 10,459 / 13,000 | Pasa |
+  | 2 | 1.430.148 / 305.747 | 71,570 / 72,246 | 13,801 / 15,000 | Pasa |
+  | 3 | 2.332.608 / 308.634 | 39,374 / 41,032 | 9,201 / 13,000 | Pasa |
+  | 4 | 3.229.093 / 267.203 | 50,294 / 51,328 | 11,393 / 15,000 | Pasa |
+
+  L1 pasa 4/4. Las mejoras de RMSE frente a `train_mean` son 0,77 %, 0,94 %, 4,04 % y 2,01 % por corte; las de MedAE frente a `zero`, 19,55 %, 7,99 %, 29,22 % y 24,05 %. El promedio no ponderado de los cuatro cortes es RMSE 52,993 (σ 11,651), MedAE 11,213 y MAE 22,769 min; al ponderar las 1.172.865 filas de validación, RMSE es 54,394 frente a 55,255 de `train_mean`, MAE 22,809 y sesgo medio −11,369 min. El signo negativo no describe por sí solo el error típico: la mediana del residuo mensual queda entre −1,11 y +1,12 min, mientras el promedio firmado va de −5,95 a −19,16 min.
+- **Diagnóstico R3 de la cola:** retrasos reales >180 min representan 0,55–2,86 % de cada validación, pero aportan 60,5–73,0 % del MSE; incluyendo 60–180 min, ambos tramos explican 83,6–93,5 %. El error medio en >180 min es de −304 a −350 min (`predicción − real`), patrón coherente con fuerte subestimación de casos extremos. En contraste, vuelos con llegada anticipada (`y < 0`) tienen error medio positivo de +6,4 a +10,7 min: el ajuste hacia el centro aparece en ambos extremos, pero la cola de retrasos domina el sesgo y RMSE.
+- **Diagnóstico R4:** julio es el corte de mayor RMSE absoluto (71,57), pero `train_mean` también sube a 72,25; la ventaja relativa de L1 es solo 0,94 %. Los grupos de salida local 19–22 h muestran RMSE alto de forma consistente, con RMSE combinado aproximado de 63–68 min y soporte de 36.946–73.008 filas por hora; esto es una asociación descriptiva, no evidencia de que la hora cause el error. Por tamaño FAA de destino no hay gradiente monotónico estable: `3_large` lidera el RMSE en cortes 1–2, mientras `0_nonhub` lo hace en 3–4. Entre aerolíneas con soporte agregado ≥10.000, F9 (n=42.378; RMSE 72,34), AA (219.129; 70,77) y OH (28.661; 70,72) tienen RMSE alto; mezcla de retrasos, rutas y temporada puede explicarlo, por lo que no se justifica un ajuste específico por grupo con estos mismos cortes.
+- **Acción y límites:** conservar LightGBM L1 y sus parámetros como baseline sin OOF para I1; no aplicar corrección global de sesgo, recorte del target ni ajuste por hora/aerolínea a partir de estos mismos cortes. R4 incluye diez errores absolutos de corte 4 entre 1.326 y 3.296 min; se deben contrastar con el origen BTS antes de considerar cualquier tratamiento de datos. El artefacto provisional se guardó y recargó; la predicción de control `−11,3710502` min se reprodujo exactamente. Metadata: `provisional=true`, `selection_is_final=false`, 3.496.665 filas de entrenamiento, 115 features y hashes de procedencia. L1 queda elegible para I1, no como regresor final; la selección final espera OOF real y no se abrió test.
+
+### D37 · La regresión principal se elige por RMSE frente a la media
+
+**2026-12-04 · propuesta en `dylan_branch` y aceptada por el equipo el mismo día; sin abrir `test_*.parquet`**
+
+- **Qué:** el regresor principal se elige por el criterio que el plan ya declara principal: superar a `train_mean` en RMSE en cada corte. MedAE frente a `zero` se sigue informando, pero deja de descartar candidatos. Con ese criterio, el candidato es LightGBM con pérdida cuadrática (L2, `objective="regression"`), con los mismos hiperparámetros que D36. LightGBM L1 se conserva como segunda lectura, la del «vuelo típico» (MedAE).
+- **Por qué:** el RMSE es la métrica principal (`PLAN_v2.md`, criterio de éxito 3): los errores grandes son los que cuestan conexiones, y el RMSE les da más peso (S04, diapositiva 12). El predictor que minimiza el error cuadrático es la media condicional; el que minimiza el error absoluto es la mediana. Esto es estadística general, no está en las diapositivas; lo más cercano es el boosting con pérdida cuadrática, que ajusta el residuo (S11, diapositiva 7). La regla dual exige las dos cosas a la vez a un solo modelo. Con un objetivo sesgado (más del 60 % de vuelos llega a su hora o antes y la cola pasa de 1.000 min), un modelo de media difícilmente bate a `zero` en MedAE: L2 falló en los cuatro cortes de la muestra (H33). Por eso solo L1 pasó (H33, H34): la métrica secundaria terminó decidiendo. L1 predice cerca de la mediana, deja un sesgo de −11 min y subestima en unos 300 min los retrasos de más de 180 min (D36, R3), que son los que pesan en el RMSE.
+- **Predicción registrada antes de la corrida** (4-dic, 09:00): con L2, `all_causes` bajará el RMSE frente a `none` en al menos 2 de 3 cortes, con mejora pequeña (< 2 %), y el MedAE de L2 empeorará frente a L1.
+- **Medido** (I1 sobre desarrollo completo, cortes 2–4, OOF de C7 con SHA-256 `2e33b0aa…`, 115 features, mismos hiperparámetros; L1 = corrida `2026-12-03_231854`, L2 = corrida `2026-12-04_085929`, pico 10,30 GiB; RMSE en minutos):
+
+  | Corte | `train_mean` | `zero` | L1 `none` | L2 `none` | L2 `binary_only` | L2 `all_causes` | MedAE L1 / L2 `none` |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | 2 | 71,873 | 74,284 | 71,359 | 68,798 | 68,702 | 68,743 | 13,995 / 20,980 |
+  | 3 | 41,530 | 39,411 | 39,196 | 39,182 | 38,863 | 38,879 | 9,358 / 13,923 |
+  | 4 | 51,387 | 51,265 | 50,172 | 49,261 | 49,187 | 49,319 | 11,557 / 15,925 |
+  | Media ± desv. | 54,930 ± 12,638 | 54,987 ± 14,478 | 53,575 ± 13,349 | 52,414 ± 12,294 | 52,251 ± 12,373 | 52,314 ± 12,374 | 11,636 / 16,942 |
+
+  Desviación poblacional entre cortes, como D36 y `results/experiment_log.md`. En el corte 3, `zero` tiene menos RMSE que `train_mean`: la media del entrenamiento se desplaza de un mes a otro y su R² es negativo en los tres cortes. Batir a `train_mean` es, por tanto, el umbral mínimo; la lectura honesta compara también con la mejor de las dos constantes.
+
+  Con L2, el modelo sin probabilidades baja el RMSE frente a L1 en los tres cortes (media −2,2 %), aunque en el corte 3 solo por 0,01 min. Frente a `train_mean` lo baja entre 4,1 y 5,7 % por corte, y supera también a la mejor constante en los tres, aunque en el corte 3 solo por 0,23 min frente a `zero`. El R² medio pasa de 0,016 a 0,051 y el sesgo medio, de −10,7 a +0,4 min. A cambio, el MedAE sube de 11,6 a 16,9 min y el MAE de 23,3 a 26,1: L2 `none` no bate a `zero` en MedAE en ningún corte y no pasa la regla dual. Con L2, las probabilidades mejoran el RMSE con signo estable pero poco tamaño: `binary_only` en los tres cortes (−0,31 % en media) y `all_causes` en dos de tres (−0,19 %); las causas quedan por detrás de la binaria en los tres cortes. La predicción se cumplió en sus tres partes. La ganancia principal viene de alinear la pérdida con la métrica, no de las probabilidades.
+
+  El hallazgo de muestra de H35 (`all_causes` mejor que `binary_only` en RMSE en los tres cortes) no se sostiene en desarrollo completo: con L1 el signo es mixto (−0,058 / +0,031 / +0,016) y con L2 `all_causes` queda por detrás en los tres cortes.
+  **Confirmación sin probabilidades** (R2–R4 sobre desarrollo completo, cuatro cortes, `scripts/confirm_regression_full.py --objective l2`, commit `dc48154`, pico 11,55 GiB; RMSE en minutos):
+
+  | Corte | `train_mean` | `zero` | L1 | L2 | MedAE L1 / L2 |
+  |---|---:|---:|---:|---:|---:|
+  | 1 | 51,130 | 51,525 | 50,734 | 49,510 | 10,459 / 14,349 |
+  | 2 | 72,246 | 74,284 | 71,570 | 68,767 | 13,801 / 21,311 |
+  | 3 | 41,032 | 39,411 | 39,374 | 39,236 | 9,201 / 13,027 |
+  | 4 | 51,328 | 51,265 | 50,294 | 49,340 | 11,393 / 15,204 |
+  | Media ± desv. | 53,934 ± 11,362 | 54,121 ± 12,628 | 52,993 ± 11,651 | 51,713 ± 10,689 | 11,213 / 15,973 |
+
+  L2 cumple la regla en los cuatro cortes. Frente a `train_mean`, baja el RMSE entre un 3,2 y un 4,8 %. También supera a la mejor constante en los cuatro, aunque en el corte 3 solo por 0,18 min frente a `zero`. Frente a L1, el RMSE baja un 2,1 % de media por corte. A cambio, el MedAE sube de 11,2 a 16,0 min y no bate a `zero` en ningún corte. El modelo provisional quedó guardado (`best_regressor_no_oof_full_dev_l2_2026-12-04`, `selection_is_final: false`). Detalle en `results/experiment_log.md`.
+- **Cifra única en la memoria:** media de los cortes ± desviación, como `cross_val_score` en clase. La ponderada por vuelo (54,39 en D36) aparece una sola vez y explicada, para que no haya dos cifras del mismo modelo sin contexto. La variante de I1 que se presenta es `binary_only`, con su mejora dicha como pequeña.
+- **Alternativas descartadas:** mantener la regla dual (subordina la métrica principal a la secundaria); corregir el sesgo de L1 sumando una constante (se ajustaría con los mismos cortes que lo evalúan, lo que D36 ya descarta); un modelo en dos partes, primero si hay retraso y luego cuánto (no cabe antes de la entrega: queda como trabajo futuro).
+- **Riesgo:** cambiar la regla después de ver resultados parece mover la portería. La incoherencia entre la regla y la métrica principal existe desde que se fijó; se reportan los dos modelos, el cambio queda fechado aquí, la predicción se registró antes de la corrida y el test sigue sin abrir.
+- **Coste si es un error:** ninguno sobre lo ya medido. Las tablas de L1 (D36, H35 y la corrida completa del 3-dic) siguen válidas; solo cambia cuál se presenta como principal. Volver atrás es elegir L1 otra vez. Las filas R2 e I1 de `docs/ESTADO.md` ya lo recogen.
+- **Comprobación:** `scripts/confirm_i1_full.py --objective l2` (nuevo; por defecto sigue en `l1`) y `ObjectiveOptionTests` en `tests/regression/test_confirm_i1_full.py`. Tablas en `results/tables/i1_oof_full_l2_*`; lectura sin reentrenar en `notebooks/06_hierarchical_pipeline.ipynb`, sección «Confirmación sobre desarrollo completo». Sin probabilidades: `scripts/confirm_regression_full.py --objective l2` y `ObjectiveOptionTests` en `tests/regression/test_full_confirmation.py`; tablas `*_full_dev_l2_*` y lectura en `notebooks/05_regression.ipynb`.
+
 ---
 
 ## Hallazgos
@@ -701,3 +758,28 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Diagnóstico:** los 12 lotes comparten la misma discrepancia: falta `recent_delay_was_missing` (requerida por la configuración activa) y permanece la variable histórica `faa_size_origin`. En `desarrollo_2024-08.parquet` se encontró además una clave nula de `Flight_Number_Reporting_Airline`. El artefacto `data/processed/oof_probs.parquet` tampoco existe.
 - **Decisión:** no ejecutar C7/I1 con columnas omitidas, no eliminar la variable exigida para hacer pasar la carga y no sustituir la clave nula por un identificador artificial. Preprocesamiento/P14 debe reconciliar y volver a publicar los lotes de desarrollo, conservando el test intacto; después se podrá generar OOF y medir I1. El cargador I1 ya acepta el formato C7 `p_<clase>` y lo normaliza internamente a `prob_<clase>`.
 - **Resolución (3-dic, Camilo, con el visto bueno de Emilio):** el código ya generaba `recent_delay_was_missing` (D20) y mandaba la clave incompleta a la cuarentena (H30); el problema era solo de congelación. Se congelaron otra vez los 24 meses, también los 12 de test: a los `test_*` anteriores les faltaban las 9 variables nuevas (D19, D20) y I2 no habría podido cargarlos. Congelar no evalúa ningún modelo sobre el test. `check_curated_schema()` (`src/data/checks.py`) compara cada Parquet con `FEATURES_ALLOWED`, `python -m src.data mount curated` sale con error si falta alguna, y `src.freeze` se niega a escribir un lote incompleto.
+
+### H33 · Revalidación inicial de regresión tras P14/D35
+
+**2026-12-03 · `dylan_branch`, `datos-v2`; sin abrir `test_*.parquet`**
+
+- **Expectativa:** revalidar R1 sobre todo el desarrollo con 115 features y cortes de dos días; comparar los dos candidatos LightGBM de R5 sobre una muestra única por modelo, semilla 42, mismas filas y cortes. Exigir a cada candidato superar `train_mean` en RMSE y `zero` en MedAE en todos los cortes.
+- **Diagnóstico:** 12/12 Parquet de desarrollo coinciden con `data/manifest.csv`, pasan el lector estricto y suman 3.514.854 filas. R1 completo muestra que `recent_delay_rule` empeora RMSE en los cortes 1, 2 y 4 y empata MedAE con `zero` en el corte 2. En la muestra común de 180.000 vuelos, LightGBM L1 pasa la regla dual en 4/4; su sesgo medio es −10,67 min (−18,13 en julio). LightGBM L2 mejora RMSE en 4/4, pero falla MedAE en todos. Los universos de R1 y R2 no se comparan entre sí. Métricas y Δ por corte están en `results/experiment_log.md` y `results/tables/r*_recheck_*_2026-12-03.csv`.
+- **Decisión:** descartar `recent_delay_rule` como candidato a superar la regla dual; conservar L1 únicamente como candidato provisional de muestra y no seleccionar un modelo final. El sesgo negativo de L1 requiere diagnóstico R3/R4; es una observación, no una explicación causal ni motivo para añadir variables. La mejora por probabilidades queda sin medir hasta que C7 produzca OOF real para I1.
+
+### H34 · Comparación ampliada R2 y diagnósticos R3/R4 sobre datos actuales
+
+**2026-12-03 · `dylan_branch`, muestra común de desarrollo; sin abrir `test_*.parquet`**
+
+- **Expectativa:** contrastar las familias R2 sobre los mismos 180.000 vuelos, cuatro cortes activos y semilla 42; aplicar en cada corte la regla dual, y usar solo una variante elegible para los diagnósticos R3/R4.
+- **Diagnóstico:** se compararon 15 variantes con 115 features y dos días de pausa. `lightgbm_l1` fue la única que pasó la regla dual 4/4 (RMSE medio 52,36; MedAE 11,46; sesgo −10,67 min). `lightgbm_tuned` tuvo el mejor RMSE medio (51,20), pero falló MedAE en 4/4. Para L1, los vuelos con retraso ≥180 min fueron el 0,57–2,83 % por corte y aportaron el 63,70–71,53 % del MSE; su sesgo en ese tramo fue negativo en todos los cortes. Julio fue el bloque más difícil (RMSE 64,61; sesgo −18,13). Los hallazgos por hora, hub y tamaño FAA son descriptivos y no sostienen causalidad ni incorporación de variables.
+- **Decisión (estado al cierre de H34):** mantener L1 como candidato, no como modelo final; la confirmación full-dev y la ejecución I1 estaban pendientes. Ambas se completaron después: L1 quedó confirmado como baseline provisional (D36) e I1 se registró en H35. Evidencia y parámetros de H34 en `results/experiment_log.md`, `scripts/revalidate_regression.py` y las tablas `r2_full_candidates_sample_*`, `r3_*_recheck_*`, `r3_lightgbm_l1_bins_by_block_*` y `r4_recheck_*` de `results/tables/`.
+
+### H35 · OOF completo enlaza con desarrollo, pero su aporte no es consistente por corte
+
+**2026-12-03 · I1 en muestra común; sin abrir `test_*.parquet`**
+
+- **Expectativa:** comprobar si `binary_only` o `all_causes` mejora al baseline L1 sin OOF, usando las mismas filas enlazadas 1:1, los mismos cortes temporales activos y los criterios duales de `train_mean`/`zero`.
+- **Validación y diseño:** el Parquet externo coincide con el SHA-256 publicado por C7 (`2e33b0aaf1d3392a898e0b9de86f6b589273738a480f657011b7e8c0ba04fbfb`). El validador C7 pasa para 2.961.054 filas, las claves de cada uno de los diez meses coinciden exactamente con desarrollo y las cinco probabilidades suman 1 (desviación máxima `4,44e-16`). C7 registra `uncommitted_changes=true`, limitación de procedencia que se conserva en el contexto. La comparación usa 15.000 filas por mes como máximo, semilla 42 y 115 features; 150.000 vuelos OOF se enlazan, con cortes 2–4 activos. Corte 1 se omite porque no tiene entrenamiento con cobertura OOF.
+- **Medido:** `none`, `binary_only` y `all_causes` pasan la regla dual en 3/3 cortes activos, pero esto no es el criterio de cuatro cortes ni autoriza selección final. Contra `none`, `binary_only` cambia RMSE −0,125 / +0,297 / −0,571 min y MedAE −0,157 / −0,452 / +0,179 (cortes 2/3/4). `all_causes` cambia RMSE −0,200 / +0,275 / −0,651 y MedAE −0,156 / −0,531 / +0,383. `all_causes` frente a `binary_only` mejora RMSE en los tres cortes (media −0,059), pero empeora MedAE en media `+0,042` min. Las diferencias son pequeñas y no uniformes frente a `none`.
+- **Decisión y límites:** conservar `none` como referencia provisional y no atribuir una mejora robusta a las probabilidades; no se declara modelo final. No se cambió objetivo ni se ajustaron segmentos con estas validaciones. El cuaderno y las tablas/metadata reproducibles están en `notebooks/06_hierarchical_pipeline.ipynb` y `results/tables/i1_oof_*_2026-12-03.*`; el Parquet entregado permanece fuera de Git.
