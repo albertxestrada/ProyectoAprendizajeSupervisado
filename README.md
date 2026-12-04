@@ -65,13 +65,13 @@ Estado de cada paso a día de hoy, en `main`:
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
 flowchart LR
-    E["1 · Entorno<br>uv o pip"]:::done --> D["2 · Datos<br>python -m src.data"]:::partial
-    D --> T["3 · Pruebas<br>unittest"]:::partial
-    T --> P["4 · Preprocesamiento<br>03_preprocessing"]:::pending
-    P --> C["5 · Clasificación<br>04_classification"]:::partial
-    P --> R["6 · Regresión<br>05_regression"]:::pending
+    E["1 · Entorno<br>uv o pip"]:::done --> D["2 · Datos<br>python -m src.data"]:::done
+    D --> T["3 · Pruebas<br>unittest"]:::done
+    T --> P["4 · Preprocesamiento<br>03_preprocessing"]:::done
+    P --> C["5 · Clasificación<br>04_classification"]:::done
+    P --> R["6 · Regresión<br>05 y 06"]:::done
     C -- "probabilidades<br>fuera de pliegue" --> R
-    C --> I["7 · Integración<br>06 y 07"]:::pending
+    C --> I["7 · Modelo final y test<br>src.train, 07 y 08"]:::done
     R --> I
 
     classDef done fill:#1f1f1f,color:#fff,stroke:#1f1f1f;
@@ -108,12 +108,12 @@ pip install -r requirements.txt
 
 Con el entorno activado, los comandos de esta guía se escriben tal cual. En VS Code, el kernel de los cuadernos es el intérprete de `.venv`.
 
-Tres librerías tienen un techo de versión. Se probó ejecutando las pruebas y el cuaderno 04, y el motivo está comentado en `pyproject.toml`:
+Tres librerías tienen un techo de versión: todo el proyecto se ejecutó con las versiones de `uv.lock`, y la versión siguiente no se probó o cambia el comportamiento. El motivo está comentado en `pyproject.toml`:
 
 | Librería | Techo | Qué falla con la versión siguiente |
 |---|---|---|
 | pandas | `<3` | pandas 3 guarda el texto con otro tipo; el código que compara con `object` deja el clima como texto, sin error |
-| scikit-learn | `<1.8` | 1.8 elimina `LogisticRegression(multi_class=...)`, que usa el cuaderno 04 |
+| scikit-learn | `<1.8` | 1.8 cambia la API de `LogisticRegression`; los cuadernos 04 y 05 se ejecutaron con 1.7.2 y no se repitieron con 1.8 |
 | NumPy | `<2.5` | junto a pandas 2.3 lanza un aviso sobre `timedelta` que pasará a ser error |
 
 **Añadir o cambiar una dependencia.** Se edita `pyproject.toml`, nunca `requirements.txt` a mano, y después se regeneran los otros dos archivos:
@@ -125,7 +125,7 @@ uv export --locked --format requirements-txt --no-hashes -o requirements.txt
 
 Los tres archivos van en el mismo commit. Quien no tenga uv puede instalarlo solo para esto con `pip install uv`.
 
-### 2. Datos ◐
+### 2. Datos ●
 
 Los datos crudos no van en git ni en el ZIP de entrega: pesan unos 6,5 GB. Todo pasa por un solo punto de entrada, `python -m src.data`.
 
@@ -219,7 +219,7 @@ from src.dataset import load_fold, load_frozen
 from src.preprocessing import cv_splits
 from src.pipeline import build_pipeline
 
-train, val = load_fold("corte_2")                  # entrena feb → 29-jun-2024, valida julio; sin el día de pausa
+train, val = load_fold("corte_2")                  # entrena feb → 28-jun-2024, valida julio; sin los dos días de pausa
 dev = load_frozen("desarrollo")                    # el año entero, para búsquedas con cv=
 cv = cv_splits(dev["FlightDate"])                  # los cuatro cortes como índices
 train, test = load_fold("final", abrir_test=True)  # solo para la evaluación final, una vez
@@ -227,28 +227,28 @@ train, test = load_fold("final", abrir_test=True)  # solo para la evaluación fi
 
 `load_fold` lee solo los meses que necesita el corte (el 1, feb–abr), y `columns=[...]` limita las columnas. Si falta un mes, las dos funciones fallan en vez de cambiar los cortes en silencio. El preprocesado es `build_pipeline(modelo)`, que se ajusta solo con el entrenamiento de cada corte ([D14](docs/DECISIONES.md#d14--preprocesado-cinco-ramas-ajustadas-solo-con-train)).
 
-### 3. Pruebas ◐
+### 3. Pruebas ●
 
 ```bash
-python -m unittest discover -s tests/data -t .    # las de datos: sin red ni datos reales, menos de un segundo
-for f in tests/test_*.py; do python -m unittest "$f"; done    # las de preprocesamiento, archivo por archivo
+python -m unittest discover -s tests -p 'test_*.py'    # 392 pruebas, unos 20 segundos
 ```
 
-Ninguna necesita datos reales. Un aviso mientras se cierran [B2](docs/PLAN.md#b2--importar-sin-syspath) y [B7](docs/PLAN.md#b7--pruebas-separadas):
-
-- `python -m unittest` a secas encuentra cero pruebas, porque falta `tests/__init__.py`.
+Ninguna necesita datos reales ni red: usan datos escritos a mano. Están en `tests/` (preprocesamiento, clasificación, I2 e I3), `tests/data/` (captura y montaje de datos) y `tests/regression/` (regresión e I1).
 
 ### 4 a 7. Cuadernos, en orden
 
-| Paso | Cuaderno | Qué hace | Lee | Deja | Responsable | Estado |
-|---|---|---|---|---|---|---|
-| — | `01_eda_bts` | Exploración de vuelos guiada por preguntas (feb-2024 a ene-2025) | `data/raw/bts/` | gráficos en el notebook; hallazgos H11–H16 | Camilo | ● ejecutado |
-| — | `02_eda_weather` | Exploración del clima y su cobertura | `data/raw/open_meteo/`, `data/raw/iem/` | `results/figures/` | Emilio | ○ |
-| 4 | `03_preprocessing` | Carga, etiquetas, horas UTC, cruce con el clima, variables y partición | `data/raw/` | `data/processed/splits/`, `models/preprocessor.joblib` | Camilo, con Emilio | ○ |
-| 5 | `04_classification` | Baselines, modelos, calibración y probabilidades fuera de pliegue | `data/processed/splits/` | `models/classification/`, `data/processed/oof_probs.parquet` | Alberto | ◐ corrida completa hecha (3-dic); pendiente de fusionar a `main` |
-| 6 | `05_regression` | Tiempo en el aire, primero sin y luego con las probabilidades | `splits/`, `oof_probs.parquet` | `models/regression/` | Dylan | ○ |
-| 7 | `06_hierarchical_pipeline` | Cadena completa y evaluación única sobre test | `models/`, `splits/` | `results/tables/` | Dylan y Emilio | ○ |
-| 7 | `07_error_analysis` | Errores por grupos: ruta, aeropuerto, hora, clase | todo lo anterior | `results/figures/` | Emilio | ○ |
+Todos están ejecutados de principio a fin, con sus salidas. Las figuras se ven dentro de cada cuaderno: `results/figures/` no se versiona.
+
+| Paso | Cuaderno | Qué hace | Lee | Deja | Responsable |
+|---|---|---|---|---|---|
+| — | `01_eda_bts` | Exploración de vuelos guiada por preguntas (feb-2024 a ene-2025) | `data/raw/bts/` | hallazgos H11–H16 | Camilo |
+| — | `02_eda_weather` | Exploración del clima y su cobertura (año de desarrollo) | `data/raw/open_meteo/`, `data/raw/iem/`, `splits/` | hallazgos H21–H26 | Emilio |
+| 4 | `03_preprocessing` | Recorre la cadena con un mes de ejemplo, comprueba que coincide con el Parquet congelado, calidad, partición y preprocesador | `data/raw/`, `splits/` | `models/preprocessor.joblib`, `results/feature_manifest.json` | Camilo, con Emilio |
+| 5 | `04_classification` | Baselines, modelos, búsqueda (C3), calibración, causas y probabilidades fuera de pliegue (C7) | `splits/` | `results/candidates/c3_*`, `oof_probs.parquet`, tablas `c*_` | Alberto |
+| 6 | `05_regression` | Retraso de llegada (`ArrDelay`): baselines, candidatos, tramos y residuos (R1–R4) | `splits/` | tablas `r*_`, modelo provisional en `models/regression/` | Dylan |
+| 6 | `06_hierarchical_pipeline` | El regresor con y sin las probabilidades del clasificador (I1, D37); solo lectura | `oof_probs.parquet`, tablas `i1_*` | la decisión de D37 | Dylan |
+| 7 | `07_test_final` | Recarga los modelos finales y abre el test **una sola vez** (I2) | `results/seleccion.json`, `models/`, `test_*.parquet` | `results/test_final.json` (bloqueo), tablas `i2_test_*`, `test_predictions.parquet` | Emilio |
+| 7 | `08_error_analysis` | Errores del test por grupos: tamaño FAA, mes, estación, aerolínea, hora; diez peores errores (I3) | `test_predictions.parquet` | tablas `i3_*` | Emilio |
 
 Para abrirlos, con el entorno activado:
 
@@ -264,7 +264,15 @@ for nb in notebooks/0*.ipynb; do
 done
 ```
 
-Hasta que exista `03_preprocessing`, el preprocesamiento no tiene punto de entrada: las funciones están en `src/`, pero nada las encadena todavía.
+### 8. Modelo final y test
+
+Los modelos finales se entrenan desde la terminal con los 12 meses de desarrollo, según lo elegido en validación (`results/eleccion.json`: LightGBM de C3 y regresor LightGBM L2 con `P(retraso)`, D37). Necesita los Parquet montados y `data/processed/oof_probs.parquet` (C7); tarda unos 11 minutos:
+
+```bash
+python -m src.train     # escribe models/*/final_*.joblib y results/seleccion.json
+```
+
+`seleccion.json` guarda el commit, el SHA-256 de los datos y de los modelos y una predicción de control. El cuaderno 07 la vuelve a calcular al recargar los modelos y no abre el test si no coincide. El test ya se abrió (4-dic-2026): `results/test_final.json` lo bloquea, así que volver a ejecutar el 07 solo muestra los resultados guardados.
 
 ### Qué queda fuera de git
 
@@ -272,17 +280,16 @@ Hasta que exista `03_preprocessing`, el preprocesamiento no tiene punto de entra
 data/raw/              crudos; se montan o se descargan (paso 2)
 data/_staging/         captura desde las fuentes, antes de publicarla (paso 2)
 data/_publicacion/     la publicación montada aparte mientras convivan las dos versiones (paso 2)
-data/processed/        partición y probabilidades; se regeneran (pasos 4 y 5)
-models/*.joblib        modelos entrenados; irán en la Release (B8)
+data/processed/        Parquet congelados (se montan con mount curated), oof_probs.parquet (C7) y test_predictions.parquet (07)
+models/**/*.joblib     modelos entrenados; se regeneran con python -m src.train (paso 8)
+results/figures/       figuras; se ven dentro de los cuadernos
 ```
 
-Los patrones de `.gitignore` tienen errores que hoy dejan pasar archivos; arreglarlos es [B1](docs/PLAN.md#b1--gitignore-correcto).
+`oof_probs.parquet` (145 MB, SHA-256 `2e33b0aa…`) se regenera con el cuaderno 04; sus metadatos están en `data/processed/oof_probs.meta.json`, que sí va en git.
 
 ---
 
 ## Estructura del repositorio
-
-Hoy, en `camilo_branch` (llega a `main` con B9):
 
 ```text
 ProyectoAprendizajeSupervisado/
@@ -299,7 +306,8 @@ ProyectoAprendizajeSupervisado/
 │   └── processed/
 │       └── splits/
 ├── auditorias/               informes sobre los datos reales (H6–H9): python -m auditorias.audit_pX
-├── notebooks/                04_classification (v2, C1–C7) en la rama de Alberto
+├── notebooks/                01 a 08, ejecutados (ver la tabla del paso 4)
+├── scripts/                  confirmaciones de regresión e I1 sobre desarrollo completo (Dylan)
 ├── src/
 │   ├── data/                 python -m src.data: capturar, montar, comprobar y cargar
 │   │   ├── capture.py        de las fuentes a data/_staging, con manifiesto
@@ -316,6 +324,9 @@ ProyectoAprendizajeSupervisado/
 │   ├── feature_engineering.py
 │   ├── evaluation.py         métricas de clasificación v2 (AUC-PR, calibración, causa); regresión y comparación, plantillas
 │   ├── oof.py                C7: ventanas y probabilidades fuera de pliegue (D21)
+│   ├── regression/           regresión: baselines, modelos, métricas, I1 (hierarchical.py) y diagnóstico
+│   ├── train.py              I2: python -m src.train entrena los modelos finales
+│   ├── error_analysis.py     I3: métricas por grupo sobre el test
 │   └── utils.py              semilla, temporizador, sha256
 ├── models/
 │   ├── classification/
@@ -324,11 +335,10 @@ ProyectoAprendizajeSupervisado/
 │   ├── experiment_log.md
 │   ├── figures/
 │   └── tables/
-├── tests/
-│   ├── data/                 pruebas de src/data, sin red
-│   ├── test_c1_evaluation.py  métricas de clasificación (datos a mano)
-│   ├── test_c7_oof.py         ventanas OOF y aserción de pausa
-│   └── test_data_feature_engineering.py
+├── tests/                    392 pruebas con datos a mano
+│   ├── data/                 src/data, sin red
+│   ├── regression/           src/regression
+│   └── test_*.py             preprocesamiento (p*), clasificación (c*), I2 e I3
 └── docs/                     plan y estado; al final, memoria y defensa
     ├── PLAN.md               plan de acción
     ├── ESTADO.md             qué está hecho y qué falta
@@ -349,7 +359,7 @@ La estructura objetivo, con cada archivo nuevo marcado con su tarea y su respons
 
 - **Periodo:** febrero de 2024 a enero de 2026.
 - **Aeropuertos:** hoy, los 20 hubs de `config.CORE_HUBS`. Si se amplía a todos es una [decisión abierta](docs/PLAN.md#10-decisiones-abiertas).
-- **Recuento de filas:** en crudo, unos 14,1 millones de vuelos (todo EE. UU.), 351.000 horas de pronóstico (17.544 por hub) y 407.000 reportes METAR. El recuento tras el filtrado sigue pendiente ([P1](docs/PLAN.md#p1--contrato-de-datos-y-trazabilidad)).
+- **Recuento de filas:** en crudo, unos 14,1 millones de vuelos (todo EE. UU.), 351.000 horas de pronóstico (17.544 por hub) y 407.000 reportes METAR. Tras el filtrado: 3.496.665 vuelos en el entrenamiento final (feb-2024 a 29-ene-2025) y 3.465.225 en el test (feb-2025 a ene-2026), con 115 variables.
 - **Huecos conocidos en crudo:** conviene leerlos antes del análisis exploratorio. Están en [DECISIONES.md · Hallazgos](docs/DECISIONES.md#hallazgos): la lluvia que falta diez meses de 2024, la «M» de IEM que significa «no ocurrió» y la presión incompleta.
 
 El flujo completo de preprocesamiento, paso a paso, está en [PLAN.md · Flujos](docs/PLAN.md#6-flujos).
@@ -372,14 +382,14 @@ El clasificador es multiclase sobre los vuelos operados. De sus probabilidades s
 | `Delay_NAS` | Tráfico aéreo o sistema nacional |
 | `Delay_Weather` | Condiciones meteorológicas |
 
-Los vuelos cancelados y desviados quedan fuera de la población (se cuentan aparte). Hoy los Parquet congelados y `config.CLASSIFICATION_LABELS` aún traen 6 clases; el cuaderno 04 aplica la fusión al cargar hasta que B4 la lleve a `config`.
+Los vuelos cancelados y desviados quedan fuera de la población (se cuentan aparte). `config.CLASSIFICATION_LABELS` y los Parquet congelados tienen las 5 clases.
 
 - **Métrica principal:** AUC-PR de la binaria, con log-loss como desempate. Se reportan también ROC-AUC, Brier, diagrama de fiabilidad y puntos de operación (precisión 50, 60 y 70 %). Por causa: AUC-PR uno contra el resto y su media macro. F1 y accuracy no son criterio (exigen un umbral fijo).
 - **Validación:** cuatro cortes temporales que crecen desde feb-2024 (D13), media y desviación entre cortes. El test no se abre hasta la evaluación final.
 - **Sin remuestreo:** no se usan SMOTE ni `is_unbalance`; la clase rara se mide con AUC-PR y se calibra.
 - **Probabilidades para el regresor:** estrictamente fuera de pliegue y cronológicas, de abril de 2024 a enero de 2025 (`src/oof.py`, D21), en `data/processed/oof_probs.parquet`, unidas por `FLIGHT_KEY`.
 - **Modelos:** prior y regla `recent_delay_median >= 15` (referencias), regresión logística, árbol, Random Forest y LightGBM, con búsqueda de hiperparámetros sobre los cuatro cortes y comparación de los dos mejores corte a corte. Diagnóstico de capacidad con una curva de aprendizaje.
-- **Estado:** el cuaderno 04 está probado con una muestra; los resultados completos se registran en [`results/experiment_log.md`](results/experiment_log.md) cuando se corra con todos los datos.
+- **Resultado en validación** (media de los cuatro cortes): AUC-PR 0,401 con LightGBM afinado, frente a 0,217 del prior y 0,375 de la logística. Detalle en [`results/experiment_log.md`](results/experiment_log.md).
 
 ### Regresión: retraso de llegada
 
@@ -387,8 +397,20 @@ Los vuelos cancelados y desviados quedan fuera de la población (se cuentan apar
 
 La variable objetivo es `ArrDelay`: la diferencia, en minutos y con signo, entre la hora real y la hora programada de llegada. Un valor positivo representa retraso y uno negativo, llegada anticipada. Esta predicción informa al pasajero de cuánto podría adelantarse o retrasarse su llegada; no estima el tiempo que el avión pasa en el aire.
 
-- **Evaluación:** RMSE como métrica principal y MedAE como secundaria; `config.py` también fija un umbral de referencia de MAE de 15 min.
-- **Modelos:** Ridge y Lasso, random forest, XGBoost, LightGBM.
+- **Evaluación:** RMSE como métrica principal, frente a predecir la media de train (`train_mean`); MedAE como secundaria, frente a predecir cero.
+- **Modelos:** cuatro baselines constantes, Ridge, Lasso, Random Forest y LightGBM con varias pérdidas (R1–R4).
+- **Elección ([D37](docs/DECISIONES.md#d37--la-regresión-principal-se-elige-por-rmse-frente-a-la-media)):** LightGBM con pérdida cuadrática (L2), con `P(retraso)` del clasificador como variable (`binary_only`, I1). En validación, RMSE 51,7 ± 10,7 min frente a 53,9 de `train_mean`. LightGBM L1 queda como lectura del vuelo típico (MedAE).
+
+### Resultado en el test (una sola vez, 4-dic-2026)
+
+| Tarea | Modelo final | Referencia |
+|---|---|---|
+| Clasificación: AUC-PR | 0,472 | 0,240 (prior) |
+| Clasificación: ROC-AUC | 0,717 | 0,500 |
+| Regresión: RMSE | 54,9 min | 57,5 (`train_mean`) |
+| Regresión: MedAE | 16,3 min | 15,0 (cero) |
+
+Lectura en `07_test_final.ipynb`; errores por grupos en `08_error_analysis.ipynb`.
 
 ---
 
@@ -403,24 +425,25 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %b %y
     section Corte 1
-    Entrena :c1t, 2024-02-01, 2024-03-30
+    Entrena :c1t, 2024-02-01, 2024-03-29
     Valida  :active, c1v, 2024-04-01, 2024-04-30
     section Corte 2
-    Entrena :c2t, 2024-02-01, 2024-06-29
+    Entrena :c2t, 2024-02-01, 2024-06-28
     Valida  :active, c2v, 2024-07-01, 2024-07-31
     section Corte 3
-    Entrena :c3t, 2024-02-01, 2024-09-29
+    Entrena :c3t, 2024-02-01, 2024-09-28
     Valida  :active, c3v, 2024-10-01, 2024-10-31
     section Corte 4
-    Entrena :c4t, 2024-02-01, 2024-12-30
+    Entrena :c4t, 2024-02-01, 2024-12-29
     Valida  :active, c4v, 2025-01-01, 2025-01-31
     section Final
-    Entrena con los doce meses :ft, 2024-02-01, 2025-01-30
+    Entrena con los doce meses :ft, 2024-02-01, 2025-01-29
     Test, una sola vez :crit, te, 2025-02-01, 2026-01-31
 ```
 
-- La partición es estrictamente cronológica: cada corte aprende con el pasado y valida el mes siguiente, tras un día de pausa.
-- Los cuatro meses de validación cubren las cuatro estaciones; el test es un año completo y se usa **una sola vez**, al final, en `06_hierarchical_pipeline`.
+- La partición es estrictamente cronológica: cada corte aprende con el pasado y valida el mes siguiente, tras dos días de pausa ([D26](docs/DECISIONES.md#d26--dos-días-de-pausa-entre-entrenamiento-y-evaluación)).
+- Los cuatro meses de validación cubren las cuatro estaciones; el test es un año completo y se usó **una sola vez**, al final, en `07_test_final`.
+- Cada modelo se resume con una sola cifra: la media de los cuatro cortes ± la desviación entre cortes (D37).
 - Fechas en `config.py`; `src.preprocessing.temporal_folds()` las deriva y `cv_splits()` las da a scikit-learn. Filas y prevalencia de cada corte: `python -m auditorias.audit_p12`.
 
 ---
