@@ -270,7 +270,7 @@ Artefactos: `r2_r4_full_dev_context_2026-12-03.json`, `r2_full_dev_confirmation_
 
 **Expectativa y ejecución:** comparar el baseline provisional `lightgbm_l1` sin OOF con `none`, `binary_only` y `all_causes`, manteniendo las mismas filas enlazadas, parámetros L1, semilla 42 y cortes temporales activos. Se usaron 15.000 filas deterministas por mes como máximo (180.000 de desarrollo); las 150.000 filas de abril de 2024 a enero de 2025 se enlazaron 1:1 y se evaluaron en las tres variantes. El corte 1 queda explícitamente inactivo porque no hay entrenamiento OOF antes de abril; se evaluaron los cortes 2–4.
 
-**Validación y procedencia:** el archivo original permaneció fuera del repositorio en `/home/dylan-cantillo/Descargas/dylan/oof_probs.parquet`; SHA-256 `2e33b0aaf1d3392a898e0b9de86f6b589273738a480f657011b7e8c0ba04fbfb`, coincidente con el registrado para C7. El esquema contiene la clave C7 de cuatro columnas, cinco `p_<clase>`, `p_delay`, `oof_fold` y `oof_month`. `validate_oof` y `load_and_validate_oof` pasan: 2.961.054 filas, diez meses y suma máxima desviada `4,44e-16`; `p_delay` coincide exactamente con `1 - p_OnTime`. El cruce completo contra los Parquet limpios de desarrollo encuentra las 2.961.054 claves, sin filas solo en un lado. La metadata C7 registra commit `99a3526402e7a82aed7e1390ef877c7c94ba8caa` y `uncommitted_changes=true`: el hash identifica el artefacto publicado, pero el estado del productor limita la trazabilidad a ese artefacto y no a una corrida reproducible desde un árbol limpio.
+**Validación y procedencia:** el archivo original permaneció fuera del repositorio, en una carpeta local de descargas; SHA-256 `2e33b0aaf1d3392a898e0b9de86f6b589273738a480f657011b7e8c0ba04fbfb`, coincidente con el registrado para C7. El esquema contiene la clave C7 de cuatro columnas, cinco `p_<clase>`, `p_delay`, `oof_fold` y `oof_month`. `validate_oof` y `load_and_validate_oof` pasan: 2.961.054 filas, diez meses y suma máxima desviada `4,44e-16`; `p_delay` coincide exactamente con `1 - p_OnTime`. El cruce completo contra los Parquet limpios de desarrollo encuentra las 2.961.054 claves, sin filas solo en un lado. La metadata C7 registra commit `99a3526402e7a82aed7e1390ef877c7c94ba8caa` y `uncommitted_changes=true`: el hash identifica el artefacto publicado, pero el estado del productor limita la trazabilidad a ese artefacto y no a una corrida reproducible desde un árbol limpio.
 
 El muestreo contiene meses sin OOF anteriores a abril, por lo que la cobertura de entrenamiento enlazada es menor que la muestra de entrenamiento total; la validación sí tiene cobertura completa:
 
@@ -394,9 +394,45 @@ Contrastes pareados por corte (variante nueva − referencia, min):
 | `all_causes` − `none` | −0,055 / −0,303 / +0,057 (−0,100) | −0,354 / −2,438 / +1,489 (−0,434) | −0,191 / −1,799 / +1,182 (−0,269) |
 | `all_causes` − `binary_only` | +0,040 / +0,016 / +0,132 (+0,063) | +0,046 / −0,106 / +0,678 (+0,206) | +0,135 / −0,073 / +0,547 (+0,203) |
 
-**Conclusión.** Frente a L1 (entrada anterior), `none` con L2 baja el RMSE medio de 53,575 a 52,414, sube el R² medio de 0,016 a 0,051 y lleva el sesgo medio de −10,705 a +0,449 min; a cambio, el MedAE medio sube de 11,636 a 16,942 y `none` no bate a `zero` en MedAE en ningún corte. Supera a `train_mean` en RMSE en los tres cortes y a `zero` también, aunque en el corte 3 por solo 0,229 min. Con L2, `binary_only` mejora el RMSE de `none` en los tres cortes y `all_causes` en dos; ambas mejoras son pequeñas (menos de medio punto porcentual) y `all_causes` queda por detrás de `binary_only` en los tres cortes. No se declara modelo final: la selección es la propuesta D37, pendiente del equipo. No se abrió ningún `test_*.parquet` ni se modificó el OOF original.
+**Conclusión.** Frente a L1 (entrada anterior), `none` con L2 baja el RMSE medio de 53,575 a 52,414, sube el R² medio de 0,016 a 0,051 y lleva el sesgo medio de −10,705 a +0,449 min; a cambio, el MedAE medio sube de 11,636 a 16,942 y `none` no bate a `zero` en MedAE en ningún corte. Supera a `train_mean` en RMSE en los tres cortes y a `zero` también, aunque en el corte 3 por solo 0,229 min. Con L2, `binary_only` mejora el RMSE de `none` en los tres cortes y `all_causes` en dos; ambas mejoras son pequeñas (menos de medio punto porcentual) y `all_causes` queda por detrás de `binary_only` en los tres cortes. No se declara modelo final: la selección es la propuesta D37, que el equipo aceptó el mismo 4-dic, después de esta corrida. No se abrió ningún `test_*.parquet` ni se modificó el OOF original.
 
 Artefactos: `results/tables/i1_oof_full_l2_summary_2026-12-04_085929.csv`, `i1_oof_full_l2_per_block_2026-12-04_085929.csv`, `i1_oof_full_l2_paired_2026-12-04_085929.csv`, `i1_oof_full_l2_coverage_2026-12-04_085929.csv` e `i1_oof_full_l2_context_2026-12-04_085929.json`. Lectura conjunta L1/L2 en `notebooks/06_hierarchical_pipeline.ipynb`.
+
+**Nota de procedencia (4-dic).** En `i1_oof_full_context_2026-12-03_231854.json` y en `i1_oof_full_l2_context_2026-12-04_085929.json`, el campo `oof_path` se normalizó a `oof_probs.parquet`. Las dos corridas leyeron el OOF desde una carpeta local fuera del repositorio; su identidad la fija `oof_sha256`, que no cambia. Se retiraron tres archivos de dos intentos fallidos del 3-dic (`i1_oof_full_context_…_230817.json`, `…_231629.json` e `i1_oof_full_coverage_…_231629.csv`), con `status: failed` y que nada leía. Desde esta fecha, `scripts/confirm_i1_full.py` busca el OOF en `data/processed/oof_probs.parquet`, como los notebooks 04 y 06, y registra rutas relativas al repositorio.
+
+### Confirmación R2–R4 de L2 sobre desarrollo completo (2026-12-04)
+
+**Protocolo y ejecución.** Mismo protocolo que la confirmación de L1 del 3-dic, con un único cambio: `scripts/confirm_regression_full.py --objective l2` usa `objective="regression"` (media condicional). Corrió desde el commit `dc48154`, en un cgroup con `MemoryMax=14G` y guardia RSS de 12 GiB. El contexto declara `status=completed`, `selection_rule=rmse`, `candidate_selected=true`, `test_parquets_read=false` y `oof_probs_read=false`. Usa los mismos 12 Parquet de desarrollo (hash `678cf87c…`), 115 features y dos días de pausa. Pico RSS de 11,55 GiB; el ajuste de L2 en los cuatro cortes duró 360,61 s. Las anclas `train_mean` y `zero` coinciden con las de L1. La regla de selección (D37) se fijó antes de esta corrida.
+
+| Corte | Train / validación | RMSE L2 | RMSE `train_mean` | Δ RMSE | MedAE L2 | MedAE `zero` | Δ MedAE | Regla D37 |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| corte_1 | 534.966 / 291.281 | 49,510 | 51,130 | −1,619 | 14,349 | 13,000 | +1,349 | Pasa |
+| corte_2 | 1.430.148 / 305.747 | 68,767 | 72,246 | −3,479 | 21,311 | 15,000 | +6,311 | Pasa |
+| corte_3 | 2.332.608 / 308.634 | 39,236 | 41,032 | −1,796 | 13,027 | 13,000 | +0,027 | Pasa |
+| corte_4 | 3.229.093 / 267.203 | 49,340 | 51,328 | −1,988 | 15,204 | 15,000 | +0,204 | Pasa |
+
+**Resultado:**
+- **Frente a las constantes.** L2 supera a `train_mean` en RMSE en 4/4 cortes, entre un 3,17 % y un 4,82 %. También supera a la mejor constante en los cuatro; en el corte 3, por 0,175 min frente a `zero`. No bate a `zero` en MedAE en ningún corte: regla dual 0/4.
+- **Media simple entre cortes.** RMSE 51,713 (σ 10,689), MedAE 15,973, MAE 25,213, sesgo −0,613 min y R² 0,052.
+- **Frente a L1.** RMSE −2,14 % de media por corte (−1,280 min en la media), MedAE +4,760 y MAE +2,444. El sesgo pasa de −11,305 a −0,613 min y el R², de 0,011 a 0,052.
+- **Ponderando las 1.172.865 filas de validación.** RMSE 52,927, frente a 55,255 de `train_mean` y 54,394 de L1.
+
+**R3, cola de retrasos reales.** Los retrasos de más de 180 min (0,55–2,86 % de cada corte) concentran el 58,1–71,5 % del MSE, frente al 60,5–73,0 % con L1. Con los de 60–180 min, el 77,5–86,5 %. En la cola de más de 180 min, el error medio va de −283 a −339 min. El precio de L2 está en las llegadas anticipadas (`y < 0`, el 61 % de los vuelos): su error medio sube a +14,3 a +25,1 min, frente a +6,4 a +10,7 con L1. Es lo que hace subir el MedAE.
+
+**R4, heterogeneidad.** L2 baja el RMSE en los cuatro meses, en los cuatro tamaños FAA de destino y en las cinco aerolíneas de mayor error con soporte de al menos 10.000 vuelos. Por tamaño FAA, el sesgo pasa de entre −10 y −13 min (L1) a entre −1,4 y −0,3. Las horas de 19 a 22 h siguen siendo las peores, con un RMSE de 61–66 min. Los diez peores errores del corte 4 tienen un retraso real de entre 1.334 y 3.282 min y predicciones de entre −6 y +48 min. Sigue vigente el seguimiento de calidad de la entrada de L1 (H28).
+
+**Modelo provisional.** `models/regression/best_regressor_no_oof_full_dev_l2_2026-12-04.joblib`, ignorado por git, y su JSON lateral, versionado:
+- se ajustó sobre 3.496.665 filas (2024-02-01 a 2025-01-29) en 174,30 s;
+- guardar y recargar dan la misma predicción de control (−1,9145716722 min);
+- `provisional=true`, `selection_is_final=false`, `selection_rule=rmse`.
+
+**Acción derivada.**
+- L2 es el regresor principal que se presenta (D37); L1 queda como segunda lectura, la del MedAE.
+- No se recalibra ni se ajusta por grupo con estas validaciones.
+- El test sigue cerrado hasta tener el clasificador final (I2).
+- Son cuatro cortes sin intervalos: la ventaja de 0,175 min en el corte 3 no es una garantía.
+
+Artefactos: `r2_r4_full_dev_l2_context_2026-12-04.json`, `r2_full_dev_l2_confirmation_summary_2026-12-04.csv`, `r2_full_dev_l2_confirmation_per_block_2026-12-04.csv`, `r3_full_dev_l2_delay_bins_2026-12-04.csv` y `r4_full_dev_l2_*_2026-12-04.csv`. Lectura conjunta de L1 y L2 en `notebooks/05_regression.ipynb`.
 
 ## Objetivos (`PLAN_v2.md` §4)
 

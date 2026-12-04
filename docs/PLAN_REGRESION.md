@@ -1,5 +1,7 @@
 # Plan de implementación · Regresión (`R1–R4`, `I1`, `I4`)
 
+> **Documento de trabajo, cerrado el 4-dic-2026.** Las referencias a `D28`–`D33` de este plan apuntan a decisiones que existieron en `DECISIONES.md` hasta el 2-dic (`850d9d9`) y se retiraron el 3-dic (`89d3964`), al rehacer la regresión con el contrato de 115 variables y dos días de pausa. Las decisiones vigentes de regresión son `D35`–`D37`, con los hallazgos `H33`–`H35`. Donde este plan y `DECISIONES.md` no coincidan, manda `DECISIONES.md`.
+
 Este documento detalla cómo implementar la parte de **Regresión** en tareas pequeñas y verificables sobre los artefactos congelados de Fase 1 (`P2–P14`) y las probabilidades fuera de pliegue de Clasificación (`C7`). Complementa [PLAN_v2.md](PLAN_v2.md) y [PLAN.md](PLAN.md) sin modificarlos; el avance real de cada tarea se refleja siempre en [ESTADO.md](ESTADO.md) y las decisiones o hallazgos en [DECISIONES.md](DECISIONES.md).
 
 > **Límite estricto de responsabilidad:** Este plan **no implementa limpieza, cruces temporales, ingeniería de características ni transformación propia de variables (`X`)** (todo ello ya está implementado en Preprocesamiento: `src/preprocessing.py`, `src/feature_engineering.py`, `src/dataset.py` y `src/pipeline.py`). Regresión consume directamente los 24 Parquets mensuales congelados de `P14` (`python -m src.data mount curated`) y delega el 100 % del preprocesamiento por pliegue al `ColumnTransformer` oficial de [`src/pipeline.py`](../src/pipeline.py) (`P13` / `D14`).
