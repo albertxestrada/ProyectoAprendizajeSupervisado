@@ -474,3 +474,9 @@ Artefactos: `r2_r4_full_dev_l2_context_2026-12-04.json`, `r2_full_dev_l2_confirm
 ---
 
 *Última actualización: 2026-12-03*
+
+## Test único (I2)
+
+| Fecha | Commit | Datos | Filas | AUC-PR | ROC | Log-loss | RMSE | MedAE |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| 2026-12-04T18:46:35Z | `39c6759b48` | `b2803fa03279` | 3,465,225 | 0.4715 | 0.7170 | 0.4939 | 54.92 | 16.34 |
