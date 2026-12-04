@@ -202,6 +202,56 @@ def control_prediction(classifier, regressor, row: pd.DataFrame, cls_columns, re
     return {"p_delay": float(p["p_delay"]), "pred_arr_delay_min": float(p["pred_arr_delay_min"])}
 
 
+# ---------------------------------------------------------------- propuesta de uso (I5)
+
+def predict_flight(clave: dict, vuelos: pd.DataFrame, classifier, regressor, seleccion: dict,
+                   cancelado: bool = False) -> dict:
+    """
+    Predicción de un vuelo a T_corte (4 h antes de la salida), lista para enviar como JSON (I5).
+
+    Args:
+        clave: los cuatro campos de FLIGHT_KEY.
+        vuelos: vuelos con las variables de X tal como se conocen a T_corte, más CRSArr_utc y Dest.
+        classifier, regressor, seleccion: los modelos finales y results/seleccion.json.
+        cancelado: si el vuelo ya figura cancelado, no se predice [D Cancelados].
+
+    Returns:
+        dict con P(retraso), la causa más probable si hay retraso, los minutos estimados y la hora
+        estimada de llegada (UTC y local del destino). Vacío, con un aviso, si no se puede predecir.
+    """
+    from config import AIRPORTS_REF_PATH
+    from src.regression.diagnostics import _airport_timezone_map
+
+    salida = {"clave": {k: (str(pd.Timestamp(v).date()) if k == "FlightDate" else str(v)) for k, v in clave.items()},
+              "prediccion": None}
+    if cancelado:
+        return {**salida, "aviso": "El vuelo figura cancelado: no se predice el retraso."}
+    wanted = _normalized_keys(pd.DataFrame([clave])).iloc[0]
+    match = (_normalized_keys(vuelos) == wanted).all(axis=1)
+    if match.sum() != 1:
+        return {**salida, "aviso": "El vuelo no está entre los vuelos operados desde los 20 hubs."}
+    row = vuelos.loc[match].reset_index(drop=True)
+    p = predict(classifier, regressor, row, seleccion["columnas_clasificador"], seleccion["columnas_regresor"],
+                seleccion["columnas_probabilidad"]).iloc[0]
+    causas = {c.removeprefix("prob_"): float(p[c]) for c in p.index if c.startswith("prob_Delay_")}
+    causa = max(causas, key=causas.get)
+    minutos = float(p["pred_arr_delay_min"])
+    llegada = pd.Timestamp(row["CRSArr_utc"].iloc[0])
+    llegada = llegada.tz_localize("UTC") if llegada.tzinfo is None else llegada.tz_convert("UTC")
+    estimada = llegada + pd.Timedelta(minutes=minutos)
+    zona = _airport_timezone_map(str(AIRPORTS_REF_PATH)).get(str(row["Dest"].iloc[0]), "UTC")
+    salida["prediccion"] = {
+        "p_retraso": round(float(p["p_delay"]), 3),
+        "causa_mas_probable": {"causa": causa,
+                               "probabilidad_si_se_retrasa": round(causas[causa] / float(p["p_delay"]), 3)},
+        "minutos_estimados": round(minutos, 1),
+        "llegada_programada_utc": llegada.strftime("%Y-%m-%d %H:%M"),
+        "llegada_estimada_utc": estimada.strftime("%Y-%m-%d %H:%M"),
+        "llegada_estimada_local": f"{estimada.tz_convert(zona).strftime('%Y-%m-%d %H:%M')} ({zona})",
+    }
+    return salida
+
+
 # ---------------------------------------------------------------- flujo
 
 def _read_source(path: str | None) -> dict | None:
