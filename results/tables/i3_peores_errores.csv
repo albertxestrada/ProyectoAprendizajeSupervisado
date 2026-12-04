@@ -1,0 +1,11 @@
+Reporting_Airline,Flight_Number_Reporting_Airline,FlightDate,OriginAirportID,Origin,Dest,hora_local,delay_label,ArrDelay,pred_arr_delay_min,p_delay,top_cause,recent_delay_median,recent_flight_count,wx_severe_metar_origin,wx_severe_metar_dest,wx_thunder_metar_origin,wx_thunder_metar_dest,wx_snow_metar_origin,wx_snow_metar_dest,wx_freezing_metar_origin,wx_freezing_metar_dest,categoria
+AA,1276,2025-10-20,12266,IAH,ORD,6,Delay_LateAircraft,3500.0,-5.901691406767151,0.08117176,Delay_Carrier,85.0,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,avión anterior
+AA,1347,2025-05-27,12266,IAH,MIA,7,Delay_Carrier,3241.0,37.01426315604822,0.20202534,Delay_Carrier,,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,dato ausente (sin historial reciente)
+AA,2418,2025-10-26,14771,SFO,ORD,13,Delay_Carrier,2670.0,13.453748077713477,0.3774408,Delay_LateAircraft,1.0,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,aerolínea
+AA,3162,2025-09-19,12266,IAH,CLT,9,Delay_LateAircraft,2642.0,-5.201051939657611,0.08974484,Delay_Carrier,,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,avión anterior
+AA,1057,2025-04-30,10721,BOS,PHX,12,Delay_Carrier,2575.0,-4.794959044665429,0.125744,Delay_LateAircraft,-17.5,2,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,aerolínea
+AA,1358,2025-02-13,11433,DTW,CLT,17,Delay_Carrier,2588.0,19.397842903907716,0.3015836,Delay_LateAircraft,,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,dato ausente (sin historial reciente)
+AA,1292,2025-10-23,11697,FLL,PHL,6,Delay_Carrier,2357.0,-8.770516557433341,0.05467401,Delay_Carrier,,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,dato ausente (sin historial reciente)
+AA,1865,2025-02-17,12266,IAH,DFW,20,Delay_LateAircraft,2369.0,15.560972147500449,0.30353242,Delay_LateAircraft,,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,avión anterior
+AA,1908,2025-03-18,12889,LAS,DFW,6,Delay_Carrier,2303.0,-0.5903599218943735,0.0755832,Delay_Carrier,,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,dato ausente (sin historial reciente)
+AA,2842,2025-08-30,13930,ORD,CLT,5,Delay_LateAircraft,2284.0,-2.4407664544829215,0.089363694,Delay_Carrier,16.0,6,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,avión anterior
