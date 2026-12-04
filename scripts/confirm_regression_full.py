@@ -47,6 +47,31 @@ TABLES_DIR = RESULTS_DIR / "tables"
 MEMORY_LIMIT_GIB = 8.0
 CGROUP_MEMORY_RESERVE_GIB = 1.5
 FEATURE_COUNT = 115
+# Pérdida del LightGBM. L1 es el contrato del 3-dic (D36); L2, la regresión principal (D37).
+OBJECTIVES = {"l1": "regression_l1", "l2": "regression"}
+CANDIDATE_NAMES = {"l1": "lightgbm_l1", "l2": "lightgbm_l2"}
+# Regla que decide si se guarda el modelo: D36 exigía las dos anclas; D37, solo RMSE.
+SELECTION_RULES = {"l1": "dual", "l2": "rmse"}
+
+
+def _check_objective(objective: str) -> None:
+    if objective not in OBJECTIVES:
+        raise ValueError(f"Objetivo desconocido: {objective!r}; usa uno de {sorted(OBJECTIVES)}.")
+
+
+def _output_paths(run_date: str, objective: str) -> dict[str, Path]:
+    """Rutas de salida; las de L1 son las del 3-dic, las de L2 llevan `full_dev_l2`."""
+    _check_objective(objective)
+    tag = "full_dev" if objective == "l1" else f"full_dev_{objective}"
+    return {
+        "summary": TABLES_DIR / f"r2_{tag}_confirmation_summary_{run_date}.csv",
+        "per_block": TABLES_DIR / f"r2_{tag}_confirmation_per_block_{run_date}.csv",
+        "r3": TABLES_DIR / f"r3_{tag}_delay_bins_{run_date}.csv",
+        "r4": TABLES_DIR / f"r4_{tag}_per_block_{run_date}.csv",
+        "top_errors": TABLES_DIR / f"r4_{tag}_top_errors_corte4_{run_date}.csv",
+        "context": TABLES_DIR / f"r2_r4_{tag}_context_{run_date}.json",
+        "model": PROJECT_ROOT / "models" / "regression" / f"best_regressor_no_oof_{tag}_{run_date}.joblib",
+    }
 
 
 @dataclass(frozen=True)
@@ -233,10 +258,11 @@ def _load_fold_data(
     return fold
 
 
-def _candidate(feature_names: tuple[str, ...], *, sparse: bool):
+def _candidate(feature_names: tuple[str, ...], *, sparse: bool, objective: str = "l1"):
+    _check_objective(objective)
     return build_regressor(
         LGBMRegressor(
-            objective="regression_l1",
+            objective=OBJECTIVES[objective],
             n_estimators=300,
             learning_rate=0.05,
             num_leaves=63,
@@ -273,7 +299,7 @@ def _metrics_row(model_name: str, block_name: str, y_train, y_val, pred_train, p
     }
 
 
-def _summarize(per_block: pd.DataFrame) -> pd.DataFrame:
+def _summarize(per_block: pd.DataFrame, candidate: str = "lightgbm_l1") -> pd.DataFrame:
     counts = per_block.groupby("block")[["n_train", "n_val"]].nunique()
     if not (counts == 1).all().all():
         raise AssertionError("Los tres modelos no comparten las mismas filas por corte.")
@@ -281,7 +307,7 @@ def _summarize(per_block: pd.DataFrame) -> pd.DataFrame:
     rmse_anchor = indexed.loc["train_mean", "val_rmse"]
     medae_anchor = indexed.loc["zero", "val_median_ae"]
     rows = []
-    for name in ("lightgbm_l1", "train_mean", "zero"):
+    for name in (candidate, "train_mean", "zero"):
         block = indexed.loc[name].copy()
         block["delta_rmse_vs_train_mean"] = (
             block["val_rmse"] - rmse_anchor.reindex(block.index)
@@ -289,10 +315,8 @@ def _summarize(per_block: pd.DataFrame) -> pd.DataFrame:
         block["delta_medae_vs_zero"] = (
             block["val_median_ae"] - medae_anchor.reindex(block.index)
         )
-        passed = (
-            (block["delta_rmse_vs_train_mean"] < 0)
-            & (block["delta_medae_vs_zero"] < 0)
-        )
+        rmse_passed = block["delta_rmse_vs_train_mean"] < 0
+        passed = rmse_passed & (block["delta_medae_vs_zero"] < 0)
         per_block.loc[per_block["model"] == name, "delta_rmse_vs_train_mean"] = (
             block["delta_rmse_vs_train_mean"].to_numpy()
         )
@@ -312,10 +336,24 @@ def _summarize(per_block: pd.DataFrame) -> pd.DataFrame:
                 "val_mean_error_mean": float(block["val_mean_error"].mean()),
                 "dual_pass_blocks": int(passed.sum()),
                 "dual_pass_all_blocks": bool(passed.all()),
+                "rmse_pass_blocks": int(rmse_passed.sum()),
+                "rmse_pass_all_blocks": bool(rmse_passed.all()),
                 "fit_seconds_total": float(block["fit_seconds"].sum()),
             }
         )
     return pd.DataFrame(rows)
+
+
+def _candidate_selected(summary: pd.DataFrame, objective: str) -> bool:
+    """Aplica la regla de cada pérdida: dual para L1 (D36), solo RMSE para L2 (D37)."""
+    _check_objective(objective)
+    column = {"dual": "dual_pass_all_blocks", "rmse": "rmse_pass_all_blocks"}[
+        SELECTION_RULES[objective]
+    ]
+    row = summary.loc[summary["model"] == CANDIDATE_NAMES[objective]]
+    if len(row) != 1:
+        raise AssertionError(f"El resumen no tiene una fila única para {CANDIDATE_NAMES[objective]}.")
+    return bool(row[column].iloc[0])
 
 
 def _data_provenance() -> dict:
@@ -368,7 +406,15 @@ def _git_commit() -> str | None:
     return result.stdout.strip()
 
 
-def _fit_final_model(estimator, *, sparse: bool, memory_limit_gib: float) -> dict:
+def _fit_final_model(
+    estimator,
+    *,
+    sparse: bool,
+    memory_limit_gib: float,
+    model_path: Path,
+    model_name: str = "lightgbm_l1",
+    selection_rule: str = "dual",
+) -> dict:
     _progress("Ajustando modelo provisional con todo el periodo de entrenamiento")
     x_parts: list[pd.DataFrame] = []
     y_parts: list[pd.Series] = []
@@ -413,12 +459,6 @@ def _fit_final_model(estimator, *, sparse: bool, memory_limit_gib: float) -> dic
 
     control_x = X_train.iloc[[0]].copy()
     expected_prediction = float(final_estimator.predict(control_x)[0])
-    model_path = (
-        PROJECT_ROOT
-        / "models"
-        / "regression"
-        / f"best_regressor_no_oof_full_dev_{RUN_DATE}.joblib"
-    )
     metadata_path = model_path.with_suffix(".json")
     model_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(final_estimator, model_path)
@@ -428,11 +468,12 @@ def _fit_final_model(estimator, *, sparse: bool, memory_limit_gib: float) -> dic
         raise AssertionError("El modelo recargado no reproduce prediccion_control.")
     provenance = _data_provenance()
     metadata = {
-        "model": "lightgbm_l1",
+        "model": model_name,
         "artifact": model_path.name,
         "created_date": RUN_DATE,
         "provisional": True,
         "selection_is_final": False,
+        "selection_rule": selection_rule,
         "training_split": DEV_SPLIT,
         "training_start": "2024-02-01",
         "training_end": FINAL_TRAIN_END,
@@ -460,9 +501,16 @@ def run_full_confirmation(
     sparse: bool = True,
     memory_limit_gib: float = MEMORY_LIMIT_GIB,
     save_model: bool = True,
+    objective: str = "l1",
 ) -> dict:
+    _check_objective(objective)
+    candidate_name = CANDIDATE_NAMES[objective]
+    label = f"LightGBM {objective.upper()}"
+    paths = _output_paths(RUN_DATE, objective)
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
-    _progress("Iniciando confirmación; solo desarrollo, cuatro cortes, sin OOF ni test")
+    _progress(
+        f"Iniciando confirmación de {label}; solo desarrollo, cuatro cortes, sin OOF ni test"
+    )
     cgroup_status = _cgroup_memory_status()
     if cgroup_status is not None:
         current_gib, limit_cgroup_gib = cgroup_status
@@ -497,12 +545,11 @@ def run_full_confirmation(
     worst_errors = None
     candidate_template = None
     peak_gib = _peak_rss_gib()
-    suffix = RUN_DATE
-    summary_path = TABLES_DIR / f"r2_full_dev_confirmation_summary_{suffix}.csv"
-    per_block_path = TABLES_DIR / f"r2_full_dev_confirmation_per_block_{suffix}.csv"
-    r3_path = TABLES_DIR / f"r3_full_dev_delay_bins_{suffix}.csv"
-    r4_path = TABLES_DIR / f"r4_full_dev_per_block_{suffix}.csv"
-    context_path = TABLES_DIR / f"r2_r4_full_dev_context_{suffix}.json"
+    summary_path = paths["summary"]
+    per_block_path = paths["per_block"]
+    r3_path = paths["r3"]
+    r4_path = paths["r4"]
+    context_path = paths["context"]
     completed_blocks: list[str] = []
 
     def save_progress(status: str, current_block: str | None, phase: str) -> None:
@@ -510,6 +557,7 @@ def run_full_confirmation(
             "status": status,
             "phase": phase,
             "run_date": RUN_DATE,
+            "objective": objective,
             "data_split": DEV_SPLIT,
             "test_parquets_read": False,
             "oof_probs_read": False,
@@ -541,7 +589,7 @@ def run_full_confirmation(
             f"{block.name}: {len(fold.X_train):,} filas train, "
             f"{len(fold.X_val):,} validación; RSS máx. {_peak_rss_gib():.2f} GiB"
         )
-        candidate_template = _candidate(fold.feature_names, sparse=sparse)
+        candidate_template = _candidate(fold.feature_names, sparse=sparse, objective=objective)
         models = {
             "train_mean": DummyRegressor(strategy="mean"),
             "zero": ConstantDelayRegressor(value=0.0),
@@ -557,7 +605,7 @@ def run_full_confirmation(
 
         model = clone(candidate_template)
         save_progress("running", block.name, "fitting_candidate")
-        _progress(f"{block.name}: ajustando LightGBM L1")
+        _progress(f"{block.name}: ajustando {label}")
         start = time.perf_counter()
         model.fit(fold.X_train, fold.y_train)
         _check_memory_limit(memory_limit_gib, f"ajuste de LightGBM para {block.name}")
@@ -567,7 +615,7 @@ def run_full_confirmation(
         _check_memory_limit(memory_limit_gib, f"predicciones de LightGBM para {block.name}")
         all_rows.append(
             _metrics_row(
-                "lightgbm_l1",
+                candidate_name,
                 block.name,
                 fold.y_train,
                 fold.y_val,
@@ -586,15 +634,15 @@ def run_full_confirmation(
             if row["block"] == block.name and row["model"] == "zero"
         )
         _progress(
-            f"{block.name}: RMSE L1={candidate_row['val_rmse']:.3f} "
+            f"{block.name}: RMSE {objective.upper()}={candidate_row['val_rmse']:.3f} "
             f"(train_mean={train_mean_row['val_rmse']:.3f}); "
-            f"MedAE L1={candidate_row['val_median_ae']:.3f} "
+            f"MedAE {objective.upper()}={candidate_row['val_median_ae']:.3f} "
             f"(zero={zero_row['val_median_ae']:.3f}); "
             f"RSS máx. {_peak_rss_gib():.2f} GiB"
         )
 
         bins = metrics_by_delay_bin(fold.y_val, pred_val)
-        bins["model"] = "lightgbm_l1"
+        bins["model"] = candidate_name
         bins["block"] = block.name
         contribution = bins["n"] * bins["rmse"] ** 2
         bins["mse_contribution_share"] = contribution / contribution.sum()
@@ -631,31 +679,37 @@ def run_full_confirmation(
         _progress(f"{block.name}: métricas y checkpoint guardados")
 
     per_block = pd.DataFrame(all_rows)
-    summary = _summarize(per_block)
-    candidate_pass = bool(
-        summary.loc[summary["model"] == "lightgbm_l1", "dual_pass_all_blocks"].iloc[0]
-    )
+    summary = _summarize(per_block, candidate=candidate_name)
+    candidate_row = summary.loc[summary["model"] == candidate_name].iloc[0]
+    candidate_pass = bool(candidate_row["dual_pass_all_blocks"])
+    candidate_selected = _candidate_selected(summary, objective)
     r3 = pd.concat(r3_frames, ignore_index=True)
     r4 = {name: pd.concat(parts, ignore_index=True) for name, parts in r4_frames.items()}
 
     summary.to_csv(summary_path, index=False)
     per_block.to_csv(per_block_path, index=False)
     r3.to_csv(r3_path, index=False)
-    r4["per_block"] = per_block.loc[per_block["model"] == "lightgbm_l1"].copy()
+    r4["per_block"] = per_block.loc[per_block["model"] == candidate_name].copy()
     r4["per_block"].to_csv(r4_path, index=False)
     if worst_errors is not None:
-        worst_errors.to_csv(TABLES_DIR / f"r4_full_dev_top_errors_corte4_{suffix}.csv", index=False)
+        worst_errors.to_csv(paths["top_errors"], index=False)
+    r4_prefix = paths["r4"].name.removesuffix(f"per_block_{RUN_DATE}.csv")
     for name, frame in r4.items():
         if name != "per_block":
-            frame.to_csv(TABLES_DIR / f"r4_full_dev_{name}_{suffix}.csv", index=False)
+            frame.to_csv(TABLES_DIR / f"{r4_prefix}{name}_{RUN_DATE}.csv", index=False)
 
     artifact = None
-    if candidate_pass and save_model:
+    if candidate_selected and save_model:
         if candidate_template is None:
-            raise AssertionError("No se construyó el candidato LightGBM L1.")
+            raise AssertionError(f"No se construyó el candidato {label}.")
         save_progress("running", None, "fitting_provisional_model")
         artifact = _fit_final_model(
-            candidate_template, sparse=sparse, memory_limit_gib=memory_limit_gib
+            candidate_template,
+            sparse=sparse,
+            memory_limit_gib=memory_limit_gib,
+            model_path=paths["model"],
+            model_name=candidate_name,
+            selection_rule=SELECTION_RULES[objective],
         )
         peak_gib = max(peak_gib, _check_memory_limit(memory_limit_gib, "persistencia provisional"))
 
@@ -672,14 +726,19 @@ def run_full_confirmation(
         "n_features": FEATURE_COUNT,
         "gap_days": splitter.gap_days,
         "active_blocks": [block.name for block in splitter.blocks],
-        "candidate": "lightgbm_l1",
+        "objective": objective,
+        "estimator_objective": OBJECTIVES[objective],
+        "candidate": candidate_name,
         "candidate_dual_pass_all_blocks": candidate_pass,
+        "candidate_rmse_pass_all_blocks": bool(candidate_row["rmse_pass_all_blocks"]),
+        "selection_rule": SELECTION_RULES[objective],
+        "candidate_selected": candidate_selected,
         "selection_is_final": False,
         "sparse_preprocessing": sparse,
         "peak_rss_gib": peak_gib,
         "memory_limit_gib": memory_limit_gib,
         "rows_by_block": (
-            per_block.loc[per_block["model"] == "lightgbm_l1", ["block", "n_train", "n_val"]]
+            per_block.loc[per_block["model"] == candidate_name, ["block", "n_train", "n_val"]]
             .to_dict(orient="records")
         ),
         "summary_csv": str(summary_path.relative_to(PROJECT_ROOT)),
@@ -693,8 +752,9 @@ def run_full_confirmation(
         json.dumps(context, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     _progress(
-        f"Confirmación completada: regla dual {int(summary.loc[summary['model'] == 'lightgbm_l1', 'dual_pass_blocks'].iloc[0])}/4; "
-        f"contexto: {context_path.name}"
+        f"Confirmación de {label} completada: RMSE frente a train_mean "
+        f"{int(candidate_row['rmse_pass_blocks'])}/4; regla dual "
+        f"{int(candidate_row['dual_pass_blocks'])}/4; contexto: {context_path.name}"
     )
     print(json.dumps(context, indent=2, ensure_ascii=False))
     print(summary.to_string(index=False))
@@ -715,6 +775,16 @@ def main() -> None:
         action="store_true",
         help="Solo evalúa los cuatro cortes; no ajusta el candidato final provisional.",
     )
+    parser.add_argument(
+        "--objective",
+        choices=sorted(OBJECTIVES),
+        default="l1",
+        help=(
+            "Pérdida del LightGBM: l1 (mediana, contrato D36 del 3-dic, regla dual) o "
+            "l2 (media condicional, regresión principal según D37, regla RMSE). Las "
+            "salidas l2 llevan `full_dev_l2` en el nombre."
+        ),
+    )
     args = parser.parse_args()
     if args.memory_limit_gib <= 0:
         parser.error("--memory-limit-gib debe ser mayor que cero.")
@@ -722,6 +792,7 @@ def main() -> None:
         sparse=not args.dense,
         memory_limit_gib=args.memory_limit_gib,
         save_model=not args.no_save_model,
+        objective=args.objective,
     )
 
 
