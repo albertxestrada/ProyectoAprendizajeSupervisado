@@ -46,6 +46,20 @@ BASELINE_PATH = (
     / "models/regression/best_regressor_no_oof_full_dev_2026-12-03.json"
 )
 OOF_METADATA_PATH = PROJECT_ROOT / "data/processed/oof_probs.meta.json"
+# Donde lo deja el notebook 04 y lo busca el 06; otra ubicación se pasa con --oof-path.
+DEFAULT_OOF_PATH = PROJECT_ROOT / "data" / "processed" / "oof_probs.parquet"
+
+
+def _portable_path(path: Path) -> str:
+    """Ruta para el contexto: relativa al repositorio, o solo el nombre si está fuera.
+
+    La identidad del artefacto la fija su SHA-256; la ruta absoluta de una máquina
+    no ayuda a reproducir y expone su estructura de carpetas.
+    """
+    try:
+        return path.resolve().relative_to(PROJECT_ROOT).as_posix()
+    except ValueError:
+        return path.name
 TABLES_DIR = RESULTS_DIR / "tables"
 MODE_COLUMNS = {
     "none": (),
@@ -489,7 +503,7 @@ def run_confirmation(
         "run_id": run_id,
         "data_split": DEV_SPLIT,
         "test_parquets_read": False,
-        "oof_path": str(oof_path),
+        "oof_path": _portable_path(oof_path),
         "oof_sha256": actual_sha,
         "oof_producer_git": oof_meta.get("git"),
         "oof_validation": None,
@@ -679,7 +693,8 @@ def main() -> None:
     parser.add_argument(
         "--oof-path",
         type=Path,
-        default=Path.home() / "Descargas/dylan/oof_probs.parquet",
+        default=DEFAULT_OOF_PATH,
+        help="Parquet OOF de C7; por defecto, data/processed/oof_probs.parquet.",
     )
     parser.add_argument(
         "--memory-limit-gib",

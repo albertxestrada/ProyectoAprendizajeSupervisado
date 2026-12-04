@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -6,10 +7,13 @@ import pandas as pd
 from lightgbm import LGBMRegressor
 
 from scripts.confirm_i1_full import (
+    DEFAULT_OOF_PATH,
     MODE_COLUMNS,
+    PROJECT_ROOT,
     _estimator_params_for,
     _fit_and_score,
     _output_paths,
+    _portable_path,
 )
 from src.regression.io import validate_and_extract
 from src.regression.pipeline import build_regressor
@@ -165,6 +169,25 @@ class ObjectiveOptionTests(unittest.TestCase):
         for kind, path in paths.items():
             self.assertTrue(path.name.startswith("i1_oof_full_l2_"), path.name)
             self.assertFalse(path.name.startswith(f"i1_oof_full_{kind}_"), path.name)
+
+
+class OofPathTests(unittest.TestCase):
+    """El OOF se busca donde lo dejan el notebook 04 y el 06, y su ruta se registra portable."""
+
+    def test_default_oof_path_is_the_one_notebooks_use(self):
+        self.assertEqual(
+            DEFAULT_OOF_PATH, PROJECT_ROOT / "data" / "processed" / "oof_probs.parquet"
+        )
+
+    def test_paths_inside_the_repository_are_recorded_relative(self):
+        self.assertEqual(
+            _portable_path(PROJECT_ROOT / "data" / "processed" / "oof_probs.parquet"),
+            "data/processed/oof_probs.parquet",
+        )
+
+    def test_paths_outside_the_repository_keep_only_the_file_name(self):
+        outside = Path("/home/alguien/Descargas/oof_probs.parquet")
+        self.assertEqual(_portable_path(outside), "oof_probs.parquet")
 
 
 if __name__ == "__main__":

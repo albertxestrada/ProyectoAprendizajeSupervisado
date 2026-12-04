@@ -4,7 +4,7 @@
   "run_id": "2026-12-03_231854",
   "data_split": "desarrollo",
   "test_parquets_read": false,
-  "oof_path": "/home/dylan-cantillo/Descargas/dylan/oof_probs.parquet",
+  "oof_path": "oof_probs.parquet",
   "oof_sha256": "2e33b0aaf1d3392a898e0b9de86f6b589273738a480f657011b7e8c0ba04fbfb",
   "oof_producer_git": {
     "commit": "99a3526402e7a82aed7e1390ef877c7c94ba8caa",
