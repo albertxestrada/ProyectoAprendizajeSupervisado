@@ -1,0 +1,37 @@
+{
+  "run_date": "2026-12-03",
+  "git_commit": "a6e5ad5ef9",
+  "runner_sha256": "1bc12c95a7c2c8597430e69cd1a2cadd6e566bf6b6beecc951fcc3a35cdb93a0",
+  "data_split": "desarrollo",
+  "test_parquets_read": false,
+  "oof_probs_present": false,
+  "sample_rows": 180000,
+  "sample_per_month_cap": 15000,
+  "sample_seed": 42,
+  "monthly_sample_counts": {
+    "2024-02": 15000,
+    "2024-03": 15000,
+    "2024-04": 15000,
+    "2024-05": 15000,
+    "2024-06": 15000,
+    "2024-07": 15000,
+    "2024-08": 15000,
+    "2024-09": 15000,
+    "2024-10": 15000,
+    "2024-11": 15000,
+    "2024-12": 15000,
+    "2025-01": 15000
+  },
+  "n_features": 115,
+  "gap_days": 2,
+  "active_blocks": [
+    "corte_1",
+    "corte_2",
+    "corte_3",
+    "corte_4"
+  ],
+  "selected_for_diagnostics": "lightgbm_l1",
+  "selection_is_final": false,
+  "r3_rows": 20,
+  "r4_metrics_rows": 4
+}

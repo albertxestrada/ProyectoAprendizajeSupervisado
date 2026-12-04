@@ -360,6 +360,44 @@ La corrida terminó `completed`, con pico RSS de 10,79 GiB; el contexto registra
 
 Artefactos: `results/tables/i1_oof_full_summary_2026-12-03_231854.csv`, `i1_oof_full_per_block_2026-12-03_231854.csv`, `i1_oof_full_paired_2026-12-03_231854.csv`, `i1_oof_full_coverage_2026-12-03_231854.csv` e `i1_oof_full_context_2026-12-03_231854.json`. Los contextos de intentos fallidos se conservan con sus propios timestamps.
 
+### I1 · Confirmación full-dev con pérdida cuadrática L2 (2026-12-04)
+
+**Protocolo y ejecución.** Mismo protocolo que la entrada anterior (mismo OOF con SHA-256 C7, mismas filas enlazadas, cortes 2–4, 115 features, semilla 42 y mismos hiperparámetros), con un único cambio: `scripts/confirm_i1_full.py --objective l2` usa `objective="regression"` (media condicional) en lugar de `regression_l1` (mediana). Las anclas `train_mean` y `zero` coinciden con las de la entrada anterior. La corrida terminó `completed`, con pico RSS de 10,30 GiB y `test_parquets_read=false`. Propuesta de selección asociada: D37.
+
+Métricas por corte (minutos). `ΔRMSE/ΔMedAE` son respecto a `train_mean`/`zero`; negativos son mejores.
+
+| Corte | Variante | RMSE | MedAE | MAE | Sesgo (`pred − real`) | R² | ΔRMSE / ΔMedAE anclas |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 2 | `none` | 68,798 | 20,980 | 34,534 | −3,255 | +0,0700 | −3,075 / +5,980 |
+| 2 | `binary_only` | 68,702 | 20,579 | 34,207 | −3,655 | +0,0726 | −3,170 / +5,579 |
+| 2 | `all_causes` | 68,743 | 20,626 | 34,343 | −3,324 | +0,0715 | −3,130 / +5,626 |
+| 3 | `none` | 39,182 | 13,923 | 19,684 | +3,691 | +0,0109 | −2,348 / +0,923 |
+| 3 | `binary_only` | 38,863 | 11,590 | 17,958 | −0,141 | +0,0270 | −2,667 / −1,410 |
+| 3 | `all_causes` | 38,879 | 11,484 | 17,885 | −0,345 | +0,0261 | −2,651 / −1,516 |
+| 4 | `none` | 49,261 | 15,925 | 24,142 | +0,912 | +0,0719 | −2,125 / +0,925 |
+| 4 | `binary_only` | 49,187 | 16,736 | 24,777 | +3,001 | +0,0747 | −2,200 / +1,736 |
+| 4 | `all_causes` | 49,319 | 17,414 | 25,324 | +4,126 | +0,0697 | −2,068 / +2,414 |
+
+Media simple ± desviación poblacional entre cortes (no ponderada por número de vuelos):
+
+| Variante | RMSE | MedAE | MAE | Sesgo medio | R² medio |
+|---|---:|---:|---:|---:|---:|
+| `none` | 52,414 ± 12,294 | 16,942 ± 2,969 | 26,120 | +0,449 | +0,051 |
+| `binary_only` | 52,251 ± 12,373 | 16,302 ± 3,683 | 25,647 | −0,265 | +0,058 |
+| `all_causes` | 52,314 ± 12,374 | 16,508 ± 3,786 | 25,851 | +0,153 | +0,056 |
+
+Contrastes pareados por corte (variante nueva − referencia, min):
+
+| Contraste | ΔRMSE cortes 2 / 3 / 4 (media simple) | ΔMedAE cortes 2 / 3 / 4 (media simple) | ΔMAE cortes 2 / 3 / 4 (media simple) |
+|---|---:|---:|---:|
+| `binary_only` − `none` | −0,096 / −0,319 / −0,075 (−0,163) | −0,400 / −2,333 / +0,811 (−0,640) | −0,326 / −1,727 / +0,635 (−0,473) |
+| `all_causes` − `none` | −0,055 / −0,303 / +0,057 (−0,100) | −0,354 / −2,438 / +1,489 (−0,434) | −0,191 / −1,799 / +1,182 (−0,269) |
+| `all_causes` − `binary_only` | +0,040 / +0,016 / +0,132 (+0,063) | +0,046 / −0,106 / +0,678 (+0,206) | +0,135 / −0,073 / +0,547 (+0,203) |
+
+**Conclusión.** Frente a L1 (entrada anterior), `none` con L2 baja el RMSE medio de 53,575 a 52,414, sube el R² medio de 0,016 a 0,051 y lleva el sesgo medio de −10,705 a +0,449 min; a cambio, el MedAE medio sube de 11,636 a 16,942 y `none` no bate a `zero` en MedAE en ningún corte. Supera a `train_mean` en RMSE en los tres cortes y a `zero` también, aunque en el corte 3 por solo 0,229 min. Con L2, `binary_only` mejora el RMSE de `none` en los tres cortes y `all_causes` en dos; ambas mejoras son pequeñas (menos de medio punto porcentual) y `all_causes` queda por detrás de `binary_only` en los tres cortes. No se declara modelo final: la selección es la propuesta D37, pendiente del equipo. No se abrió ningún `test_*.parquet` ni se modificó el OOF original.
+
+Artefactos: `results/tables/i1_oof_full_l2_summary_2026-12-04_085929.csv`, `i1_oof_full_l2_per_block_2026-12-04_085929.csv`, `i1_oof_full_l2_paired_2026-12-04_085929.csv`, `i1_oof_full_l2_coverage_2026-12-04_085929.csv` e `i1_oof_full_l2_context_2026-12-04_085929.json`. Lectura conjunta L1/L2 en `notebooks/06_hierarchical_pipeline.ipynb`.
+
 ## Objetivos (`PLAN_v2.md` §4)
 
 | Tarea | Metrica principal | Criterio relativo de exito |

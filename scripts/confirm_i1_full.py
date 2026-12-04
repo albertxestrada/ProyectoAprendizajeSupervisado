@@ -59,6 +59,17 @@ MODE_COLUMNS = {
     ),
 }
 MODES = tuple(MODE_COLUMNS)
+# Pérdida del regresor. "l1" (mediana) es el contrato de I1 del 3-dic; "l2"
+# (media condicional) alinea la pérdida con el RMSE, la métrica principal.
+# Con "l2" solo cambia el objetivo; el resto de hiperparámetros es el mismo.
+OBJECTIVES = {"l1": "regression_l1", "l2": "regression"}
+OUTPUT_KINDS = {
+    "summary": "csv",
+    "per_block": "csv",
+    "coverage": "csv",
+    "paired": "csv",
+    "context": "json",
+}
 MEMORY_RESERVE_GIB = 2.0
 FIT_START_RESERVE_GIB = 4.0
 
@@ -148,6 +159,26 @@ def _model_params() -> dict:
     ):
         raise ValueError("Los parámetros del baseline no coinciden con el protocolo I1.")
     return metadata
+
+
+def _estimator_params_for(objective: str, base_params: dict) -> dict:
+    """Copia los parámetros del baseline cambiando solo la pérdida."""
+    if objective not in OBJECTIVES:
+        raise ValueError(
+            f"Objetivo desconocido: {objective!r}; usa uno de {sorted(OBJECTIVES)}."
+        )
+    params = dict(base_params)
+    params["objective"] = OBJECTIVES[objective]
+    return params
+
+
+def _output_paths(run_id: str, objective: str) -> dict[str, Path]:
+    """Rutas de salida; las de L2 no coinciden con el patrón de las de L1."""
+    prefix = "i1_oof_full" if objective == "l1" else f"i1_oof_full_{objective}"
+    return {
+        kind: TABLES_DIR / f"{prefix}_{kind}_{run_id}.{extension}"
+        for kind, extension in OUTPUT_KINDS.items()
+    }
 
 
 def _prepare_fold(
@@ -411,16 +442,24 @@ def _fit_and_score(
     return records, paired
 
 
-def run_confirmation(oof_path: Path, memory_limit_gib: float = 12.0) -> dict:
+def run_confirmation(
+    oof_path: Path,
+    memory_limit_gib: float = 12.0,
+    objective: str = "l1",
+) -> dict:
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     run_id = datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    summary_path = TABLES_DIR / f"i1_oof_full_summary_{run_id}.csv"
-    per_block_path = TABLES_DIR / f"i1_oof_full_per_block_{run_id}.csv"
-    coverage_path = TABLES_DIR / f"i1_oof_full_coverage_{run_id}.csv"
-    paired_path = TABLES_DIR / f"i1_oof_full_paired_{run_id}.csv"
-    context_path = TABLES_DIR / f"i1_oof_full_context_{run_id}.json"
+    paths = _output_paths(run_id, objective)
+    summary_path = paths["summary"]
+    per_block_path = paths["per_block"]
+    coverage_path = paths["coverage"]
+    paired_path = paths["paired"]
+    context_path = paths["context"]
 
     params_meta = _model_params()
+    estimator_params = _estimator_params_for(
+        objective, params_meta["estimator_params"]
+    )
     if not oof_path.is_file():
         raise FileNotFoundError(f"No existe el Parquet OOF: {oof_path}")
     actual_sha = _sha256(oof_path)
@@ -458,6 +497,8 @@ def run_confirmation(oof_path: Path, memory_limit_gib: float = 12.0) -> dict:
         "baseline_model": params_meta["model"],
         "baseline_is_provisional": params_meta["provisional"],
         "baseline_estimator_params": params_meta["estimator_params"],
+        "objective": objective,
+        "estimator_params": estimator_params,
         "n_features": params_meta["n_features"],
         "active_blocks": [block.name for block in active_blocks],
         "skipped_blocks": ["corte_1"],
@@ -571,7 +612,7 @@ def run_confirmation(oof_path: Path, memory_limit_gib: float = 12.0) -> dict:
                 X_val,
                 y_val,
                 feature_names,
-                params_meta["estimator_params"],
+                estimator_params,
                 memory_limit_gib,
             )
             all_records.extend(records)
@@ -649,10 +690,24 @@ def main() -> None:
             "11.29 GiB; el guard aborta si el cgroup no soporta el presupuesto."
         ),
     )
+    parser.add_argument(
+        "--objective",
+        choices=sorted(OBJECTIVES),
+        default="l1",
+        help=(
+            "Pérdida del regresor: l1 (mediana, contrato I1 del 3-dic) o l2 "
+            "(media condicional, alineada con el RMSE). Las salidas l2 llevan "
+            "el prefijo i1_oof_full_l2_."
+        ),
+    )
     args = parser.parse_args()
     if args.memory_limit_gib <= 0:
         parser.error("--memory-limit-gib debe ser positivo.")
-    run_confirmation(args.oof_path.expanduser().resolve(), args.memory_limit_gib)
+    run_confirmation(
+        args.oof_path.expanduser().resolve(),
+        args.memory_limit_gib,
+        args.objective,
+    )
 
 
 if __name__ == "__main__":

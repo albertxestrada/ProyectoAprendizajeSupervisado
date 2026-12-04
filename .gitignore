@@ -51,6 +51,8 @@ results/tables/*
 !results/tables/r[0-9]*_*.csv
 !results/tables/i[0-9]*_*.csv
 !results/tables/i[0-9]*_context_*.json
+# Contexto R2–R4: el notebook 05 lo lee para mostrar las tablas sin reentrenar
+!results/tables/r2_r4_recheck_context_*.json
 # Resúmenes de candidatos y selección final (C3/R2, I2): JSON, ya versionados por defecto
 # Corridas de prueba (muestra o LightGBM pequeño): nunca son resultados ni entrega
 results/smoke/

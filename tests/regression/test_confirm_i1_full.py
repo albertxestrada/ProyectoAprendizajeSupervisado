@@ -5,7 +5,12 @@ import numpy as np
 import pandas as pd
 from lightgbm import LGBMRegressor
 
-from scripts.confirm_i1_full import MODE_COLUMNS, _fit_and_score
+from scripts.confirm_i1_full import (
+    MODE_COLUMNS,
+    _estimator_params_for,
+    _fit_and_score,
+    _output_paths,
+)
 from src.regression.io import validate_and_extract
 from src.regression.pipeline import build_regressor
 from tests.regression.fakes import make_frozen_parquet_df
@@ -118,6 +123,48 @@ class ConfirmI1FullTests(unittest.TestCase):
         )
         self.assertEqual(all_vs_binary["n_val"], 3)
         self.assertGreater(all_vs_binary["delta_rmse"], 0)
+
+
+class ObjectiveOptionTests(unittest.TestCase):
+    BASE = {
+        "objective": "regression_l1",
+        "n_estimators": 300,
+        "random_state": 42,
+        "n_jobs": 2,
+        "learning_rate": 0.05,
+    }
+
+    def test_l1_keeps_baseline_params(self):
+        self.assertEqual(_estimator_params_for("l1", self.BASE), self.BASE)
+
+    def test_l2_changes_only_the_objective(self):
+        params = _estimator_params_for("l2", self.BASE)
+        self.assertEqual(params["objective"], "regression")
+        self.assertEqual(
+            {k: v for k, v in params.items() if k != "objective"},
+            {k: v for k, v in self.BASE.items() if k != "objective"},
+        )
+        self.assertEqual(self.BASE["objective"], "regression_l1")
+
+    def test_unknown_objective_is_rejected(self):
+        with self.assertRaises(ValueError):
+            _estimator_params_for("huber", self.BASE)
+
+    def test_l1_output_names_are_unchanged(self):
+        paths = _output_paths("2026-12-04_090000", "l1")
+        self.assertEqual(
+            paths["per_block"].name, "i1_oof_full_per_block_2026-12-04_090000.csv"
+        )
+        self.assertEqual(
+            paths["context"].name, "i1_oof_full_context_2026-12-04_090000.json"
+        )
+
+    def test_l2_output_names_do_not_match_l1_glob(self):
+        paths = _output_paths("2026-12-04_090000", "l2")
+        self.assertEqual(set(paths), {"summary", "per_block", "coverage", "paired", "context"})
+        for kind, path in paths.items():
+            self.assertTrue(path.name.startswith("i1_oof_full_l2_"), path.name)
+            self.assertFalse(path.name.startswith(f"i1_oof_full_{kind}_"), path.name)
 
 
 if __name__ == "__main__":
