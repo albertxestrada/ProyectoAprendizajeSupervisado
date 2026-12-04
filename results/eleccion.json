@@ -1,0 +1,54 @@
+{
+  "clasificador": {
+    "familia": "lightgbm",
+    "params": {
+      "objective": "multiclass",
+      "n_estimators": 200,
+      "learning_rate": 0.05,
+      "num_leaves": 127,
+      "min_child_samples": 50,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.5,
+      "random_state": 42,
+      "n_jobs": -1,
+      "verbose": -1,
+      "reg_lambda": 10.0
+    },
+    "opciones": {
+      "sparse": true
+    },
+    "fuente": "results/candidates/c3_winner.json"
+  },
+  "regresor": {
+    "familia": "lightgbm",
+    "params": {
+      "boosting_type": "gbdt",
+      "class_weight": null,
+      "colsample_bytree": 0.8,
+      "importance_type": "split",
+      "learning_rate": 0.05,
+      "max_depth": -1,
+      "min_child_samples": 50,
+      "min_child_weight": 0.001,
+      "min_split_gain": 0.0,
+      "n_estimators": 300,
+      "n_jobs": 2,
+      "num_leaves": 63,
+      "objective": "regression",
+      "random_state": 42,
+      "reg_alpha": 0.0,
+      "reg_lambda": 0.0,
+      "subsample": 0.8,
+      "subsample_for_bin": 200000,
+      "subsample_freq": 1,
+      "verbose": -1
+    },
+    "probabilidades": "binary_only",
+    "opciones": {
+      "sparse": true
+    },
+    "fuente": "models/regression/best_regressor_no_oof_full_dev_l2_2026-12-04.json"
+  },
+  "decision": "C3 (LightGBM afinado) y D37 (LightGBM L2 con binary_only), elegidos solo con validación"
+}

@@ -3,13 +3,14 @@ Entrenamiento final reproducible (I2, S15, S16).
 
 Uso, desde la raíz:
     python -m src.train                          # reentrena con los 12 meses y escribe results/seleccion.json
-    python -m src.train --muestra-por-mes 20000  # solo para probar el flujo: el notebook 06 no abre el test con esto
+    python -m src.train --muestra-por-mes 20000  # solo para probar el flujo: el notebook 07 no abre el test con esto
 
 Lee la elección del equipo en results/eleccion.json, que se rellena a mano con lo
 decidido SOLO en validación (los cuatro cortes de P12; el test no se ha abierto):
 
     {
       "clasificador": {"familia": "lightgbm", "params": {...todos los hiperparámetros...},
+                       "opciones": {"sparse": true},
                        "fuente": "results/candidates/c3_winner.json"},
       "regresor": {"familia": "lightgbm", "params": {...}, "probabilidades": "none",
                    "opciones": {"signed_log_target": false},
@@ -18,7 +19,8 @@ decidido SOLO en validación (los cuatro cortes de P12; el test no se ha abierto
 
 - familia del clasificador: lightgbm, random_forest o logistic (como en el notebook 04).
 - familia del regresor: lightgbm, ridge o lasso (como en src.regression); "opciones" va
-  tal cual a build_regressor (scale, drop_first, signed_log_target).
+  tal cual a build_regressor (scale, sparse, drop_first, signed_log_target). En el
+  clasificador, "opciones" va a build_pipeline (scale, sparse).
 - probabilidades (I1): "none", "binary_only" o "all_causes". Con probabilidades, el
   regresor se entrena con las OOF de C7 (data/processed/oof_probs.parquet, abr-2024 a
   ene-2025) y en el test recibe las del clasificador final (D21).
@@ -66,17 +68,18 @@ PROB_MODES = ("none", "binary_only", "all_causes")
 
 # ---------------------------------------------------------------- construcción
 
-def build_classifier(familia: str, params: dict, columns: list[str]):
+def build_classifier(familia: str, params: dict, columns: list[str], opciones: dict | None = None):
     from src.pipeline import build_pipeline
+    opciones = opciones or {}
     if familia == "lightgbm":
         from lightgbm import LGBMClassifier
-        return build_pipeline(LGBMClassifier(**params), columns=columns, scale=False)
+        return build_pipeline(LGBMClassifier(**params), columns=columns, **{"scale": False, **opciones})
     if familia == "random_forest":
         from sklearn.ensemble import RandomForestClassifier
-        return build_pipeline(RandomForestClassifier(**params), columns=columns, scale=False)
+        return build_pipeline(RandomForestClassifier(**params), columns=columns, **{"scale": False, **opciones})
     if familia == "logistic":
         from sklearn.linear_model import LogisticRegression
-        return build_pipeline(LogisticRegression(**params), columns=columns)
+        return build_pipeline(LogisticRegression(**params), columns=columns, **opciones)
     raise ValueError(f"familia de clasificador desconocida: {familia!r} (lightgbm, random_forest, logistic)")
 
 
@@ -227,7 +230,7 @@ def run(eleccion_path: Path = ELECCION_PATH, out_path: Path = SELECCION_PATH, pe
     train = load_final_train(columns, per_month, splits_dir)
     log.info("I2: %d vuelos de entrenamiento final", len(train))
 
-    classifier = build_classifier(cls_cfg["familia"], cls_cfg.get("params", {}), cls_columns)
+    classifier = build_classifier(cls_cfg["familia"], cls_cfg.get("params", {}), cls_columns, cls_cfg.get("opciones"))
     classifier.fit(train[cls_columns], train[CLASS_LABEL])
     classes = list(classifier.classes_)
     if sorted(classes) != sorted(CLASSIFICATION_LABELS):
@@ -351,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--eleccion", type=Path, default=ELECCION_PATH)
     parser.add_argument("--salida", type=Path, default=SELECCION_PATH)
     parser.add_argument("--muestra-por-mes", type=int, default=None,
-                        help="solo para probar el flujo; el notebook 06 no abre el test con un modelo de muestra")
+                        help="solo para probar el flujo; el notebook 07 no abre el test con un modelo de muestra")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     s = run(args.eleccion, args.salida, args.muestra_por_mes)
