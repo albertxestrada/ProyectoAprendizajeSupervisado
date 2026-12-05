@@ -24,7 +24,9 @@ decidido SOLO en validación (los cuatro cortes de P12; el test no se ha abierto
 - probabilidades (I1): "none", "binary_only" o "all_causes". Con probabilidades, el
   regresor se entrena con las OOF de C7 (data/processed/oof_probs.parquet, abr-2024 a
   ene-2025) y en el test recibe las del clasificador final (D21).
-- columnas: opcional en cada modelo; por defecto, FEATURES_ALLOWED.
+- columnas: opcional en cada modelo; por defecto, sorted(FEATURES_ALLOWED). El orden importa:
+  con colsample_bytree, LightGBM elige variables según su posición, así que otro orden da
+  otro modelo. FEATURES_ALLOWED es un frozenset y su orden cambia en cada ejecución.
 
 Escribe:
     models/classification/final_classifier.joblib
@@ -270,8 +272,8 @@ def run(eleccion_path: Path = ELECCION_PATH, out_path: Path = SELECCION_PATH, pe
                                 "(formato en el docstring de src/train.py)")
     eleccion = json.loads(eleccion_path.read_text(encoding="utf-8"))
     cls_cfg, reg_cfg = eleccion["clasificador"], eleccion["regresor"]
-    cls_columns = list(cls_cfg.get("columnas") or FEATURES_ALLOWED)
-    reg_columns = list(reg_cfg.get("columnas") or FEATURES_ALLOWED)
+    cls_columns = list(cls_cfg.get("columnas") or sorted(FEATURES_ALLOWED))
+    reg_columns = list(reg_cfg.get("columnas") or sorted(FEATURES_ALLOWED))
     mode = reg_cfg.get("probabilidades", "none")
     commit, dirty = _git_commit(), _git_dirty()
     provenance = data_provenance(run_manifest)
