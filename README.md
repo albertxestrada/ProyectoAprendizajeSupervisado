@@ -17,10 +17,10 @@
 
 | Integrante | Rol | Responsabilidad principal |
 |---|---|---|
-| Juan Camilo Bolanos Aldana | Datos y feature engineering | Carga, etiquetas, cruce temporal con el clima, variables y partición |
+| Juan Camilo Bolaños Aldana | Datos y feature engineering | Carga, etiquetas, cruce temporal con el clima, variables y partición |
 | Alberto Estrada Guerrero | Clasificación (primero en la cadena) | Tipo de demora, desbalance de clases, probabilidades para el regresor |
 | Dylan Cantillo Arrieta | Regresión (segundo en la cadena) | Retraso de llegada (`ArrDelay`), con y sin las probabilidades del clasificador |
-| Hector Emilio Gonzalez Gonzalez | Integración, memoria y apoyo en preprocesamiento | Contrato de datos, clima, calidad y datos compartidos; flujo jerárquico, memoria y defensa |
+| Héctor Emilio González González | Integración, memoria y apoyo en preprocesamiento | Contrato de datos, clima, calidad y datos compartidos; flujo jerárquico, memoria y defensa |
 
 El reparto tarea por tarea está en [PLAN.md · Quién hace qué](docs/PLAN.md#4-quién-hace-qué) y en la [tabla de acción](docs/PLAN.md#7-tabla-de-acción).
 
@@ -82,7 +82,8 @@ Todos los comandos se ejecutan desde la raíz del repositorio.
 
 ### 1. Entorno ●
 
-Requiere **Python 3.12**. Las versiones exactas de todas las librerías están fijadas en `uv.lock`; `requirements.txt` se genera desde ese archivo. Con uv o con pip se instala lo mismo, en Windows, macOS y Linux.
+Requiere **Python 3.12**. Las versiones exactas de todas las librerías están fijadas en `uv.lock`; `requirements.txt` se genera desde ese archivo. Con uv o con pip se instala lo mismo, en Windows, macOS y Linux. Quien parte del ZIP de la entrega solo tiene que
+descomprimirlo: es el mismo contenido que el repositorio, sin el historial de git.
 
 ```bash
 git clone https://github.com/albertxestrada/ProyectoAprendizajeSupervisado.git
@@ -188,7 +189,7 @@ Para regenerarlos desde los crudos, en vez de bajarlos:
    python -m src.freeze
    ```
 
-   Imprime una línea por mes con su decisión. Con `datos-v2` deben salir 19 ACEPTAR, 5 NOTIFICAR y ninguna CUARENTENA ([H18](docs/DECISIONES.md#h18--la-congelación-de-datos-v2-24-lotes-ninguno-en-cuarentena)). Si un mes queda en CUARENTENA no se escribe, y el comando termina con código 1.
+   Imprime una línea por mes con su decisión. Con `datos-v2` deben salir 22 ACEPTAR, 2 NOTIFICAR y ninguna CUARENTENA ([H18](docs/DECISIONES.md#h18--la-congelación-de-datos-v2-24-lotes-ninguno-en-cuarentena)). Si un mes queda en CUARENTENA no se escribe, y el comando termina con código 1.
 3. Comprobar que salió lo mismo. La ejecución reescribe `results/run_manifest.json`, que está en git:
 
    ```bash
@@ -271,7 +272,7 @@ Los modelos finales se entrenan desde la terminal con los 12 meses de desarrollo
 python -m src.train     # escribe models/*/final_*.joblib y results/seleccion.json
 ```
 
-`seleccion.json` guarda el commit, el SHA-256 de los datos y de los modelos y una predicción de control. El cuaderno 07 la vuelve a calcular al recargar los modelos y no abre el test si no coincide. El test ya se abrió (4-dic-2026): `results/test_final.json` lo bloquea, así que volver a ejecutar el 07 solo muestra los resultados guardados. Los modelos de esa evaluación se bajan de [`modelos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/modelos-v1) (ver «Qué queda fuera de git»), sin reentrenar.
+`seleccion.json` guarda el commit, el SHA-256 de los datos y de los modelos y una predicción de control. El cuaderno 07 la vuelve a calcular al recargar los modelos y no abre el test si no coincide. El test ya se abrió (4-dic-2026): `results/test_final.json` lo bloquea, así que volver a ejecutar el 07 solo muestra los resultados guardados. Si falta `data/processed/test_predictions.parquet`, que lee el 08, el 07 lo regenera mes a mes con esos mismos modelos y comprueba que las métricas coinciden con las de `test_final.json`: no es una segunda evaluación. Los modelos de esa evaluación se bajan de [`modelos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/modelos-v1) (ver «Qué queda fuera de git»), sin reentrenar.
 
 ### Qué queda fuera de git
 
@@ -279,12 +280,12 @@ python -m src.train     # escribe models/*/final_*.joblib y results/seleccion.js
 data/raw/              crudos; se montan o se descargan (paso 2)
 data/_staging/         captura desde las fuentes, antes de publicarla (paso 2)
 data/_publicacion/     la publicación montada aparte mientras convivan las dos versiones (paso 2)
-data/processed/        Parquet congelados (se montan con mount curated), oof_probs.parquet (C7) y test_predictions.parquet (07)
+data/processed/        Parquet congelados (se montan con mount curated), oof_probs.parquet (C7) y test_predictions.parquet (lo regenera el 07)
 models/**/*.joblib     modelos entrenados; los finales se bajan de modelos-v1 (abajo) o se regeneran con python -m src.train (paso 8)
 results/figures/       figuras; se ven dentro de los cuadernos
 ```
 
-**El OOF y los modelos finales** están publicados en [`modelos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/modelos-v1): `oof_probs.parquet` (145 MB) y los dos modelos con los que se abrió el test. Con ellos, el 06 se ejecuta completo y el 07 recarga los modelos sin reentrenar. Los dos comprueban el SHA-256: el 06 rechaza otro OOF, y el 07, un modelo que no sea el de `seleccion.json`. Se bajan desde la raíz del repositorio:
+**El OOF y los modelos finales** están publicados en [`modelos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/modelos-v1): `oof_probs.parquet` (145 MB) y los dos modelos con los que se abrió el test. Con ellos, el 06 se ejecuta completo, y el 07 recarga los modelos sin reentrenar y regenera las predicciones del test que usa el 08. Los dos comprueban el SHA-256: el 06 rechaza otro OOF, y el 07, un modelo que no sea el de `seleccion.json`. Se bajan desde la raíz del repositorio:
 
 ```bash
 URL=https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/download/modelos-v1
