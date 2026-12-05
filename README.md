@@ -272,7 +272,7 @@ Los modelos finales se entrenan desde la terminal con los 12 meses de desarrollo
 python -m src.train     # escribe models/*/final_*.joblib y results/seleccion.json
 ```
 
-`seleccion.json` guarda el commit, el SHA-256 de los datos y de los modelos y una predicción de control. El cuaderno 07 la vuelve a calcular al recargar los modelos y no abre el test si no coincide. El test ya se abrió (4-dic-2026): `results/test_final.json` lo bloquea, así que volver a ejecutar el 07 solo muestra los resultados guardados.
+`seleccion.json` guarda el commit, el SHA-256 de los datos y de los modelos y una predicción de control. El cuaderno 07 la vuelve a calcular al recargar los modelos y no abre el test si no coincide. El test ya se abrió (4-dic-2026): `results/test_final.json` lo bloquea, así que volver a ejecutar el 07 solo muestra los resultados guardados. Los modelos de esa evaluación se bajan de [`modelos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/modelos-v1) (ver «Qué queda fuera de git»), sin reentrenar.
 
 ### Qué queda fuera de git
 
@@ -281,11 +281,20 @@ data/raw/              crudos; se montan o se descargan (paso 2)
 data/_staging/         captura desde las fuentes, antes de publicarla (paso 2)
 data/_publicacion/     la publicación montada aparte mientras convivan las dos versiones (paso 2)
 data/processed/        Parquet congelados (se montan con mount curated), oof_probs.parquet (C7) y test_predictions.parquet (07)
-models/**/*.joblib     modelos entrenados; se regeneran con python -m src.train (paso 8)
+models/**/*.joblib     modelos entrenados; los finales se bajan de modelos-v1 (abajo) o se regeneran con python -m src.train (paso 8)
 results/figures/       figuras; se ven dentro de los cuadernos
 ```
 
-`oof_probs.parquet` (145 MB, SHA-256 `2e33b0aa…`) se regenera con el cuaderno 04; sus metadatos están en `data/processed/oof_probs.meta.json`, que sí va en git.
+**El OOF y los modelos finales** están publicados en [`modelos-v1`](https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/tag/modelos-v1): `oof_probs.parquet` (145 MB) y los dos modelos con los que se abrió el test. Con ellos, el 06 se ejecuta completo y el 07 recarga los modelos sin reentrenar. Los dos comprueban el SHA-256: el 06 rechaza otro OOF, y el 07, un modelo que no sea el de `seleccion.json`. Se bajan desde la raíz del repositorio:
+
+```bash
+URL=https://github.com/albertxestrada/ProyectoAprendizajeSupervisado/releases/download/modelos-v1
+curl -L -o models/classification/final_classifier.joblib $URL/final_classifier.joblib
+curl -L -o models/regression/final_regressor.joblib     $URL/final_regressor.joblib
+curl -L -o data/processed/oof_probs.parquet             $URL/oof_probs.parquet
+```
+
+Sin la publicación, el OOF se regenera con el cuaderno 04 y los modelos con `python -m src.train`. Los metadatos del OOF están en `data/processed/oof_probs.meta.json`, que sí va en git.
 
 ---
 
