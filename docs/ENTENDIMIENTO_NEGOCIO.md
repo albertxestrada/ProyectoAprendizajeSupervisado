@@ -3,7 +3,7 @@
 Base de conocimiento de dominio que sustenta el diseño de datos, el preprocesamiento, las métricas, la equidad y el ciclo de vida del proyecto **Anticipando el caos aéreo** (MUCSI · 520291 Aprendizaje Automático).  
 Consolida la investigación normativa, técnica y empírica del proyecto de referencia `entendimiento-aviacion` (`dominio/01–09` y `decisiones.md`), distinguiendo explícitamente **hechos con fuente oficial**, **inferencias razonadas** y **supuestos o huecos sin fuente** (imprescindibles para defender la memoria `E1` y la exposición `E2`).
 
-> **Documentos complementarios:** decisiones cerradas del proyecto en [DECISIONES.md](DECISIONES.md); auditoría de brechas en [AUDITORIA_BASE_Y_PREPROCESAMIENTO.md](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md); plan de ejecución en [PLAN_v2.md](PLAN_v2.md).
+> **Documentos complementarios:** decisiones cerradas del proyecto en [DECISIONES.md](DECISIONES.md); plan de ejecución en [PLAN_v2.md](PLAN_v2.md).
 
 ---
 

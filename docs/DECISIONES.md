@@ -5,7 +5,6 @@ Este documento recoge dos cosas: lo que ya se decidió y lo que se descubrió so
 | Documento | Qué guarda | Cuándo sale algo |
 |---|---|---|
 | [PLAN.md · Decisiones abiertas](PLAN.md#10-decisiones-abiertas) | Lo que falta decidir | Al decidirse pasa aquí |
-| [ESTADO.md · Hallazgos abiertos](ESTADO.md#hallazgos-abiertos) | Problemas por arreglar | Al arreglarse |
 | Este documento | Lo decidido y cómo son los datos | Nunca: se reemplaza con otra entrada |
 
 Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-2026. H6 a H10 se reproducen con `python -m auditorias.audit_p4_p5`, `audit_p6`, `audit_p7`, `audit_p8` y `audit_p9`; los hallazgos anteriores, todavía no.
@@ -158,7 +157,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 **2026-12-01 · decide Camilo, en [P12](PLAN.md#p12--partición-temporal-con-separación) · Reemplazada en parte por [D26](#d26--dos-días-de-pausa-entre-entrenamiento-y-evaluación): la pausa pasa a dos días**
 
 - **Qué:** la partición del PLAN (§6.2). Cuatro cortes que entrenan desde el 1-feb-2024 y validan abril, julio y octubre de 2024 y enero de 2025. El modelo final entrena del 1-feb-2024 al 30-ene-2025, y el test va del 1-feb-2025 al 31-ene-2026. Hay un día de pausa antes de cada validación y antes del test.
-- **Descartada:** un solo corte, con entrenamiento de feb-2024 a ago-2025, validación sep–oct 2025 y test nov–dic 2025. Figuraba en el ESTADO como «las fechas del plan», pero no lo eran.
+- **Descartada:** un solo corte, con entrenamiento de feb-2024 a ago-2025, validación sep–oct 2025 y test nov–dic 2025. Figuraba en un documento anterior como «las fechas del plan», pero no lo eran.
 - **Por qué:**
   - La prevalencia cambia del 14 % al 32 % según el mes (H12). Validar en las cuatro estaciones elige modelos y umbrales que sirven todo el año. La opción descartada validaba en sep–oct, los meses más tranquilos, y medía solo nov–dic.
   - El test de un año completo incluye verano e invierno, lo que importa en un proyecto centrado en el clima.
@@ -192,11 +191,11 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cuándo:** se congela ya con `datos-v2` y el clima de los 20 hubs, para que la fase 2 empiece (decisión del equipo del 1-dic-2026). Ampliar la captura a más aeropuertos (`datos-v3`) queda como ajuste posterior: si se hace, se vuelve a congelar con el mismo comando, y el manifiesto de ejecución distingue una congelación de la otra.
 - **Coste si es un error:** si una regla CRITICAL es demasiado estricta, deja fuera un mes entero. El informe lo muestra, y el umbral se cambia en `src/quality.py` con una fila nueva en el registro.
 
-> **D16 a D21 están decididas** (2-dic-2026), con la opción recomendada. Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la [auditoría](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md). Cada una dice qué cambia en el código; lo que falta aplicar figura en [ESTADO.md](ESTADO.md).
+> **D16 a D21 están decididas** (2-dic-2026), con la opción recomendada. Salen de [PLAN_v2 §5](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) y de la auditoría interna de la base y el preprocesamiento (A01–A12), un documento de trabajo del equipo que no forma parte de la entrega. Cada una dice qué cambia en el código.
 
 ### D16 · Fuera el viento a 250 hPa; cierra lo abierto en D4
 
-**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A03](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a03--viento-a-250-hpa-del-mismo-día-fuga-temporal-abierta-en-d4-y-oportunidad-desaprovechada-con-viento-10-m))**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) (A03)**
 
 - **Qué:** el viento a 250 hPa deja de capturarse y de mencionarse como variable. Sale de `OPEN_METEO_HOURLY` y de la docstring de `src/data/sources.py`, de `PRESSURE_LEVEL_HPA` en `config.py` y del README (diagrama y tabla de fuentes). `add_headwind_component()` deja de suponer 250 hPa por defecto: pide las columnas de viento de forma explícita.
 - **Qué se queda:** las dos entradas de `LEAKAGE_COLUMNS` (`wind_speed_250hPa`, `wind_direction_250hPa`). Ese inventario describe el esquema crudo publicado (D6), y los CSV de `datos-v2` sí traen esas columnas. Su nota pasa de `CONDICIONAL` a `FUGA`.
@@ -209,7 +208,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D17 · Población: se queda `datos-v2` con los 20 hubs, y el alcance se declara
 
-**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.1](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) ([A02](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a02--contradicción-de-población-20-hubs-faa_size_origin-constante--3-y-proxy-ilegalcon-fuga-de-faa_size)); cierra lo abierto en D5 y H5**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [§5.1](PLAN_v2.md#5-decisiones-a-cerrar-antes-de-modelar) (A02); cierra lo abierto en D5 y H5**
 
 - **Qué:** la fase 2 empieza con `datos-v2`: vuelos que salen de los 20 hubs de `CORE_HUBS` hacia los 356 destinos. `faa_size_origin` sale de `FEATURES_ALLOWED`. La ficha de la Fase 0 (README, contrato y memoria) dice expresamente que el modelo no cubre los aeropuertos medium, small ni nonhub como origen.
 - **Equidad:** I3 se mide por `faa_size_dest` (large, medium, small, nonhub), por hub de origen, por aerolínea, por mes y por franja horaria. La tabla de representatividad relativa (muestra frente a población) se publica aunque dé 0 en origen para los tres tamaños menores.
@@ -235,7 +234,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D19 · `weather_code` se agrupa por significado WMO, no por frecuencia
 
-**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y [P13](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A05](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a05--debilidades-graves-en-srcpipelinepy-p13-frente-al-playbook-32-42-43-5153-y-negocio)); cambia en parte D14**
+**2026-12-02 · decide el equipo, a propuesta de Emilio, en [P8](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) y [P13](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) (A05); cambia en parte D14**
 
 - **Qué:** `weather_code_previous_day1_{lado}` se sustituye en X por `weather_group_previous_day1_{lado}`, que agrupa los códigos WMO que usa Open-Meteo:
 
@@ -282,7 +281,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D22 · Cuarentena aparte y clave de negocio con `OriginAirportID`
 
-**2026-12-02 · decide Camilo, en [A01](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a01--filas-en-cuarentena-dentro-de-los-parquet-congelados-y-ausencia-de-artefacto-de-cuarentena) y [A04](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a04--clave-de-negocio-incumplida-originairportid-ausente-y-control-de-unicidad-c3-permisivo) de la auditoría de Emilio; P5 y P14**
+**2026-12-02 · decide Camilo, en A01 y A04 de la auditoría de Emilio; P5 y P14**
 
 - **Cuarentena (A01):** los vuelos operados con `label_quarantine` (retrasados sin minutos de causa, u operados sin `ArrDelay`) ya no van a `splits/`. Van a `data/processed/quarantine.parquet`, junto con los que no tienen zona horaria (P4). Cada fila lleva `FLIGHT_KEY`, origen, destino, hora programada, mes, conjunto, paso (`P4 hora UTC` o `P5 etiqueta`) y motivo. La tabla se escribe siempre, aunque esté vacía, y se publica en la capa `curated` con su SHA-256.
 - **Etiquetas sin vacíos:** la regla CRITICAL **C7** exige 0 vacíos en `ArrDelay`, `binary_delay` y `delay_label` en cada lote congelado. La columna `label_quarantine` deja de estar en los Parquet: lo que queda ya es limpio, y `load_fold()` se puede pasar a `fit()` sin filtrar.
@@ -294,7 +293,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D23 · Calidad alineada con el Playbook: ocho dimensiones, scorecard e idempotencia
 
-**2026-12-02 · decide Emilio, responsable de [P14](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) ([A07](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a07--cotejo-de-p14-srcqualitypy-y-quality_reportmd-frente-al-playbook-14-15-36-52)); completa D15 y mantiene los controles de D22 · revisa el equipo en el PR**
+**2026-12-02 · decide Emilio, responsable de [P14](PLAN_v2.md#fase-1--preprocesamiento-ajustes-v2-sobre-p1p14) (A07); completa D15 y mantiene los controles de D22 · revisa el equipo en el PR**
 
 - **Scorecard** (`results/tables/p14_scorecard.csv`): una fila por mes y control con las nueve columnas del Playbook §1.5 (`control, dimension, observed, operator, threshold, unit, severity, status, on_failure`), más `mes`, `conjunto`, `decision`, `description` y `detail`. `observed` es siempre un número; el detalle legible va aparte (por ejemplo, «1 de 279.987» en W7).
 - **Dimensiones** (Playbook §1.4), con el control que mide cada una. Los números C3, C6, C7 y W7 son los de D22:
@@ -319,7 +318,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D24 · Duración programada imposible: a la cuarentena en P4
 
-**2026-12-02 · decide Camilo, en [A09](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a09--fronteras-temporales-anomalías-de-bts-auditorías-de-23-meses-y-conservación-de-_raw) y P4; cambia en parte D22 y D23 (W3)**
+**2026-12-02 · decide Camilo, en A09 y P4; cambia en parte D22 y D23 (W3)**
 
 - **Qué:** un vuelo con `CRSArr_utc − CRSDep_utc` mayor de 19,5 h (`IMPOSSIBLE_DURATION_H`, ahora en `config.py`), o con duración ≤ 0 (en UTC o en `CRSElapsedTime`), sale a `quarantine.parquet` en `load_month()`, justo después de pasar a UTC. Paso «P4 duración» y motivo `duracion_mayor_19.5h` o `duracion_no_positiva`. Se aplica a todos los orígenes, no solo a los hubs.
 - **Por qué antes de P5–P7:** son errores de horario de BTS (H9). Antes solo avisaba W3, y esos vuelos seguían en `splits/` (4 en el test) y en la ventana de P6 y el conteo de P7 de otros vuelos. Como `load_month()` también carga los meses vecinos, al quitarlos ahí no entran en ningún sitio.
@@ -329,7 +328,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D25 · Preprocesado por tipo de variable, «otros» garantizado y seis controles finales
 
-**2026-12-02 · decide Camilo, en P13 ([A05](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a05--debilidades-graves-en-srcpipelinepy-p13-frente-al-playbook-32-42-43-5153-y-negocio)); reemplaza en parte D14 · revisan Alberto y Dylan, que lo usan en C y R**
+**2026-12-02 · decide Camilo, en P13 (A05); reemplaza en parte D14 · revisan Alberto y Dylan, que lo usan en C y R**
 
 - **Ramas** (`src/pipeline.py`, `feature_groups()`), con las 109 variables actuales:
 
@@ -356,7 +355,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D26 · Dos días de pausa entre entrenamiento y evaluación
 
-**2026-12-02 · decide el equipo, a propuesta de Camilo, en P12 ([A09](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a09--fronteras-temporales-anomalías-de-bts-auditorías-de-23-meses-y-conservación-de-_raw), PLAN_v2 §3.3); reemplaza en parte D13 · cambia las fechas que usan C y R**
+**2026-12-02 · decide el equipo, a propuesta de Camilo, en P12 (A09, PLAN_v2 §3.3); reemplaza en parte D13 · cambia las fechas que usan C y R**
 
 - **Qué:** `SPLIT_GAP_DAYS = 2` y `FINAL_TRAIN_END = 2025-01-29` en `config.py`. Los cortes entrenan hasta el 29-mar, 28-jun, 28-sep y 29-dic de 2024; el modelo final, hasta el 29-ene-2025. Los meses de validación y el test no cambian.
 - **Por qué:** el control exacto de frontera de `audit_p12` (H27) encontró que, con un día, el corte 2 no cumplía. AA 751 del 29-jun-2024 (PHX→CMH) aterrizó el 1-jul a las 03:49 UTC, 3,3 h después del primer `T_corte_utc` de julio (00:29). Un modelo de ese corte habría aprendido de un resultado que todavía no existía al predecir el primer vuelo de julio. El corte 4 tenía solo 0,8 h de margen. PLAN_v2 §3.3 ya preveía subir la pausa en ese caso.
@@ -376,7 +375,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D34 · Clima de destino: se queda en los 20 hubs y se declara como limitación
 
-**2026-12-03 · decide el equipo (Camilo y Emilio), en P13 y la captura, a partir de H5 · opción B de `ESTADO.md`**
+**2026-12-03 · decide el equipo (Camilo y Emilio), en P13 y la captura, a partir de H5 · opción B**
 
 - **Qué:** `datos-v2` sigue con el clima de los 20 hubs. El 58 % de los vuelos no tiene clima de destino (H5); el `Pipeline` lo imputa con la mediana de entrenamiento y lo marca con su indicador (D14). No se abre `datos-v3`.
 - **Por qué:** ampliar la captura obliga a congelar otra vez y a repetir todas las corridas de C y R. Con la congelación del 3-dic recién publicada (H32), el equipo prefiere cerrar el contrato de datos y que Alberto y Dylan corran sobre datos estables.
@@ -385,7 +384,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### D35 · Colas pesadas: `sign·log1p` por defecto antes del `RobustScaler`
 
-**2026-12-03 · decide Camilo, en P13; cambia en parte D25 · a partir del hallazgo «P13, C1» de `ESTADO.md` (Alberto)**
+**2026-12-03 · decide Camilo, en P13; cambia en parte D25 · a partir de un hallazgo de Alberto en C1**
 
 - **Qué:** en `build_preprocessor()`, `heavy_log1p` pasa de `False` a `None`, que significa «igual que `scale`». Con `scale=True` (lineales) la rama `num_cola_pesada` aplica `sign(x)·log1p(|x|)` antes de la mediana y el `RobustScaler`; con `scale=False` (árboles, LightGBM) no cambia nada. `heavy_log1p=True/False` lo sigue forzando.
 - **Por qué:** cuando una columna tiene IQR 0, el `RobustScaler` no la divide. `ceiling_ft_metar_dest` está casi siempre en el tope de 30.000 ft (D11), así que salía en pies, hasta 30.000, y una logística no convergía y quedaba por debajo de lo que da con las variables en escala. Con `log1p` el mayor valor absoluto transformado baja a unos 10.
@@ -457,7 +456,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Cifra única en la memoria:** media de los cortes ± desviación, como `cross_val_score` en clase. La ponderada por vuelo (54,39 en D36) aparece una sola vez y explicada, para que no haya dos cifras del mismo modelo sin contexto. La variante de I1 que se presenta es `binary_only`, con su mejora dicha como pequeña.
 - **Alternativas descartadas:** mantener la regla dual (subordina la métrica principal a la secundaria); corregir el sesgo de L1 sumando una constante (se ajustaría con los mismos cortes que lo evalúan, lo que D36 ya descarta); un modelo en dos partes, primero si hay retraso y luego cuánto (no cabe antes de la entrega: queda como trabajo futuro).
 - **Riesgo:** cambiar la regla después de ver resultados parece mover la portería. La incoherencia entre la regla y la métrica principal existe desde que se fijó; se reportan los dos modelos, el cambio queda fechado aquí, la predicción se registró antes de la corrida y el test sigue sin abrir.
-- **Coste si es un error:** ninguno sobre lo ya medido. Las tablas de L1 (D36, H35 y la corrida completa del 3-dic) siguen válidas; solo cambia cuál se presenta como principal. Volver atrás es elegir L1 otra vez. Las filas R2 e I1 de `docs/ESTADO.md` ya lo recogen.
+- **Coste si es un error:** ninguno sobre lo ya medido. Las tablas de L1 (D36, H35 y la corrida completa del 3-dic) siguen válidas; solo cambia cuál se presenta como principal. Volver atrás es elegir L1 otra vez.
 - **Comprobación:** `scripts/confirm_i1_full.py --objective l2` (nuevo; por defecto sigue en `l1`) y `ObjectiveOptionTests` en `tests/regression/test_confirm_i1_full.py`. Tablas en `results/tables/i1_oof_full_l2_*`; lectura sin reentrenar en `notebooks/06_hierarchical_pipeline.ipynb`, sección «Confirmación sobre desarrollo completo». Sin probabilidades: `scripts/confirm_regression_full.py --objective l2` y `ObjectiveOptionTests` en `tests/regression/test_full_confirmation.py`; tablas `*_full_dev_l2_*` y lectura en `notebooks/05_regression.ipynb`.
 
 ---
@@ -642,7 +641,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### H19 · IEM repite 36 reportes con una copia incompleta de MADIS
 
-**2026-12-02 · Emilio, en [A06](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a06--load_iem-no-deduplica-timestamps-valid-repetidos-en-iem-asos); `python -m auditorias.audit_p9`, detalle en [results/p9_audit.md](../results/p9_audit.md)**
+**2026-12-02 · Emilio, en A06; `python -m auditorias.audit_p9`, detalle en [results/p9_audit.md](../results/p9_audit.md)**
 
 - **Qué se vio:** de 406.792 reportes, 36 pares comparten estación y minuto, repartidos en 12 hubs (BOS tiene 9). En los 36, una de las dos filas es una copia `AUTO … MADISHF` (el feed de alta frecuencia de MADIS), y esas 36 son todas las `MADISHF` de `datos-v2`. La copia siempre tiene menos campos informados: le faltan `tmpf` o `wxcodes`, y a veces da otra `vsby` u otro `sknt`.
 - **Por qué importaba:** `join_metar()` usa `merge_asof`, que con dos filas a la misma hora toma la última. La copia MADIS iba detrás en 13 de los 36 pares, así que esos vuelos recibían el reporte incompleto. Ejemplo: ATL, 14-jun-2025 23:40 UTC, donde el METAR oficial trae `TS` y la copia no.
@@ -652,7 +651,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### H20 · La clave de negocio se repite una vez en 24 meses, y en un vuelo cancelado
 
-**2026-12-02 · Camilo, al revisar [A04](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a04--clave-de-negocio-incumplida-originairportid-ausente-y-control-de-unicidad-c3-permisivo); los 7.098.968 vuelos que salen de hubs, feb-2024 a ene-2026**
+**2026-12-02 · Camilo, al revisar A04; los 7.098.968 vuelos que salen de hubs, feb-2024 a ene-2026**
 
 - **Conflictos de `FLIGHT_KEY`:** una sola clave repetida, dos filas. Es F9 3237 del 4-ene-2026 desde JFK (`OriginAirportID` 12478): una fila va a CVG y otra a LAS, las dos a las 06:59 y las dos **canceladas**. Por eso no llega a los Parquet, y C6 da 0 en todos los lotes.
 - **`Origin` frente a `OriginAirportID`:** cada uno de los 20 hubs tiene un único `OriginAirportID` en el periodo. Para esta población, cambiar la clave no cambia qué filas se consideran el mismo vuelo; lo que cambia es que ahora la clave es la del contrato y se puede comprobar.
@@ -711,7 +710,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### H27 · Con un día de pausa, una etiqueta del corte 2 llegaba tarde; con dos, todos tienen más de 25 h de margen
 
-**2026-12-02 · Camilo, en [A09](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md#a09--fronteras-temporales-anomalías-de-bts-auditorías-de-23-meses-y-conservación-de-_raw); `python -m auditorias.audit_p12` sobre los 24 meses de `data/raw`, detalle en [results/p12_audit.md](../results/p12_audit.md) y `results/tables/p12_frontier.csv`. Sustituye las cifras de la tabla de H17**
+**2026-12-02 · Camilo, en A09; `python -m auditorias.audit_p12` sobre los 24 meses de `data/raw`, detalle en [results/p12_audit.md](../results/p12_audit.md) y `results/tables/p12_frontier.csv`. Sustituye las cifras de la tabla de H17**
 
 - **Control:** en cada corte, la última etiqueta de entrenamiento (`CRSArr_utc + ArrDelay`, en UTC) frente al primer `T_corte_utc` de la evaluación. Sin los vuelos de duración imposible (D24). En el corte final solo se usa la hora programada del test.
 - **Con un día (D13):** el corte 2 fallaba por un vuelo, AA 751 del 29-jun-2024 PHX→CMH, que aterrizó el 1-jul a las 03:49 UTC, 3,3 h después del primer corte de julio (00:29). El corte 4 tenía 0,8 h de margen. La auditoría termina con error en ese caso.
@@ -730,7 +729,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 
 ### H28 · IQR y MAD marcan como atípico el 42 % de los retrasos: no se recorta `ArrDelay`
 
-**2026-12-02 · Camilo, en [A10](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md); `notebooks/01_eda_bts.ipynb` §5b, 3.514.856 vuelos operados de hubs, feb-2024 a ene-2025**
+**2026-12-02 · Camilo, en A10; `notebooks/01_eda_bts.ipynb` §5b, 3.514.856 vuelos operados de hubs, feb-2024 a ene-2025**
 
 - **Detectores (Playbook §2.2, §3.5):** IQR con k = 1,5 marca el 9,2 % de los vuelos (por encima de 50 min) y con k = 3 el 4,7 % (por encima de 89). MAD, con score modificado |M| > 3,5, marca el 9,1 % (por encima de 51 min). Por abajo, IQR solo marca el 0,05 % (adelantos de más de 54 min).
 - **Qué marcan:** retrasos reales. Lo marcado con k = 1,5 es el 42 % de los vuelos retrasados (22,2 %, H12).
