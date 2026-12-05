@@ -1,9 +1,9 @@
 # Plan de acción v2 · Anticipando el caos aéreo
 
 Proyecto de Aprendizaje Automático (520291, MUCSI · Universidad de Deusto).  
-**Versión 2 (2026-12-02):** sustituye y actualiza `docs/PLAN.md` incorporando todos los hallazgos de [AUDITORIA_BASE_Y_PREPROCESAMIENTO.md](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md), el entendimiento del dominio de aviación (`entendimiento-aviacion`: `decisiones.md`, `dominio/01–09`) y el temario completo de clase (*Playbook de Preprocesamiento §§0–5*, `S01–S16`).
+**Versión 2 (2026-12-02):** sustituye y actualiza `docs/PLAN.md` incorporando todos los hallazgos de la auditoría interna de la base y el preprocesamiento (A01–A12), el entendimiento del dominio de aviación (`entendimiento-aviacion`: `decisiones.md`, `dominio/01–09`) y el temario completo de clase (*Playbook de Preprocesamiento §§0–5*, `S01–S16`).
 
-> **Separación de documentos:** este plan fija *qué* hacer, *por qué*, *en qué orden* y *cuándo está terminado*. El progreso vivo tarea por tarea vive solo en [ESTADO.md](ESTADO.md); las decisiones cerradas y hallazgos medidos, en [DECISIONES.md](DECISIONES.md); el detalle de las brechas corregidas por esta v2, en [AUDITORIA_BASE_Y_PREPROCESAMIENTO.md](AUDITORIA_BASE_Y_PREPROCESAMIENTO.md); y la base normativa y de dominio del negocio, en [ENTENDIMIENTO_NEGOCIO.md](ENTENDIMIENTO_NEGOCIO.md).
+> **Separación de documentos:** este plan fija *qué* hacer, *por qué*, *en qué orden* y *cuándo está terminado*. Las decisiones cerradas y hallazgos medidos, en [DECISIONES.md](DECISIONES.md); y la base normativa y de dominio del negocio, en [ENTENDIMIENTO_NEGOCIO.md](ENTENDIMIENTO_NEGOCIO.md).
 
 ---
 
@@ -38,9 +38,9 @@ Proyecto de Aprendizaje Automático (520291, MUCSI · Universidad de Deusto).
 | **Pipeline `P13` (`src/pipeline.py`)** | `StandardScaler` en 72 variables (colas pesadas, cíclicas `sin/cos` y ordinales); sin indicador para 25,9 % de ventanas P6 vacías; `min_frequency` colapsa códigos WMO de tormentas; matriz densa de 4,3 GB; sin `feature_manifest` ni `final_checks`. | Ramas separadas (`StandardScaler` solo en simétricas, `RobustScaler` + indicadores en colas pesadas, passthrough en cíclicas, ordinales explícitas), agrupación semántica WMO de `weather_code`, `sparse_output=True`, soporte `drop_first` para OLS, `results/feature_manifest.json` y los **6 `final_checks`**. | `[A05]`, `[A11]`, `[Playbook §§3.2, 4.2, 4.3, 5.1–5.3]` |
 | **Calidad `P14` (`src/quality.py`)** | 8 dimensiones sin cotejar con el Playbook (`Actualidad`, `Exactitud` confundida con validez, sin ratio de representatividad); Scorecard sin 5 columnas obligatorias; `W7` redondeado oculta casos; sin test de idempotencia. | Alineación exacta con `Playbook §1.4–1.5`: **Puntualidad** (SLA), **Exactitud** (evidencia externa/muestra firmada), **Cobertura** por grupo, **Representatividad relativa** (`% muestra / % población`), Scorecard de 9 columnas, `decision_log.csv` completo, `run_manifest.json` con `contract_version` y hash de `airports.csv`/FAA, y test de **idempotencia**. | `[A07]`, `[Playbook §§1.4, 1.5, 3.6, 5.2, 5.3]` |
 | **Ingeniería reproducible (`B2`, `S15–S16`)** | `B2` pendiente (16 `.py` con `sys.path`, sin `tests/__init__.py`); bugs en `sources.py` (`"K"+iata`, `end_date` Open-Meteo); `evaluation.py` vacío con contrato viejo; entrenamiento solo planteado en notebooks. | Cierre real de `B2` y `B5` (`pip check`, quitar dependencias muertas), arreglos en `sources.py` y `checks.py`, `src/evaluation.py` alineado con AUC-PR/RMSE/MedAE, scripts reproducibles desde terminal (`src/train.py`, `seleccion.json` con `prediccion_control`) y contrato estricto en `predict_flight()`. | `[A08]`, `[A12]`, `[S15]`, `[S16]` |
-| **Sincronización documental** | `README.md`, `data_contract.md`, `experiment_log.md`, `FASE1_PREPROCESAMIENTO.md` y `ESTADO.md` tienen contradicciones graves (`AirTime`, 8 clases, `SMOTE`, `T` como NA, 26 archivos). | Plan explícito de actualización (§12) antes de fusionar a `main` (`B9`). | `[A12]`, `[Auditoría §5]` |
+| **Sincronización documental** | `README.md`, `data_contract.md` y `experiment_log.md` tienen contradicciones graves (`AirTime`, 8 clases, `SMOTE`, `T` como NA, 26 archivos). | Plan explícito de actualización (§12) antes de fusionar a `main` (`B9`). | `[A12]` |
 
-**Convenciones de citas:** `[S01]`–`[S16]` sesiones de clase · `[Playbook §x.y]` guía operativa de preprocesamiento · `[D ...]` decisión en `entendimiento-aviacion/decisiones.md` o `docs/DECISIONES.md` · `[dominio/NN]` investigación de dominio · `[A01]`–`[A12]` hallazgos de `AUDITORIA_BASE_Y_PREPROCESAMIENTO.md` · `[Enunciado]` requisitos oficiales.
+**Convenciones de citas:** `[S01]`–`[S16]` sesiones de clase · `[Playbook §x.y]` guía operativa de preprocesamiento · `[D ...]` decisión en `entendimiento-aviacion/decisiones.md` o `docs/DECISIONES.md` · `[dominio/NN]` investigación de dominio · `[A01]`–`[A12]` hallazgos de la auditoría interna de la base y el preprocesamiento (A01–A12), un documento de trabajo del equipo que no forma parte de la entrega · `[Enunciado]` requisitos oficiales.
 
 ---
 
@@ -327,7 +327,7 @@ Solo se detallan aquí las tareas con cambios, correcciones o pendientes respect
 
 | ID | Ajustes obligatorios en v2 | Hecho cuando |
 |---|---|---|
-| **P1** | Reescribir `data/data_contract.md` a **v2.0** (§12.3): periodo `2024-02` a `2026-01`, 88 entradas del manifiesto, tabla formal de controles `CRITICAL`/`WARNING` con umbrales y `on_failure`, ficha Fase 0, licencias/límites reales de las 4 fuentes (incl. FAA/OurAirports) y cierre coherente con `ESTADO.md`. | Contrato v2.0 sin contradicciones con `manifest.csv` ni `quality.py`. |
+| **P1** | Reescribir `data/data_contract.md` a **v2.0** (§12.3): periodo `2024-02` a `2026-01`, 88 entradas del manifiesto, tabla formal de controles `CRITICAL`/`WARNING` con umbrales y `on_failure`, ficha Fase 0, licencias/límites reales de las 4 fuentes (incl. FAA/OurAirports). | Contrato v2.0 sin contradicciones con `manifest.csv` ni `quality.py`. |
 | **P2** | Ajustar `FEATURES_ALLOWED` según `D16–D20`: quitar `faa_size_origin` (si se mantiene 20 hubs), sustituir `weather_code_previous_day1_*` crudo por `weather_group_previous_day1_*` (WMO semántico), añadir `recent_delay_was_missing`, `has_ceiling_metar_*` y `gust_excess_metar_*` (y `headwind_10m`/`crosswind_10m` solo si se aprueba). Validar contra `FORBIDDEN_COLUMNS`. | `tests/test_features.py` cubre P6–P10 completos y `FEATURES_ALLOWED ∩ FORBIDDEN_COLUMNS == ∅`. |
 | **P3** | Deprecar o advertir en `load_bts(months=...)` (mezcla años/test); asegurar deduplicación segura en `load_iem`/`prepare_metar` (`A06`). | Tests pasan y `03_preprocessing.ipynb` corre de principio a fin. |
 | **P4** | Incluir `OriginAirportID` en `dataset.py`; aislar en cuarentena vuelos con `CRSElapsedTime <= 0` o `(CRSArr_utc − CRSDep_utc) > 19,5 h` (`A09`); re-ejecutar `audit_p4_p5` sobre **24 meses**; firmar `revisado_por` en las 20 filas de `p4_utc_sample_20.csv`. | 24 meses auditados, 0 vuelos imposibles en `splits/` y muestra firmada. |
@@ -465,11 +465,9 @@ ProyectoAprendizajeSupervisado/
 │   ├── test_p3_preprocessing.py .. test_p14_quality.py
 │   └── test_end_to_end_dataset.py         B7 · build_month, cuarentena, idempotencia, 6 final_checks, predict_flight
 └── docs/
-    ├── PLAN_v2.md                         este plan (fuera del ZIP vía .gitattributes)
-    ├── ESTADO.md                          estado vivo (fuera del ZIP)
+    ├── PLAN_v2.md                         este plan
     ├── DECISIONES.md                      decisiones D1–D21 y hallazgos H1–H18+
     ├── ENTENDIMIENTO_NEGOCIO.md           base normativa y de dominio (BTS, DOT, FAA, Open-Meteo, IEM)
-    ├── AUDITORIA_BASE_Y_PREPROCESAMIENTO.md (fuera del ZIP)
     ├── memoria.pdf                        E1
     └── defensa.pdf                        E2
 ```
@@ -478,14 +476,12 @@ ProyectoAprendizajeSupervisado/
 
 ## 12. Plan de sincronización documental
 
-Antes de cerrar la Oleada 2 y fusionar `B9`, deben actualizarse estos **6 archivos** para eliminar contradicciones internas:
+Antes de cerrar la Oleada 2 y fusionar `B9`, deben actualizarse estos **4 archivos** para eliminar contradicciones internas:
 
 1. **`README.md`:** reemplazar todas las menciones a `AirTime`, `MAE ≤ 15`, 8 clases (`Cancel_*`), `Macro F1 ≥ 0.55`, `Tail_Number` y `250 hPa`; insertar la ficha de Fase 0 (§4); corregir el árbol de archivos, el estado de `03_preprocessing`/`freeze.py` y el recuento de vuelos.
 2. **`data/data_contract.md`:** subir a **v2.0**, periodo hasta `2026-01-31`, 88 entradas del manifiesto, umbrales y acciones del Scorecard (`Playbook §1.5–1.6`), licencias reales de las 4 fuentes (incl. FAA CY 2023 y OurAirports) y eliminar la sección obsoleta `Cierre P1`.
-3. **`docs/ESTADO.md`:** reconciliar el conteo de pruebas (193 vs 195), corregir `B2` (16 `.py` + 1 notebook), pasar `P2` a `◐` hasta fusionar en `main`, actualizar hallazgo de `on_time_2026_01.csv` y añadir el seguimiento de `A01–A12` (y enlazar a `PLAN_v2.md`).
-4. **`docs/FASE1_PREPROCESAMIENTO.md`:** corregir `dic-2025` → `ene-2026`, `26 entradas` → `88 entradas`, **corregir el error de línea 84** (`T` en IEM vale `0,0001`, no ausente) y reflejar el rediseño de `P13` y `P14`.
-5. **`results/experiment_log.md`:** sustituir las tablas obsoletas de 8 clases / SMOTE / `is_unbalance` / `AirTime` / sep–oct 2024 por las tablas reales de 4 cortes (`AUC-PR`, `ROC`, `Log-loss`, `Brier` para clasificación; `RMSE`, `MedAE`, tramos y $\Delta_k$ para regresión).
-6. **`docs/DECISIONES.md`:** añadir `D16`–`D21` cerrando las decisiones de §5 y los nuevos hallazgos de 24 meses (`H19+`: empates de causas, verificación de días frontera P12, deduplicación IEM y resultados de `02_eda_weather`).
+3. **`results/experiment_log.md`:** sustituir las tablas obsoletas de 8 clases / SMOTE / `is_unbalance` / `AirTime` / sep–oct 2024 por las tablas reales de 4 cortes (`AUC-PR`, `ROC`, `Log-loss`, `Brier` para clasificación; `RMSE`, `MedAE`, tramos y $\Delta_k$ para regresión).
+4. **`docs/DECISIONES.md`:** añadir `D16`–`D21` cerrando las decisiones de §5 y los nuevos hallazgos de 24 meses (`H19+`: empates de causas, verificación de días frontera P12, deduplicación IEM y resultados de `02_eda_weather`).
 
 ---
 

@@ -4,7 +4,7 @@ Proyecto de Aprendizaje automático (520291, MUCSI Deusto). Versión visual.
 
 Este plan concreta el README y el documento «Reunión de equipo». Muestra qué hay que hacer, quién lo hace y en qué orden. Cada tarea dice qué hacer, por qué, cuándo está terminada y qué archivo deja. El reparto de personas es una propuesta que sigue los roles del README; el equipo la ajusta.
 
-> **Hasta dónde va cada tarea está en [ESTADO.md](ESTADO.md).** Este plan cambia poco; el estado cambia en cada PR. Por eso viven separados.
+> El avance de cada tarea se siguió en un documento interno del equipo, que no forma parte de la entrega.
 
 ---
 
@@ -30,7 +30,7 @@ Este plan concreta el README y el documento «Reunión de equipo». Muestra qué
 
 ## 1. Cómo leer este plan
 
-**Estados.** Viven solo en [ESTADO.md](ESTADO.md), junto con su leyenda y los hallazgos abiertos. El plan no los repite.
+**Estados.** El plan no los repite: el avance de cada tarea se siguió en un documento interno del equipo, que no forma parte de la entrega.
 
 **Fuentes**
 
@@ -163,7 +163,7 @@ Propuesta construida sobre los roles del README. Emilio apoya el preprocesamient
 
 ## 5. Estado del repositorio
 
-Qué está hecho y qué falta en cada tarea, y los hallazgos abiertos de la revisión, están en [ESTADO.md](ESTADO.md). Se actualiza en el mismo PR que avanza la tarea.
+El avance de cada tarea se siguió en un documento interno del equipo, que no forma parte de la entrega. Los hallazgos resueltos y las decisiones están en [DECISIONES.md](DECISIONES.md).
 
 ---
 
@@ -322,7 +322,7 @@ flowchart LR
 
 ## 7. Tabla de acción
 
-Cada fila enlaza con su detalle en la §11. Hasta dónde va cada tarea está en [ESTADO.md](ESTADO.md).
+Cada fila enlaza con su detalle en la §11.
 
 ### Base del repositorio
 
@@ -462,8 +462,7 @@ ProyectoAprendizajeSupervisado/
 │   ├── test_leakage.py                P2 · lista blanca y T_corte
 │   └── test_real_data.py              B7 · se salta si faltan los datos
 └── docs/
-    ├── ESTADO.md                      estado de cada tarea; no entra en el ZIP
-    ├── PLAN.md                        coordinación; no entra en el ZIP
+    ├── PLAN.md                        plan de acción
     ├── memoria.pdf                    E1
     └── defensa.pdf                    E2
 ```
@@ -1051,7 +1050,7 @@ Objetivo decidido: `ArrDelay` con signo (§10.2). Métrica principal RMSE, con M
 - **Responsable:** Emilio.
 - Estructura de la §8.2, notebooks ejecutados, `src/`, `config.py`, `requirements.txt`, manifiesto de datos y enlace a la Release o a la copia compartida.
 - Generarlo desde lo versionado, sin entornos ni cachés: `git archive --format=zip -o entrega.zip main`.
-- `.gitattributes` con `docs/PLAN.md export-ignore` y `docs/ESTADO.md export-ignore` deja fuera la coordinación del equipo.
+- `.gitattributes` marca con `export-ignore` los documentos de coordinación interna del equipo, que quedan fuera del ZIP.
 
 ---
 

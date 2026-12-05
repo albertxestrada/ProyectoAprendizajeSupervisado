@@ -15,10 +15,10 @@
 
 # ZIP de entrega (E3: git archive --format=zip -o entrega.zip main)
 # Fuera del ZIP: documentos de coordinación interna del equipo
-docs/PLAN.md                               export-ignore
-docs/PLAN_v2.md                            export-ignore
 docs/PLAN_REGRESION.md                     export-ignore
 docs/ESTADO.md                             export-ignore
 docs/AUDITORIA_BASE_Y_PREPROCESAMIENTO.md  export-ignore
 docs/MEMORIA_BORRADOR.md                   export-ignore
+docs/ENTREGA_PENDIENTES.md                 export-ignore
+docs/FASE1_PREPROCESAMIENTO.md             export-ignore
 .gitattributes                             export-ignore

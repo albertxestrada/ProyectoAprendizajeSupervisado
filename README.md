@@ -8,7 +8,6 @@
 |---|---|
 | `README.md` | Qué es el sistema y cómo se ejecuta |
 | [`docs/PLAN.md`](docs/PLAN.md) | Qué hay que hacer, quién lo hace, flujos y decisiones |
-| [`docs/ESTADO.md`](docs/ESTADO.md) | Qué está hecho y qué falta, tarea por tarea |
 | [`docs/DECISIONES.md`](docs/DECISIONES.md) | Qué se decidió y cómo son los datos, con su evidencia |
 | [`data/data_contract.md`](data/data_contract.md) | Fuentes, periodo, columnas y hashes de los datos crudos |
 
@@ -23,7 +22,7 @@
 | Dylan Cantillo Arrieta | Regresión (segundo en la cadena) | Retraso de llegada (`ArrDelay`), con y sin las probabilidades del clasificador |
 | Hector Emilio Gonzalez Gonzalez | Integración, memoria y apoyo en preprocesamiento | Contrato de datos, clima, calidad y datos compartidos; flujo jerárquico, memoria y defensa |
 
-El reparto tarea por tarea está en [PLAN.md · Quién hace qué](docs/PLAN.md#4-quién-hace-qué) y en la [tabla de acción](docs/PLAN.md#7-tabla-de-acción). Qué está hecho y qué falta, en [ESTADO.md](docs/ESTADO.md).
+El reparto tarea por tarea está en [PLAN.md · Quién hace qué](docs/PLAN.md#4-quién-hace-qué) y en la [tabla de acción](docs/PLAN.md#7-tabla-de-acción).
 
 ---
 
@@ -348,9 +347,8 @@ ProyectoAprendizajeSupervisado/
 │   ├── data/                 src/data, sin red
 │   ├── regression/           src/regression
 │   └── test_*.py             preprocesamiento (p*), clasificación (c*), I2 e I3
-└── docs/                     plan y estado; al final, memoria y defensa
+└── docs/                     plan, decisiones y entendimiento del negocio
     ├── PLAN.md               plan de acción
-    ├── ESTADO.md             qué está hecho y qué falta
     └── DECISIONES.md         decisiones tomadas y hallazgos de los datos
 ```
 
