@@ -638,6 +638,7 @@ Las cifras salen de la captura `datos-v2` del 29-nov-2026, de feb-2024 a ene-202
 - **Calidad:** 0 vuelos sin zona horaria, 0 duplicados, pronóstico en origen para el 99,97 % y METAR para casi el 100 %. El clima de destino falta hasta en el 60 %, porque solo hay clima para los 20 hubs (H5).
 - **Reproducible:** la primera congelación se hizo sin commit. Repetida sobre `51031ff`, sin cambios pendientes, dio los mismos 24 SHA-256.
 - **Publicada:** como capa `curated` de `datos-v2` (24 assets, 1-dic-2026), con una fila por archivo en `data/manifest.csv`. Se baja con `python -m src.data mount curated`, que verificó los 24.
+- **Vigente (3-dic):** la congelación del 3-dic (`results/quality_report.md`) da 22 ACEPTAR y 2 NOTIFICAR, con 99.732 cancelados y 19.119 desviados.
 
 ### H19 · IEM repite 36 reportes con una copia incompleta de MADIS
 
